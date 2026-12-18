@@ -74,7 +74,7 @@ erDiagram
 | bio | text ≤ 2 000 | |
 | avatar_path | text null | Storage object path, not a URL |
 | area_label | text null | Public city/area, for example "Bandung – Coblong". Never derived from an exact point at read time |
-| timezone | text default 'Asia/Jakarta' | IANA name, validated by trigger (`INVALID_TIMEZONE`, 22023). The pilot is in WITA (`Asia/Makassar`): the onboarding form preselects it, the DB default is unchanged pending OQ-23 |
+| timezone | text default 'Asia/Makassar' | IANA name, validated by trigger (`INVALID_TIMEZONE`, 22023). Default WITA, the pilot's zone (OQ-23) |
 | status | enum `active` \| `deactivated` \| `suspended` default `active` | Not user-writable. Only moderation sets `suspended`. (No `pending_onboarding`: a profile row exists only after onboarding succeeds.) |
 | is_client_enabled | bool default false | Capability (ID-04). Replaces PRD's `profile_capabilities` (ADR-6) |
 | is_worker_enabled | bool default false | |
