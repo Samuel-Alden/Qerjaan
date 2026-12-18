@@ -61,8 +61,8 @@ RLS is **enabled on every table in `public`**. Default privileges revoke everyth
 | profile_private | – | own | RPC only (onboarding) | – (no grant in M3) | – | – (break-glass via svc, audited) |
 | business_details | rows of visible profiles: `profile_id`, `verification_state` only (column grant) | same | RPC only (onboarding, business accounts) | – (verification is staff-only, M18) | – | SELECT; verification via RPC (M18) |
 | staff_roles | – | own row only | – | – | – | admin via svc |
-| categories, skills, skill_aliases | ✓ active | ✓ active | – | – | – | admin via svc |
-| profile_skills | ✓ for active worker profiles | ✓ | own | own | own | SELECT |
+| categories, skills, skill_aliases | usable rows only (active + `allowed`, chained through the parent's RLS); no `policy_status`/`is_active` columns | same | – (migrations; admin tools M18) | – | – | – (M18) |
+| profile_skills | active, worker-enabled profiles; usable skills only | same, plus own rows of usable skills | RPC only (`set_my_skills`) | RPC only | RPC only | SELECT |
 | worker_settings | ✓ (public columns) | ✓ | own | own | – | SELECT |
 | **worker_locations** | – | **own only** | own | own | own | – (svc for investigation, audited) |
 | availability_windows | – | own; eligibility RPC reads it | own | own | own | SELECT |
@@ -122,6 +122,15 @@ RLS is **enabled on every table in `public`**. Default privileges revoke everyth
 | Deleting a replaced avatar is best effort; failures leave an orphan file in the public bucket | Stale public files | M16: cleanup job for files not referenced by any profile |
 | Avatars are cached for a year (new name on every upload); a removed avatar may stay in caches | Removed photo reachable by old URL for a while | Accepted for now; moderation takedown path in M18 |
 | A suspended profile's avatar stays reachable by URL | Visibility after suspension | M18: moderation removes it with the privileged client |
+
+### 4.3 Known follow-ups from the skills security review (M4)
+
+| Finding | Risk | Planned in |
+|---|---|---|
+| `search_skills` is not rate limited and scans every skill and synonym (the trigram indexes are not used by its scoring) | CPU cost grows with the taxonomy; cheap today (26 skills) | M7 (anon search): index-friendly `<%` matching, then the M11 rate limiter |
+| Anyone can list `profile_skills` of active workers through the Data API | Bulk scraping of who offers what (no locations) | M7/M10: decide whether worker discovery stays public or moves behind search RPCs (T15) |
+| Moderators see skill ids but not restricted taxonomy rows | Moderation tooling gap, not a leak | M18: moderator read path for the taxonomy |
+| `search_skills` is signed-in only, but the taxonomy tables are readable by anon | Not a control; a product choice | M7 |
 
 ---
 

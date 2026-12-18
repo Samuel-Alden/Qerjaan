@@ -6,6 +6,8 @@ import { formatMonthYear } from "@/lib/time";
 import { ProfileAvatar } from "@/modules/profiles/components/profile-avatar";
 import { ProfileBadges } from "@/modules/profiles/components/profile-badges";
 import { getPublicProfile } from "@/modules/profiles/queries";
+import { SkillList } from "@/modules/skills/components/skill-list";
+import { getProfileSkills } from "@/modules/skills/queries";
 
 const dict = getDictionary();
 const t = dict.profiles.public;
@@ -58,6 +60,7 @@ async function PublicProfile({
         isWorkerEnabled={profile.is_worker_enabled ?? false}
       />
       <p className="whitespace-pre-line">{profile.bio ?? t.noBio}</p>
+      <SkillList skills={await getProfileSkills(profile.id)} />
       {profile.member_since ? (
         <p className="text-sm text-muted-foreground">
           {interpolate(t.memberSince, {

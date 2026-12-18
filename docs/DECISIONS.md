@@ -85,6 +85,7 @@
 | PRD-3 / OQ-11 | Age check | **18+ checkbox attestation only**: store `age_attested_at` + `age_policy_version`, **no date of birth**. Revisit after legal review (PRD §19) | M3 |
 | PRD-4 | Contact verification | **Email only** in the MVP (Supabase Auth built-in). Phone verification can be added later | M3 |
 | PRD-6 | Initial taxonomy groups (placeholder) | **Home & repair · Digital & creative · Errands & delivery · Lessons & tutoring**. Prohibited/restricted lists still need legal review (see B.2) | M4 |
+| PRD-6 (draft list) | Starting skill list | **Approved as a draft pending legal review (2026-12-18):** the 26 skills in migration `skills_seed_taxonomy`, including school tutoring and goods delivery. Licensed or regulated work is **not seeded**: electrical installation, gas, AC refrigerant installation/refill, passenger transport (ojek), sworn translation, childcare, elder care, medical work | M4 |
 | PRD-7 | Auto-match defaults | **Invitation expiry 2 hours; max 5 attempts** per run. Stored in `app_config` and snapshotted per run, never hard-coded | M11, M16 |
 | PRD-8 | Reopen after cancellation | **The client chooses**: after a confirmed engagement is cancelled, the client sees "Reopen and find someone else" or "Close gig". `filled → open` only on that explicit action | M14 |
 | PRD-9 | Payment self-report | **P1 (after MVP).** The disclaimer is still shown in the MVP. Columns already designed | P1 |
