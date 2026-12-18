@@ -1,6 +1,6 @@
 # Security and privacy
 
-- **Status:** Proposed
+- **Status:** Approved (2026-12-18, product owner). Product decisions are recorded in DECISIONS.md Part B.
 - **Related:** [ARCHITECTURE.md](ARCHITECTURE.md) · [DATA_MODEL.md](DATA_MODEL.md) · [DECISIONS.md](DECISIONS.md)
 
 > This is an engineering design, not legal advice. Items that depend on Indonesian law (UU 27/2022 PDP, PSE registration, PP 17/2025, Permenkomdigi 9/2026) are flagged for specialist review (PRD §19).
@@ -152,7 +152,7 @@ CSP (no `unsafe-inline` scripts once the nonce setup is in place), `X-Content-Ty
 
 - [ ] Purpose list per data category (profile, contact, location, messages, reviews, reports).
 - [ ] Privacy notice in Bahasa Indonesia before sign-up completes (MOD-06, PRD §15.16).
-- [ ] Data minimisation: no DOB unless OQ-11 requires it, no ID documents in the MVP.
+- [ ] Data minimisation: no DOB (OQ-11 approved: attestation only), no ID documents in the MVP.
 - [ ] User rights: access/export, correction (profile edit), deletion workflow (DATA_MODEL §6), withdrawal of location.
 - [ ] Processor list (Supabase, hosting, email/SMS, geocoding) and international-transfer assessment, depending on the region choice (OQ-14).
 - [ ] Retention schedule (OQ-12).

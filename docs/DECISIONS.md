@@ -8,118 +8,131 @@
 ## Part A: Architecture decisions (ADRs)
 
 ### ADR-1: Adopt the PRD §13 stack
-- **Status:** Proposed (2026-12-18)
+- **Status:** Approved (2026-12-18, product owner)
 - **Decision:** Next.js App Router, TypeScript strict, Tailwind + shadcn/ui, Supabase (Postgres, Auth, Storage, Realtime), PostGIS in `extensions`, Zod, Vitest + RTL, Playwright, pnpm, Supabase CLI, pgTAP, GitHub Actions.
 - **Why:** one TS codebase, relational marketplace data, native RLS, spatial indexes, and low ops overhead for a solo developer.
 - **Consequences:** coupled to Supabase Auth/Storage APIs, which are kept behind `lib/supabase`. No ORM (see ARCHITECTURE §2).
 
 ### ADR-2: Modular monolith
-- **Status:** Proposed
+- **Status:** Approved (2026-12-18, product owner)
 - **Decision:** one Next.js app with `src/modules/<module>` boundaries enforced by lint rules. No microservices.
 - **Why:** PRD §13.1, CLAUDE.md.
 
 ### ADR-3: Server-only writes; transitions as Postgres RPCs
-- **Status:** Proposed. **This is the key trade-off to approve.**
+- **Status:** Approved (2026-12-18, product owner)
 - **Decision:** the browser never writes to tables. Server Actions validate with Zod and call services, which use a user-scoped Supabase client so that RLS applies. Every state transition is a `SECURITY DEFINER` Postgres function that checks the caller, locks the row, validates the edge and writes an event row in one transaction. State columns have no direct UPDATE grant. The service-role client is restricted to jobs and moderation.
 - **Why:** this gives atomic, race-safe transitions (no double accept, no engagement without both confirmations); keeps two layers of authorization; and makes the exposed PostgREST endpoint safe even if someone calls it directly.
 - **Cost:** business rules live in both SQL (enforcement) and TS (UI affordances and unit tests), so parity tests are required.
 - **Alternative rejected:** transitions in TS with the service role. That is simpler to write, but RLS would no longer protect those paths and atomicity would depend on app code.
 
 ### ADR-4: Matching split: SQL eligibility, TS scoring, stored snapshot
-- **Status:** Proposed
+- **Status:** Approved (2026-12-18, product owner)
 - **Decision:** hard filters and geo run in a SQL function that returns raw features. Scoring and reasons run in a pure, versioned TS module. Automatic runs snapshot ranked candidates in `match_candidates`. Manual and automatic matching share the eligibility function and the invitation RPC.
 - **Why:** PRD §13.1 (geo in the DB, matching logic unit-tested on the server); PRD §12.1 (auditable scoring version); AGENTIC_WORKFLOW §5 (reuse between manual and automatic).
 - **Note:** the weights start at the PRD §7.2 provisional values. Any change needs product-owner approval.
 
 ### ADR-5: Background work: lazy expiry + idempotent processor + pg_cron trigger
-- **Status:** Proposed
+- **Status:** Approved (2026-12-18, product owner)
 - **Decision:** RPCs treat a past `expires_at` as expired, so correctness never depends on the scheduler. One idempotent `processDueWork()` handles expiry, auto-match advancement and gig expiry. Supabase `pg_cron` + `pg_net` calls a secret-protected route each minute, and the match-status page also triggers it for its gig.
 - **Why:** this works on any hosting provider (OQ-14 is still open) and adds no queue infrastructure.
 
 ### ADR-6: Profile identity and capabilities
-- **Status:** Proposed
+- **Status:** Approved (2026-12-18, product owner)
 - **Decision:** `profiles.id` is separate from `auth.users.id`, linked by a unique `owner_user_id`. Capabilities are boolean columns on `profiles` (`is_client_enabled`, `is_worker_enabled`) instead of PRD §12's `profile_capabilities` table.
 - **Why:** a separate id makes P2 multi-member businesses (ID-07) a non-breaking change. A 1:1 capability table adds joins to every RLS check without adding any information.
 - **Deviation from the PRD conceptual model:** flagged here for approval.
 
 ### ADR-7: Versioned agreement terms before the engagement exists
-- **Status:** Proposed
+- **Status:** Approved (2026-12-18, product owner)
 - **Decision:** after acceptance, terms are negotiated in `agreement_terms` (versioned per invitation). Each confirmation names a version, and any new proposal clears both confirmations. The engagement row is created only when both parties confirm the same version, in the same transaction.
 - **Why:** this matches ENG-01 literally (the engagement exists only after acceptance **and** bilateral confirmation), keeps invitations and engagements separate (PRD §4), and prevents confirming terms that changed after they were read.
 
 ### ADR-8: Private data in separate tables
-- **Status:** Proposed
+- **Status:** Approved (2026-12-18, product owner)
 - **Decision:** worker service points, gig task points and addresses, and private profile data live in their own owner-only tables (`worker_locations`, `gig_locations`, `profile_private`). Public reads use explicit-column views or RPCs that return area labels and distance bands.
 - **Why:** RLS is row-level. Keeping private columns in a separate table means a careless `select *` or an embedded PostgREST join cannot leak them (MAT-09, PRD §8).
 
 ### ADR-9: Postgres-backed rate limiting
-- **Status:** Proposed
+- **Status:** Approved (2026-12-18, product owner)
 - **Decision:** a fixed-window counter table plus an RPC, called inside the sensitive RPCs. Supabase Auth's built-in limits cover authentication.
 - **Why:** this adds no new dependency or service. It can be revisited if load requires it.
 
 ### ADR-10: Money as `bigint` whole rupiah
-- **Status:** Proposed
+- **Status:** Approved (2026-12-18, product owner)
 - **Decision:** `*_idr bigint` plus a `currency = 'IDR'` check. Zod integer schemas. `Intl` formatting with 0 fraction digits. Scores are integer basis points.
 - **Why:** CLAUDE.md forbids floating-point currency, and IDR is not used with minor units in practice.
 
 ### ADR-11: Staff roles in a table, not in JWT metadata
-- **Status:** Proposed
+- **Status:** Approved (2026-12-18, product owner)
 - **Decision:** a `staff_roles` table, read by `is_moderator()`. Roles are granted only by an admin or a migration.
 - **Why:** `user_metadata` can be edited by the user, so using it for roles would allow privilege escalation.
 
 ### ADR-12: Time and localisation
-- **Status:** Proposed
+- **Status:** Approved (2026-12-18, product owner)
 - **Decision:** `timestamptz` everywhere; `profiles.timezone` default `Asia/Jakarta`; `Intl` for formatting; no date library; id-ID first with typed dictionaries.
 - **Why:** CLAUDE.md (UTC storage), PRD §14 (Bahasa Indonesia first), and no extra dependencies.
 
 ---
 
-## Part B: Open questions
+## Part B: Product decisions
 
-### B.1 Carried from PRD §18 (product-owner decisions)
+### B.1 Approved (2026-12-18, product owner)
 
-| ID | Question | Blocks | Tech-lead note |
+| ID | Question | Decision | Affects |
 |---|---|---|---|
-| PRD-1 | Product name, identity, domain | M19, beta | — |
-| PRD-2 | Pilot city / service area | Seed data, M20 | Affects the default map centre and taxonomy |
-| PRD-3 | Minimum age / age-assurance policy | M3 | MVP baseline 18+ (CLAUDE.md). See OQ-11 |
-| PRD-4 | Email, phone, or both for verification | M3 | Phone OTP needs an SMS provider (cost, Indonesian delivery) |
+| PRD-2 | Pilot city | **Balikpapan** (East Kalimantan). Default map centre, seed data, area labels | Seed data, M5, M20 |
+| PRD-3 / OQ-11 | Age check | **18+ checkbox attestation only**: store `age_attested_at` + `age_policy_version`, **no date of birth**. Revisit after legal review (PRD §19) | M3 |
+| PRD-4 | Contact verification | **Email only** in the MVP (Supabase Auth built-in). Phone verification can be added later | M3 |
+| PRD-6 | Initial taxonomy groups (placeholder) | **Home & repair · Digital & creative · Errands & delivery · Lessons & tutoring**. Prohibited/restricted lists still need legal review (see B.2) | M4 |
+| PRD-7 | Auto-match defaults | **Invitation expiry 2 hours; max 5 attempts** per run. Stored in `app_config` and snapshotted per run, never hard-coded | M11, M16 |
+| PRD-8 | Reopen after cancellation | **The client chooses**: after a confirmed engagement is cancelled, the client sees "Reopen and find someone else" or "Close gig". `filled → open` only on that explicit action | M14 |
+| PRD-9 | Payment self-report | **P1 (after MVP).** The disclaimer is still shown in the MVP. Columns already designed | P1 |
+| OQ-1 | Physical radius rule | Eligible iff distance ≤ **client search radius AND** ≤ **worker travel radius** | M10 |
+| OQ-2 | Exact address release | Revealed to the worker **after the worker accepts**. Before that: area label + distance band only | M11 |
+| OQ-3 | Parallel manual invitations | **Up to 3 active** (pending or accepted) invitations per gig in manual mode. When one engagement is confirmed, the others are auto-`closed` and those workers are notified. The limit is in `app_config` | M11, M13 |
+| OQ-4 | Manual + auto together | **No, one mode at a time.** Switching withdraws manual invitations or stops the auto run | M16 |
+| OQ-5 | Stopping auto match | The pending invitation is **withdrawn**, and the worker is notified | M16 |
+| OQ-6 | Terms confirmation timeout | **24 hours** after acceptance without confirmed terms → invitation `abandoned`; the auto run **pauses** and the client chooses whether to resume | M13, M16 |
+| OQ-7 | After completion submitted | The client may **confirm** or **request changes** (→ `in_progress`). **No auto-complete.** A silent client can be reported | M14 |
+| OQ-8 | `under_review` | Only **dispute/safety** report categories freeze an engagement. Only moderators exit, to: previous state, `completed` or `cancelled`. Every exit is audited | M18 |
+| OQ-9 | Hiring from a listing | **Always via a gig request**, prefilled from the listing ("Invite with this listing") | M11 |
+| OQ-10 | Reviews | **1–5 stars + optional text**; hidden until **both** parties submit or **14 days** pass; **not editable** | M17 |
+| OQ-12 (part) | Gig expiry | Expires at its date/deadline; gigs without a date expire **30 days** after publishing | M16 |
+| OQ-13 | i18n | **In-house typed dictionaries** (id-ID first); no library until English is needed | M1 |
+| OQ-15 | Skill coverage | A worker needs **at least one** required skill (direct or alias) to be eligible; coverage ratio drives the skill score and the "Matches n of m skills" reason | M10 |
+| OQ-16 | Strict budget | **Optional "strict budget" checkbox** on the gig. When ticked, workers whose relevant listing has a fixed/starting price above the max are excluded; otherwise budget only affects ranking | M9, M10 |
+| OQ-17 | Editing open gigs | **Text fields only** (title, description, deliverables) while invitations are active. Skills, mode, location, budget and schedule are locked until the client withdraws them | M9, M11 |
+| OQ-18 | Account type change | **Not allowed in the MVP.** Account type is fixed after onboarding | M3 |
+| OQ-19 | Agreed price types | **Fixed total**, or **hourly rate + estimated hours** (estimated total shown). All whole-rupiah integers | M13 |
+| OQ-20 | Moderator access to messages | **Only for a conversation linked to a report**, and **every access is logged** in `moderation_actions`. Final rule is still subject to privacy review | M18 |
+| OQ-21 | Disclaimer and safety wording | Engineering drafts (below); **product owner approves**; final legal wording before beta | M13, M19 |
+
+### B.2 Still open
+
+| ID | Question | Blocks | Note |
+|---|---|---|---|
+| PRD-1 | Product name, visual identity, domain | M19, beta | "Qerjaan" is the working repo name |
 | PRD-5 | Business verification method and badge meaning | M18 | Badge hidden until defined |
-| PRD-6 | Initial skill taxonomy + prohibited/restricted categories | M4 (placeholder OK), beta | |
-| PRD-7 | Invitation expiry time and max auto-match retries | M11, M16 | Stored in `app_config`, not hard-coded |
-| PRD-8 | Cancellation rules; when a gig can be reopened | M14 | Related: OQ-7 |
-| PRD-9 | Payment-status reporting in MVP or P1 | M14/P1 | Currently scheduled as P1 |
+| PRD-6 (part) | Prohibited and restricted service categories | Beta | Needs legal review. Until then, only categories marked `allowed` can be published |
 | PRD-10 | Mapping/geocoding provider | M5 (stub OK), beta | Behind the `GeocodingProvider` interface |
 | PRD-11 | Moderation staffing and response targets | M18 | |
-| PRD-12 | Legal owner, PSE registration, privacy notice, terms | M19, beta | |
+| PRD-12 | Legal owner, PSE registration, privacy notice, terms | M19, beta | Start early |
+| OQ-12 (part) | Retention periods for messages, reports, deleted accounts | M20 | Needs legal review (UU 27/2022) |
+| OQ-14 | Hosting provider | After M1 | Database region proposal: Supabase Singapore, pending data-transfer legal review |
 
-### B.2 Raised during architecture review
+### B.3 Draft wording (OQ-21), needs product-owner approval
 
-These are gaps or ambiguities in the PRD. Each has a **proposal** that is *not* adopted until approved.
+**Payment disclaimer**, shown on terms confirmation, engagement pages and the help page:
 
-| ID | Question | Why it matters | Proposal | Blocks |
-|---|---|---|---|---|
-| OQ-1 | **Physical radius rule.** PRD §7.1 says the worker's area and the client's radius must be "compatible". What exactly does that mean? | Matching behaviour | Eligible iff distance(task, worker service point) ≤ client radius **and** ≤ worker travel radius | M10 |
-| OQ-2 | **When is the exact task address revealed** to the worker: at invitation, at acceptance, or at engagement confirmation? | Location privacy | After the worker accepts (they need it to agree terms). Before that: area label + distance band | M11 |
-| OQ-3 | **Manual mode:** can a client have several pending invitations for one gig at once? If yes, what happens to the others when one engagement is confirmed? | Matching behaviour, worker experience | Allow up to N (for example 3) at once; the others are auto-`closed` with a notification when one converts | M11, M13 |
-| OQ-4 | Can manual invitations and an automatic run be active on the same gig at the same time? | Conflicting invitations | No. Mutually exclusive; switching modes stops the run or withdraws invitations | M16 |
-| OQ-5 | When the client **stops** automatic matching, is the currently pending invitation withdrawn? | Worker experience | Yes, with a notification to the worker | M16 |
-| OQ-6 | Is there a **deadline for terms confirmation** after acceptance? When terms are abandoned, does the auto run resume or pause? | Stuck gigs | 48 h timeout → `abandoned`; the run pauses and the client chooses to resume | M13, M16 |
-| OQ-7 | After `completion_submitted`: auto-complete after X days if the client is silent? A "request changes" path back to `in_progress`? | Stuck engagements, fairness | Allow "request changes". No auto-complete in the MVP | M14 |
-| OQ-8 | Who resolves `under_review`, and which exits are allowed? Does a report on any engagement always freeze it? | Moderation load | Moderators only; exits = previous state, `completed`, `cancelled`. Only reports in the categories "dispute"/"safety" freeze it | M18 |
-| OQ-9 | Contacting a provider from a listing: does it always require a gig request? | Scope of P0 flows | Yes. "Invite with this listing" opens a pre-filled gig wizard | M11 |
-| OQ-10 | Reviews: scale, immediate vs simultaneous reveal, review window, editable? | Reputation fairness | 1–5 stars + text; hidden until both submit or 14 days pass; not editable | M17 |
-| OQ-11 | Age data: store attestation only, or the date of birth? Is a stronger age-assurance method required? | Compliance vs data minimisation | Attestation + policy version only, pending legal review | M3 |
-| OQ-12 | When does an open gig expire (deadline passed? N days without activity?) Retention periods for messages, reports and deleted accounts? | Data lifecycle, UU 27/2022 | Expire at deadline/end time, or after 30 days without a schedule. Retention pending legal review | M16, M20 |
-| OQ-13 | i18n library or in-house dictionaries? | Dependency | Typed in-house dictionaries until English is needed | M1 |
-| OQ-14 | Hosting provider and data region | Latency, cost, data transfer law | Decide after M1. Prefer the Supabase region closest to Indonesia (Singapore) unless legal review requires otherwise | M1/M20 |
-| OQ-15 | Must an eligible worker have **all** required skills, or at least one? | Matching behaviour | ≥1 to pass the hard filter; coverage ratio drives the 40% skill score | M10 |
-| OQ-16 | "Explicitly strict budget ceiling" (PRD §7.1): add a "strict budget" option to the gig form? How is it compared with quote/hourly listings? | Matching behaviour | Add a checkbox; only filters workers whose relevant listing has a fixed/starting price above the max | M9, M10 |
-| OQ-17 | Can a client edit an `open` gig while invitations are pending? Which fields? | Invited workers could accept changed terms | Allow text edits only; skills/mode/location/budget locked while invitations are active | M9, M11 |
-| OQ-18 | Can a profile change its account type (individual ↔ business) after onboarding? | Trust, reviews history | No in the MVP; contact support | M3 |
-| OQ-19 | Which price types can **agreed terms** use (fixed only, or hourly with estimated hours)? | Engagement record (ENG-02) | Fixed total, or hourly rate + estimated hours, both stored in IDR integers | M13 |
-| OQ-20 | May moderators read private messages, and under what conditions? | Privacy | Only messages in a conversation linked to a report, and every access is logged | M18 |
-| OQ-21 | Exact wording of the external-payment disclaimer and the in-person safety reminder (id-ID) | Payment wording policy | Draft supplied by engineering; final text from the product owner/legal | M13, M19 |
+> Pembayaran diatur langsung antara Anda dan pihak lain, di luar aplikasi ini. Kami tidak memproses, menyimpan, menahan, atau menjamin pembayaran apa pun, dan kami bukan layanan rekening bersama (escrow). Pastikan harga, waktu, dan cara pembayaran sudah disepakati sebelum Anda mengonfirmasi.
+
+*(English: Payment is arranged directly between you and the other party, outside this app. We do not process, store, hold, or guarantee any payment, and we are not an escrow service. Make sure the price, timing, and payment method are agreed before you confirm.)*
+
+**In-person safety reminder**, shown on physical-gig invitations and terms confirmation:
+
+> Untuk pekerjaan tatap muka, sebisa mungkin bertemu di tempat umum atau profesional, dan beri tahu orang yang Anda percaya tentang rencana Anda (waktu, lokasi, dan dengan siapa Anda bertemu). Jika Anda merasa tidak aman, batalkan dan laporkan melalui aplikasi.
+
+*(English: For in-person work, meet in a public or professional place where possible, and tell someone you trust about your plans: the time, the place, and who you are meeting. If you feel unsafe, cancel and report it through the app.)*
 
 ---
 
@@ -139,3 +152,5 @@ These are gaps or ambiguities in the PRD. Each has a **proposal** that is *not* 
 | Date | Item | Decision | By |
 |---|---|---|---|
 | 2026-12-18 | ADR-1…ADR-12 | Proposed | Tech lead (Claude) |
+| 2026-12-18 | ADR-1…ADR-12 | Approved | Product owner |
+| 2026-12-18 | PRD-2, 3, 4, 6 (groups), 7, 8, 9; OQ-1…11, 12 (expiry), 13, 15…21 | Approved as recorded in B.1 | Product owner |
