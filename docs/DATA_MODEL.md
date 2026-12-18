@@ -72,7 +72,7 @@ erDiagram
 | account_type | enum `individual` \| `business` | Immutable after onboarding (OQ-18, approved) |
 | display_name | text, 2–80 chars | |
 | bio | text ≤ 2 000 | |
-| avatar_path | text null | Storage object path, not a URL |
+| avatar_path | text null | Object path `{profile_id}/{uuid}.webp` in the `avatars` bucket, not a URL. Set only through `set_my_avatar()` (checks the folder and that the file exists) |
 | area_label | text null | Public city/area, for example "Bandung – Coblong". Never derived from an exact point at read time |
 | timezone | text default 'Asia/Makassar' | IANA name, validated by trigger (`INVALID_TIMEZONE`, 22023). Default WITA, the pilot's zone (OQ-23) |
 | status | enum `active` \| `deactivated` \| `suspended` default `active` | Not user-writable. Only moderation sets `suspended`. (No `pending_onboarding`: a profile row exists only after onboarding succeeds.) |

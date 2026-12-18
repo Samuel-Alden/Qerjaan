@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getDictionary, interpolate } from "@/lib/i18n";
 import { requireUser } from "@/modules/identity/queries";
+import { AvatarForm } from "@/modules/profiles/components/avatar-form";
+import { ProfileAvatar } from "@/modules/profiles/components/profile-avatar";
 import { ProfileBadges } from "@/modules/profiles/components/profile-badges";
 import { ProfileEditForm } from "@/modules/profiles/components/profile-edit-form";
 import { getMyProfile } from "@/modules/profiles/queries";
@@ -37,6 +39,11 @@ async function DashboardContent() {
         <p className="text-sm text-muted-foreground">
           {interpolate(t.signedInAs, { email: user.email ?? "" })}
         </p>
+        <ProfileAvatar
+          path={profile.avatar_path}
+          name={profile.display_name}
+          size={80}
+        />
         <ProfileBadges
           accountType={profile.account_type}
           isContactVerified={profile.contact_verified_at !== null}
@@ -58,6 +65,17 @@ async function DashboardContent() {
             {t.changePassword}
           </Link>
         </div>
+      </div>
+      <div className="grid gap-4">
+        <h2 className="text-lg font-semibold">
+          {profile.account_type === "business"
+            ? dict.profiles.avatar.businessTitle
+            : dict.profiles.avatar.title}
+        </h2>
+        <AvatarForm
+          hasAvatar={profile.avatar_path !== null}
+          isBusiness={profile.account_type === "business"}
+        />
       </div>
       <div className="grid gap-4">
         <h2 className="text-lg font-semibold">{dict.profiles.edit.title}</h2>

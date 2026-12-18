@@ -44,8 +44,8 @@ describe("parseEnv", () => {
   it("does not expose server-only keys through the public schema", () => {
     const parsed = parseEnv(publicEnvSchema, {
       ...validPublic,
-      SUPABASE_SERVICE_ROLE_KEY: "secret",
+      SUPABASE_SECRET_KEY: "secret",
     });
-    expect(parsed).not.toHaveProperty("SUPABASE_SERVICE_ROLE_KEY");
+    expect(parsed).not.toHaveProperty("SUPABASE_SECRET_KEY");
   });
 });

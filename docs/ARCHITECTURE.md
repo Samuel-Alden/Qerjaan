@@ -51,7 +51,7 @@ flowchart LR
   B[Browser<br/>responsive web] -- HTTPS: pages, Server Actions --> N[Next.js server<br/>modular monolith]
   B -- Auth session, Realtime subscribe<br/>publishable key + user JWT --> S[(Supabase<br/>Postgres + PostGIS<br/>Auth / Storage / Realtime)]
   N -- user-scoped client<br/>RLS enforced --> S
-  N -- service-role client<br/>jobs + moderation only --> S
+  N -- privileged client (secret key)<br/>jobs, moderation, avatar files --> S
   S -- pg_cron + pg_net<br/>every minute --> N
   N -- provider interface --> G[Geocoding provider<br/>TBD]
 ```
@@ -79,7 +79,7 @@ src/
   lib/
     supabase/server.ts          User-scoped client (cookies)
     supabase/browser.ts         Browser client (auth + Realtime only)
-    supabase/admin.ts           import 'server-only'. Service role. Only jobs/ and moderation/ may import it.
+    supabase/admin.ts           import 'server-only'. Secret key (bypasses RLS). Only jobs/, moderation/ and profiles/avatar-storage.ts may import it.
     geo/                        GeocodingProvider interface + adapters
     money.ts, time.ts           IDR formatting (integer only), UTC ↔ user timezone
     i18n/                       Typed dictionaries (id-ID first)
@@ -96,7 +96,7 @@ tests/
 
 **Boundary rules (enforced by ESLint `no-restricted-imports` once scaffolded):**
 - A module may import another module's `service.ts` or `domain/` exports only. It may not reach into another module's tables directly.
-- `lib/supabase/admin.ts` may be imported only from `modules/jobs` and `modules/moderation`.
+- `lib/supabase/admin.ts` may be imported only from `modules/jobs`, `modules/moderation` and `modules/profiles/avatar-storage.ts` (ADR-3 amendment), enforced by ESLint.
 - `domain/` must not import Next.js, Supabase or anything that does I/O.
 - Client components never import `service.ts`, `queries.ts` or `admin.ts`. `import 'server-only'` makes such an import fail the build.
 
@@ -131,7 +131,7 @@ sequenceDiagram
 2. **The server uses a user-scoped client** for all user actions, so RLS is a second layer under the service-layer checks.
 3. **State transitions are Postgres functions** (`SECURITY DEFINER`, `search_path = ''`, `EXECUTE` granted to `authenticated` only). Each one: resolves the caller's profile from `auth.uid()` (it never trusts an id passed in by the client), locks the target row, checks the transition table, checks participation, blocks and suspension, then writes the new state and an append-only event row, all in one transaction. Tables that carry a state column have **no direct UPDATE grant** to `authenticated`.
 4. **Plain content edits** (profile bio, listing description, skills) may use ordinary UPDATE under owner-only RLS policies, after server-side Zod validation.
-5. **The service-role client** is used only for (a) the job processor and (b) moderation actions, and every moderation action writes `moderation_actions` in the same transaction.
+5. **The privileged client** (secret key) is used only for (a) the job processor, (b) moderation actions, and every moderation action writes `moderation_actions` in the same transaction, and (c) writing and deleting avatar files after server-side re-encoding (ADR-3 amendment).
 
 ### 5.3 API surface
 
@@ -365,4 +365,4 @@ stateDiagram-v2
 | Staging | Separate Supabase project | Acceptance demo (PRD §15); fake/test accounts only |
 | Production | Separate Supabase project | Migrations applied only with explicit human approval; backups + restore test before real data (PRD §14) |
 
-Environment variables (names only, in `.env.example`): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Supabase's replacement for the anon key), `SUPABASE_SERVICE_ROLE_KEY` (server only), `JOBS_SECRET` (server only), `GEOCODING_API_KEY` (server only, later).
+Environment variables (names only, in `.env.example`): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Supabase's replacement for the anon key), `SUPABASE_SECRET_KEY` (server only; Supabase's replacement for the service-role key), `JOBS_SECRET` (server only), `GEOCODING_API_KEY` (server only, later).

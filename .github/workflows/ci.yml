@@ -54,11 +54,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       # A fresh stack applies every migration from scratch. Services the
-      # database tests do not need are excluded to save time.
+      # database tests do not need are excluded to save time. Storage stays:
+      # the avatars bucket and its policies (M3) are tested.
       - name: Start Supabase
         run: >-
           pnpm exec supabase start
-          --exclude realtime,storage-api,imgproxy,studio,edge-runtime,logflare,vector,supavisor,mailpit,postgres-meta
+          --exclude realtime,imgproxy,studio,edge-runtime,logflare,vector,supavisor,mailpit,postgres-meta
 
       - run: pnpm test:db
 
@@ -109,15 +110,16 @@ jobs:
       - name: Start Supabase
         run: >-
           pnpm exec supabase start
-          --exclude realtime,storage-api,imgproxy,studio,edge-runtime,logflare,vector,supavisor,postgres-meta
+          --exclude realtime,imgproxy,studio,edge-runtime,logflare,vector,supavisor,postgres-meta
 
       - name: Write .env.local from the local stack
         shell: bash
         run: |
           set -euo pipefail
-          eval "$(pnpm exec supabase status -o env 2>/dev/null | grep -E "^(API_URL|PUBLISHABLE_KEY)=")"
-          test -n "$API_URL" && test -n "$PUBLISHABLE_KEY"
-          printf "NEXT_PUBLIC_SUPABASE_URL=%s\nNEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=%s\n" "$API_URL" "$PUBLISHABLE_KEY" > .env.local
+          eval "$(pnpm exec supabase status -o env 2>/dev/null | grep -E "^(API_URL|PUBLISHABLE_KEY|SECRET_KEY)=")"
+          test -n "$API_URL" && test -n "$PUBLISHABLE_KEY" && test -n "$SECRET_KEY"
+          # The local stack's built-in development keys; never real secrets.
+          printf "NEXT_PUBLIC_SUPABASE_URL=%s\nNEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=%s\nSUPABASE_SECRET_KEY=%s\n" "$API_URL" "$PUBLISHABLE_KEY" "$SECRET_KEY" > .env.local
 
       - run: pnpm build
       - run: pnpm test:e2e

@@ -13,8 +13,9 @@ export const publicEnvSchema = z.object({
 });
 
 export const serverEnvSchema = publicEnvSchema.extend({
-  // Used from M16 (jobs) and M18 (moderation) only, via lib/supabase/admin.
-  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
+  // Supabase secret key (replaces the service-role key). Server only, via
+  // lib/supabase/admin: avatar uploads (M3), jobs (M16), moderation (M18).
+  SUPABASE_SECRET_KEY: z.string().min(1).optional(),
   JOBS_SECRET: z.string().min(32).optional(),
 });
 

@@ -60,7 +60,9 @@ select set_eq(
     -- M3: profiles
     'private.current_profile_id()',
     'complete_onboarding(account_type,text,text,boolean,boolean,boolean)',
-    'get_my_profile()'
+    'get_my_profile()',
+    -- M3: avatars (only the server writes files; users set their own path)
+    'set_my_avatar(text)'
   ],
   'authenticated can execute exactly the allowlisted functions'
 );

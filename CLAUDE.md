@@ -55,7 +55,7 @@ Requires Node.js ≥ 24.15 and pnpm (version pinned in `package.json` `packageMa
 - Format: `pnpm format` / check only: `pnpm format:check` (Markdown is excluded)
 - Unit tests (Vitest, `src/**/*.test.ts(x)`): `pnpm test` / watch: `pnpm test:watch`
 - End-to-end tests (Playwright, `tests/e2e`): needs the local stack running and `.env.local`; `pnpm build` then `pnpm test:e2e` (first time: `pnpm exec playwright install chromium`). Runs on port 3000 because auth email links use `auth.site_url`. Emails are read from Mailpit (http://127.0.0.1:54324).
-- Local env: create `.env.local` with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from `pnpm exec supabase status -o env` (`API_URL`, `PUBLISHABLE_KEY`).
+- Local env: create `.env.local` with `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` from `pnpm exec supabase status -o env` (`API_URL`, `PUBLISHABLE_KEY`, `SECRET_KEY`). The secret key is server-only and may be imported only via `src/lib/supabase/admin.ts` from the modules ESLint allows.
 - Production build: `pnpm build`
 - Local database (Docker must be running): `pnpm db:start` / `pnpm db:status` / `pnpm db:stop`
 - Database tests (pgTAP, `supabase/tests`): `pnpm test:db` (needs a running stack; does not apply migrations: run `pnpm exec supabase migration up` first if any are pending)

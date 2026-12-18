@@ -9,6 +9,8 @@ import { fieldErrorsFrom } from "@/modules/identity/schemas";
 import { getCurrentUser } from "@/modules/identity/queries";
 import { onboardingSchema, profileEditSchema } from "./schemas";
 import { getMyProfile } from "./queries";
+import { AVATAR_MAX_INPUT_BYTES, processAvatarImage } from "./avatar-image";
+import { deleteAvatarObject, storeAvatarObject } from "./avatar-storage";
 
 export type ProfileFormState = {
   status: "idle" | "error" | "success";
@@ -128,4 +130,97 @@ export async function updateProfile(
 
   revalidatePath(`/profiles/${profile.id}`);
   return { status: "success", message: t.edit.saved };
+}
+
+export type AvatarFormState = {
+  status: "idle" | "error" | "success";
+  message?: string;
+};
+
+export async function uploadAvatar(
+  _prev: AvatarFormState,
+  formData: FormData,
+): Promise<AvatarFormState> {
+  const user = await getCurrentUser();
+  if (!user) redirect("/sign-in?next=%2Fdashboard");
+
+  const profile = await getMyProfile();
+  if (!profile) redirect("/onboarding");
+  if (profile.status !== "active") {
+    return { status: "error", message: t.errors.suspended };
+  }
+
+  const file = formData.get("avatar");
+  if (!(file instanceof File) || file.size === 0) {
+    return { status: "error", message: t.avatar.errors.missing };
+  }
+  if (file.size > AVATAR_MAX_INPUT_BYTES) {
+    return { status: "error", message: t.avatar.errors.tooLarge };
+  }
+
+  // Only the re-encoded pixels are stored: never the user's original bytes.
+  const image = await processAvatarImage(
+    new Uint8Array(await file.arrayBuffer()),
+  );
+  if (!image.ok) {
+    const messages = {
+      too_large: t.avatar.errors.tooLarge,
+      unsupported: t.avatar.errors.unsupported,
+      invalid: t.avatar.errors.invalid,
+    } as const;
+    return { status: "error", message: messages[image.error] };
+  }
+
+  // A fresh name for every upload: objects are never overwritten, and the
+  // public URL changes, so caches cannot serve the old picture.
+  // The folder is the caller's own profile id (from get_my_profile), and only
+  // the server can write to the bucket (avatar-storage.ts).
+  const path = `${profile.id}/${crypto.randomUUID()}.webp`;
+  if (!(await storeAvatarObject(path, image.data))) {
+    return { status: "error", message: getDictionary().auth.errors.generic };
+  }
+
+  const supabase = await createClient();
+
+  const { data: oldPath, error } = await supabase
+    .rpc("set_my_avatar", { p_path: path })
+    .then(
+      (result) => result,
+      () => ({ data: null, error: { code: "NETWORK" } }),
+    );
+  if (error) {
+    await deleteAvatarObject(path);
+    return { status: "error", message: getDictionary().auth.errors.generic };
+  }
+  await deleteAvatarObject(oldPath);
+
+  revalidatePath("/dashboard");
+  revalidatePath(`/profiles/${profile.id}`);
+  return { status: "success", message: t.avatar.uploaded };
+}
+
+export async function removeAvatar(): Promise<AvatarFormState> {
+  const user = await getCurrentUser();
+  if (!user) redirect("/sign-in?next=%2Fdashboard");
+
+  const profile = await getMyProfile();
+  if (!profile) redirect("/onboarding");
+  if (profile.status !== "active") {
+    return { status: "error", message: t.errors.suspended };
+  }
+
+  const supabase = await createClient();
+  const { data: oldPath, error } = await supabase.rpc("set_my_avatar", {
+    // null clears the avatar; generated RPC types cannot express nullable
+    // arguments, so the cast is needed.
+    p_path: null as unknown as string,
+  });
+  if (error) {
+    return { status: "error", message: getDictionary().auth.errors.generic };
+  }
+  await deleteAvatarObject(oldPath);
+
+  revalidatePath("/dashboard");
+  revalidatePath(`/profiles/${profile.id}`);
+  return { status: "success", message: t.avatar.removed };
 }

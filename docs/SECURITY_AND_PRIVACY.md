@@ -36,7 +36,7 @@
 | T6 | **Privilege escalation to moderator** | Roles only in `staff_roles` (no self-insert); `is_moderator()` reads the table, never JWT `user_metadata` | pgTAP: authenticated cannot insert into staff_roles; metadata spoof has no effect |
 | T7 | **Service-role key exposure** | Only in `lib/supabase/admin.ts` with `import 'server-only'`; never `NEXT_PUBLIC_*`; ESLint import restriction; CI secret scan (P1) | Build fails if imported client-side |
 | T8 | **SECURITY DEFINER abuse** (search_path hijack, unchecked caller) | `set search_path = ''`, fully qualified names, functions in the `private` schema, `REVOKE EXECUTE FROM public`, explicit grants, caller check as the first statement | pgTAP: anon cannot execute; review checklist |
-| T9 | **Malicious uploads** | Private buckets, MIME + extension + size allowlist, paths prefixed with the owner's profile id, signed short-lived URLs, no SVG/HTML, `Content-Disposition: attachment` for non-images | Storage policy tests |
+| T9 | **Malicious uploads** | Users never write to buckets directly where content is published unchanged: avatars are decoded and re-encoded by the server (format judged by content, pixel and size limits, all metadata including EXIF GPS removed) and stored with the secret key. Other buckets: private, MIME + extension + size allowlist, paths prefixed with the owner's profile id, signed short-lived URLs, no SVG/HTML, `Content-Disposition: attachment` for non-images | Unit tests (metadata stripping, bombs, formats); pgTAP (no user storage rights); e2e (published file has no metadata) |
 | T10 | **Stored XSS** in bios, messages, listings | React escaping; no `dangerouslySetInnerHTML`; plain text only (no markdown in the MVP); CSP header | Lint rule + component test |
 | T11 | **Misleading trust badges** ("verified") | Separate fields: `contact_verified_at` vs `business_details.verification_state`; badge text fixed in i18n and reviewed; no "identity verified" in the MVP (PRD §9.1) | Component tests on badge text |
 | T12 | **Payment misrepresentation** | No "paid" state unless both reports agree; a disclaimer is shown wherever terms or payments appear (ENG-05) | Component + e2e tests |
@@ -95,7 +95,7 @@ RLS is **enabled on every table in `public`**. Default privileges revoke everyth
 
 | Bucket | Public? | Read | Write |
 |---|---|---|---|
-| `avatars` | read-public objects (images only, re-encoded or validated) | anyone | owner, path `/{profile_id}/…`, ≤ 2 MB, jpeg/png/webp |
+| `avatars` (M3) | public objects: server re-encoded 512×512 WebP only | anyone by URL; no listing | **server only** (secret key, `avatar-storage.ts`), path `{profile_id}/{uuid}.webp`, bucket allows only `image/webp` ≤ 2 MB. Users upload JPEG/PNG/WebP ≤ 5 MB to the Server Action |
 | `listing-media` (P1) | private | signed URL from server for active listings | owner path, size/MIME allowlist |
 | `message-attachments` (P1) | private | participants via signed URL | participants, RPC-registered |
 
@@ -112,6 +112,16 @@ RLS is **enabled on every table in `public`**. Default privileges revoke everyth
 | Onboarding and profile edits are not rate limited | Spam accounts, edit floods | M11 rate-limit mechanism, then applied here |
 | Active public profiles can be paged through the Data API (T15) | Bulk scraping of names/bios/area labels | M7/M10 search caps; revisit whether `profiles` should be readable by `anon` at all |
 | A banned auth user keeps a valid JWT until it expires | Short window of continued access | M18: suspension also checks `auth.users.banned_until`; keep JWT expiry short (§8.1) |
+
+### 4.2 Known follow-ups from the avatar security review
+
+| Finding | Risk | Planned in |
+|---|---|---|
+| Avatar uploads are not rate limited, and image processing is CPU-heavy | Resource exhaustion by repeated uploads (decodes are capped at 2 concurrent and 16 MP) | M11 rate-limit mechanism, then applied here |
+| `serverActions.bodySizeLimit` is 6 MB for every Server Action (needed for 5 MB uploads) | Each unauthenticated request can make the server buffer up to 6 MB | Before beta: cap request size at the proxy/host for other routes, or move the upload to a Route Handler with its own limit |
+| Deleting a replaced avatar is best effort; failures leave an orphan file in the public bucket | Stale public files | M16: cleanup job for files not referenced by any profile |
+| Avatars are cached for a year (new name on every upload); a removed avatar may stay in caches | Removed photo reachable by old URL for a while | Accepted for now; moderation takedown path in M18 |
+| A suspended profile's avatar stays reachable by URL | Visibility after suspension | M18: moderation removes it with the privileged client |
 
 ---
 
@@ -153,7 +163,7 @@ Error responses never reveal whether a resource exists when the caller is not en
 
 - `.env*` is git-ignored. `.env.example` holds names and fake values only.
 - `NEXT_PUBLIC_*` may hold only the Supabase URL and the publishable key (which acts as the `anon` role).
-- The service-role key, `JOBS_SECRET` and the geocoding key are server-only. They are rotated if they are ever exposed.
+- The Supabase secret key (`SUPABASE_SECRET_KEY`), `JOBS_SECRET` and the geocoding key are server-only. They are rotated if they are ever exposed.
 - Local, staging and production use separate Supabase projects. No production data is copied to lower environments.
 
 ### 8.1 Hosted Supabase auth settings (staging and production)
