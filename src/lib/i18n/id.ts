@@ -151,6 +151,23 @@ export const id = {
       saved: "Profil Anda telah disimpan.",
       viewPublic: "Lihat profil publik",
     },
+    avatar: {
+      title: "Foto profil",
+      businessTitle: "Logo bisnis",
+      alt: "Foto profil {name}",
+      choose: "Pilih gambar",
+      hint: "JPG, PNG, atau WebP, maksimal 5 MB. Gambar dipotong persegi dan data lokasi dari foto dihapus.",
+      upload: "Unggah",
+      remove: "Hapus foto",
+      uploaded: "Foto profil Anda telah diperbarui.",
+      removed: "Foto profil Anda telah dihapus.",
+      errors: {
+        missing: "Pilih gambar terlebih dahulu.",
+        tooLarge: "Ukuran gambar maksimal 5 MB.",
+        unsupported: "Gunakan gambar JPG, PNG, atau WebP.",
+        invalid: "Gambar tidak dapat dibaca. Coba gambar lain.",
+      },
+    },
     public: {
       memberSince: "Bergabung sejak {date}",
       noBio: "Belum ada deskripsi.",

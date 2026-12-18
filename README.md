@@ -13,8 +13,8 @@ Requirements: Node.js 24.15+, pnpm, and Docker Desktop (for the local Supabase d
 
 ```bash
 pnpm install
-pnpm db:start                # local Supabase (Docker); prints API_URL and PUBLISHABLE_KEY
-cp .env.example .env.local   # then paste API_URL and PUBLISHABLE_KEY into it
+pnpm db:start                # local Supabase (Docker); prints API_URL, PUBLISHABLE_KEY, SECRET_KEY
+cp .env.example .env.local   # then paste API_URL, PUBLISHABLE_KEY and SECRET_KEY into it
 pnpm dev                     # http://localhost:3000
 ```
 

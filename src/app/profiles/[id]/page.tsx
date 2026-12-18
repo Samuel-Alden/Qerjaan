@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getDictionary, interpolate } from "@/lib/i18n";
 import { formatMonthYear } from "@/lib/time";
+import { ProfileAvatar } from "@/modules/profiles/components/profile-avatar";
 import { ProfileBadges } from "@/modules/profiles/components/profile-badges";
 import { getPublicProfile } from "@/modules/profiles/queries";
 
@@ -43,9 +44,12 @@ async function PublicProfile({
 
   return (
     <article className="grid gap-4">
-      <h1 className="text-2xl font-semibold tracking-tight">
-        {profile.display_name}
-      </h1>
+      <div className="flex items-center gap-4">
+        <ProfileAvatar path={profile.avatar_path} name={profile.display_name} />
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {profile.display_name}
+        </h1>
+      </div>
       <ProfileBadges
         accountType={profile.account_type}
         isContactVerified={profile.is_contact_verified ?? false}

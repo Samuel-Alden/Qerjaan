@@ -120,6 +120,9 @@ isOneToOne: true
 { Args: Record<PropertyKey, never>; Returns: {
               "account_type": Database["public"]['Enums']["account_type"],"age_attested_at": string,"area_label": string,"avatar_path": string,"bio": string,"business_verification_state": Database["public"]['Enums']["business_verification_state"],"contact_verified_at": string,"created_at": string,"display_name": string,"id": string,"is_client_enabled": boolean,"is_worker_enabled": boolean,"status": Database["public"]['Enums']["profile_status"],"timezone": string
             }[]
+                           },
+"set_my_avatar":
+{ Args: { "p_path": string }; Returns: string
                            }
           }
           Enums: {
