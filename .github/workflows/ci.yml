@@ -37,6 +37,51 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
+  database:
+    name: Database migrations and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # A fresh stack applies every migration from scratch. Services the
+      # database tests do not need are excluded to save time.
+      - name: Start Supabase
+        run: >-
+          pnpm exec supabase start
+          --exclude realtime,storage-api,imgproxy,studio,edge-runtime,logflare,vector,supavisor,mailpit,postgres-meta
+
+      - run: pnpm test:db
+
+      # The Data API must not expose `private`, and anon must not read app_config.
+      - name: Check Data API exposure
+        shell: bash
+        run: |
+          set -euo pipefail
+          ANON_KEY=$(pnpm exec supabase status -o env 2>/dev/null | sed -n 's/^ANON_KEY="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p')
+          test -n "$ANON_KEY"
+          api() { curl -s -o /tmp/body -w '%{http_code}' -H "apikey: $ANON_KEY" -H "Accept-Profile: $1" "http://127.0.0.1:54321/rest/v1/app_config?select=key&limit=1"; }
+          code=$(api private); cat /tmp/body; echo
+          test "$code" = "406" && grep -q PGRST106 /tmp/body
+          code=$(api public); cat /tmp/body; echo
+          test "$code" = "401" && grep -q 42501 /tmp/body
+
+      - name: Security advisors
+        run: pnpm exec supabase issues --type security --fail-on warning
+
+      - name: Stop Supabase
+        if: always()
+        run: pnpm exec supabase stop --no-backup
+
   e2e:
     name: End-to-end tests
     runs-on: ubuntu-latest

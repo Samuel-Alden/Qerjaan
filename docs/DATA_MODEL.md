@@ -211,7 +211,7 @@ Constraint (deferred trigger): `gig_requests.delivery_mode = 'physical'` ⇔ the
 
 ### 3.6 Matching
 
-**`app_config`**: `key text PK`, `value jsonb`, `updated_by`, `updated_at`. Keys and approved defaults: `invitation_expiry_minutes` = 120, `auto_match_max_attempts` = 5, `manual_max_active_invitations` = 3, `terms_confirmation_timeout_hours` = 24, `undated_gig_expiry_days` = 30, `review_reveal_days` = 14, `scoring_version` = `v1`. Only admins can change them, and each change is audited.
+**`app_config`**: `key text PK` (snake_case check), `value jsonb`, `description text`, `created_at`, `updated_at` (shared `private.set_updated_at()` trigger). Signed-in users can read it; nobody can write through the API (M2). Keys and approved defaults: `invitation_expiry_minutes` = 120, `auto_match_max_attempts` = 5, `manual_max_active_invitations` = 3, `terms_confirmation_timeout_hours` = 24, `undated_gig_expiry_days` = 30, `review_reveal_days` = 14, `scoring_version` = `v1`. Only admins can change them, and each change is audited in `moderation_actions` (M18). There is deliberately no `updated_by` column: the table is readable by every signed-in user and must not reveal staff ids.
 
 **`match_runs`**
 
@@ -326,7 +326,7 @@ Indexes and constraints:
 
 ### 3.10 Infrastructure
 
-**`rate_limits`** (`private` schema): PK `(bucket, subject, window_start)`, `count int`. Subject = profile id or hashed IP. The job prunes old windows.
+**`rate_limits`** (`private` schema): PK `(bucket, subject, window_start)`, `count int` (> 0). Subject = profile id or hashed IP. `private.check_rate_limit(bucket, subject, limit, window, now)` counts an attempt atomically and raises `QJ429 RATE_LIMITED` above the limit; the raise rolls back the increment, so blocked callers stay blocked for the window. No client access. The job prunes old windows (M16).
 
 ---
 

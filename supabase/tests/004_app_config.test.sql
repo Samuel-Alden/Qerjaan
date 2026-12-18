@@ -1,0 +1,68 @@
+-- M2: product configuration holds the approved defaults and is read-only to clients.
+begin;
+select plan(8);
+
+select tests.create_user('alice');
+
+select tests.authenticate_as('alice');
+select results_eq(
+  $$ select key, value from public.app_config order by key $$,
+  $$ values
+       ('auto_match_max_attempts', '5'::jsonb),
+       ('invitation_expiry_minutes', '120'::jsonb),
+       ('manual_max_active_invitations', '3'::jsonb),
+       ('review_reveal_days', '14'::jsonb),
+       ('scoring_version', '"v1"'::jsonb),
+       ('terms_confirmation_timeout_hours', '24'::jsonb),
+       ('undated_gig_expiry_days', '30'::jsonb)
+  $$,
+  'signed-in users read exactly the approved configuration defaults'
+);
+select throws_ok(
+  $$ insert into public.app_config (key, value, description) values ('x', '1', 'x') $$,
+  '42501', null,
+  'signed-in users cannot add configuration'
+);
+select throws_ok(
+  $$ update public.app_config set value = '1' where key = 'invitation_expiry_minutes' $$,
+  '42501', null,
+  'signed-in users cannot change configuration'
+);
+select throws_ok(
+  $$ delete from public.app_config $$,
+  '42501', null,
+  'signed-in users cannot delete configuration'
+);
+reset role;
+
+select tests.authenticate_as_anon();
+select throws_ok(
+  $$ select * from public.app_config $$,
+  '42501', null,
+  'signed-out visitors cannot read configuration'
+);
+reset role;
+
+-- Constraints and the shared updated_at trigger
+select throws_ok(
+  $$ insert into public.app_config (key, value, description) values ('Bad Key', '1', 'x') $$,
+  '23514', null,
+  'configuration keys must be snake_case'
+);
+
+update public.app_config
+set value = '90', updated_at = '2000-01-01'
+where key = 'invitation_expiry_minutes';
+
+select ok(
+  (select updated_at > '2000-01-02' from public.app_config where key = 'invitation_expiry_minutes'),
+  'the updated_at trigger overrides any value the writer supplies'
+);
+select is(
+  (select updated_at from public.app_config where key = 'invitation_expiry_minutes'),
+  now(),
+  'updated_at is set to the transaction time'
+);
+
+select * from finish();
+rollback;

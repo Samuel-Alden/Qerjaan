@@ -25,14 +25,14 @@ Deliver the five `docs/` files. **Exit:** the product owner approves ADR-1…ADR
 - **Acceptance:** `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` and a smoke `pnpm test:e2e` pass locally and in CI. `CLAUDE.md` Commands section is updated.
 - **Tests:** 1 unit (money formatter), 1 e2e (home page renders).
 
-### M2: Database foundation
-- Migrations: `extensions` schema + PostGIS + pg_trgm, `private` schema, `staff_roles`, helper functions (`current_profile_id`, `is_moderator`), default privilege revokes, `updated_at` trigger, `app_config`, the `rate_limits` table and `check_rate_limit` RPC. pgTAP harness with helpers to act as anon, user A, user B and moderator.
+### M2: Database foundation ✅ implemented (PR pending)
+- Migrations: `extensions` schema + PostGIS + pg_trgm, `private` schema, `staff_roles`, helper functions (`is_moderator`, `is_admin`; `current_profile_id` moved to M3 because it needs `profiles`), default privilege revokes, `updated_at` trigger, `app_config`, the `rate_limits` table and `check_rate_limit` RPC. pgTAP harness with helpers to act as anon, user A, user B and moderator.
 - **Acceptance:** `supabase db reset` applies cleanly; `supabase test db` passes.
 - **Tests:** anon cannot execute private functions; authenticated cannot insert into `staff_roles`; JWT metadata role spoofing does not grant moderator; rate-limit counter works.
 
 ### M3: Auth, onboarding, capabilities (ID-01…06)
-- Sign up, sign in, sign out, recover; email verification (PRD-4: email only); `complete_onboarding` RPC (account type, display name, 18+ attestation, terms version); `profiles`, `profile_private`, `business_details`; capability toggles; public profile page; contact-verified badge.
-- **Decided:** PRD-4 email only; OQ-11 attestation only, no DOB; OQ-18 account type fixed.
+- Sign up, sign in, sign out, recover; email verification (PRD-4: email only); `private.current_profile_id()` helper (moved from M2); `complete_onboarding` RPC (account type, display name, 18+ attestation, terms version); `profiles`, `profile_private`, `business_details`; capability toggles; public profile page; contact-verified badge.
+- **Decided:** PRD-4 email only; OQ-11 attestation only, no DOB; OQ-18 account type fixed. **Security review note (M2):** local `supabase/config.jsonc` has email confirmations off; M3 must turn them on (and on staging/production), and RPCs that publish or invite must check `contact_verified_at`, with a test.
 - **Acceptance:** PRD §15.1 and §15.2.
 - **Tests:** pgTAP RLS for the three tables; e2e register → onboard → enable both capabilities; onboarding is impossible without attestation; the business badge shows "unverified" by default.
 
