@@ -188,7 +188,7 @@ Error responses never reveal whether a resource exists when the caller is not en
 
 ### 8.1 Hosted Supabase auth settings (staging and production)
 
-`supabase/config.jsonc` only configures the local stack. Before staging or production use, the same auth settings must be set on each hosted project (dashboard, or a reviewed config push). Nobody changes a hosted project without the product owner's approval (CLAUDE.md).
+`supabase/config.jsonc` configures the local stack; per-project overrides live under `remotes` (staging: `remotes.staging`, pushed with a reviewed `config push`; status in `docs/DEPLOYMENT.md`). Nobody changes a hosted project without the product owner's approval (CLAUDE.md).
 
 - **Site URL** and **redirect URLs**: the real domain only (no localhost).
 - **Confirm email**: on (PRD-4). Unconfirmed accounts cannot sign in.

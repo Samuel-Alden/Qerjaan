@@ -1,0 +1,70 @@
+# Deployment
+
+Status: **staging only** (set up 2026-12-19). Production hosting is still open (DECISIONS OQ-14).
+
+## Staging
+
+| Part | Where | Notes |
+|---|---|---|
+| App | Vercel, project `qerjaan`, <https://qerjaan.vercel.app> | Deploys `main` automatically; every PR gets a preview URL (Vercel login required). Function region Singapore (`sin1`), Node.js 24.x |
+| Database, Auth, Storage | Supabase Cloud, project `qerjaan-staging` (`ztiyosvlqhvvglpbpsqe`), Southeast Asia (Singapore) | Free plan: pauses after about a week without activity (resume in the dashboard) |
+| Email | Custom SMTP (Brevo), configured in the Supabase dashboard only | Sender is a verified address without a domain of our own, so emails may land in spam |
+
+**Test data only.** No real users or personal data until the legal and privacy items are done (PRD §19, DECISIONS B.2). Anyone with the URL can sign up.
+
+### Vercel environment variables (Production and Preview)
+
+| Name | Value |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | `https://ztiyosvlqhvvglpbpsqe.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase → Project Settings → API Keys (publishable) |
+| `SUPABASE_SECRET_KEY` | Same page, secret key. Marked **Sensitive** in Vercel. Never in the repo or chat |
+| `ENABLE_EXPERIMENTAL_COREPACK` | `1` (Vercel uses the pnpm version pinned in `package.json`) |
+
+Preview deployments share the staging database.
+
+### Applying database changes
+
+Migrations are **not** applied automatically. After a PR with migrations is merged, and only with the product owner's approval:
+
+```bash
+pnpm exec supabase db push --dry-run --remote=ztiyosvlqhvvglpbpsqe   # list what would change
+pnpm exec supabase db push --remote=ztiyosvlqhvvglpbpsqe --yes       # after approval
+pnpm exec supabase issues --remote=ztiyosvlqhvvglpbpsqe --type security
+```
+
+Requires `pnpm exec supabase login` once per machine (run it in your own terminal; it needs a browser). Never `db reset --remote`.
+
+Order matters: apply migrations **before** the app code that needs them reaches `main`, or right after merging (Vercel deploys `main` within minutes, so a page may fail briefly until the migration runs).
+
+### Auth settings
+
+Kept in `supabase/config.jsonc` under `remotes.staging`, which overrides the local settings for this project only (site URL, redirect URL, hosted rate limits, 60 s email cooldown, MFA on). Review, then push with approval:
+
+```bash
+pnpm exec supabase config diff --remote=ztiyosvlqhvvglpbpsqe          # read-only
+pnpm exec supabase config push --remote=ztiyosvlqhvvglpbpsqe --yes    # after approval
+```
+
+SMTP credentials are not in the config file; `config push` leaves them unchanged.
+
+Checklist (SECURITY_AND_PRIVACY §8.1), staging status:
+
+- [x] Site URL and redirect URL: `https://qerjaan.vercel.app` only
+- [x] Confirm email on; secure email change on; password ≥ 8 with letters + digits
+- [x] Indonesian email templates (links go to `/auth/confirm?token_hash=…`)
+- [x] Custom SMTP
+- [x] Email cooldown 60 s; hosted auth rate limits (not the local test values)
+- [ ] JWT signing keys: confirm asymmetric keys in the dashboard
+- [ ] Leaked-password protection, CAPTCHA, app-level auth rate limits (before beta)
+- [ ] Log settings must not record request bodies or statement parameters (§4.4)
+
+### Known differences from local
+
+- Supabase's hosted security advisor flags the 8 user-callable `SECURITY DEFINER` RPCs (`complete_onboarding`, `get_my_profile`, `set_my_avatar`, `set_my_skills`, `set_my_worker_settings`, `set_my_service_area`, `delete_my_location`, `find_nearest_service_area`) as warnings. They are intentional (ADR-3): each checks `auth.uid()`, and they are allowlisted and tested in `002_security_guards`. The local CLI does not have this rule yet; if it gains it, CI (`--fail-on warning`) will need an exception for exactly these functions.
+
+### First setup (for reference)
+
+1. Supabase project created in Singapore; `supabase link ztiyosvlqhvvglpbpsqe`; 19 migrations pushed (M2–M5) after approval.
+2. Vercel project imported from GitHub with the variables above; region and Node version set; redeployed.
+3. Brevo SMTP entered in the Supabase dashboard; auth settings pushed from `remotes.staging` after approval.
