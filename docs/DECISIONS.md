@@ -119,6 +119,7 @@
 | PRD-12 | Legal owner, PSE registration, privacy notice, terms | M19, beta | Start early |
 | OQ-12 (part) | Retention periods for messages, reports, deleted accounts | M20 | Needs legal review (UU 27/2022) |
 | OQ-14 | Hosting provider | After M1 | Database region proposal: Supabase Singapore, pending data-transfer legal review |
+| OQ-22 | Require two-factor sign-in (MFA, `aal2`) for moderator and admin accounts? | M18 | Raised by the M2 security review: staff rights currently rely on email + password only. Proposal: require `aal2` in `private.is_moderator()` / `is_admin()` before the moderation tools ship |
 
 ### B.3 Draft wording (OQ-21), needs product-owner approval
 

@@ -56,10 +56,17 @@ Requires Node.js ≥ 24.15 and pnpm (version pinned in `package.json` `packageMa
 - Unit tests (Vitest, `src/**/*.test.ts(x)`): `pnpm test` / watch: `pnpm test:watch`
 - End-to-end tests (Playwright, `tests/e2e`): `pnpm build` then `pnpm test:e2e` (first time: `pnpm exec playwright install chromium`)
 - Production build: `pnpm build`
-- Supabase CLI: `pnpm exec supabase <command>` (local database needs Docker; used from M2)
+- Local database (Docker must be running): `pnpm db:start` / `pnpm db:status` / `pnpm db:stop`
+- Database tests (pgTAP, `supabase/tests`): `pnpm test:db` (needs a running stack; does not apply migrations: run `pnpm exec supabase migration up` first if any are pending)
+- Security advisors: `pnpm db:advisors`
+- Reset local database from migrations: `pnpm db:reset` (deletes all local data; ask the user first)
+- New migration: `pnpm exec supabase migration new <name>` (never create or rename migration files by hand)
+- Supabase CLI agent guidance: `pnpm exec supabase skill display [topic]`
 
-CI (`.github/workflows/ci.yml`) runs format check, lint, typecheck, unit tests, build, and e2e on every PR.
+CI (`.github/workflows/ci.yml`) runs format check, lint, typecheck, unit tests, build, database tests with security advisors, and e2e on every PR.
 
-Not yet available: database tests (`supabase test db`, from M2) and integration tests (from M2/M3). Do not assume a command exists until it is added to `package.json`.
+Database rules (enforced by `supabase/tests/002_security_guards.test.sql`): every table in `public`/`private` has RLS; new tables and functions grant nothing by default; every function must `revoke ... from public, anon, authenticated` and grant explicitly; functions executable by `authenticated` are allowlisted in that test; SECURITY DEFINER functions set `search_path = ''`. Custom SQLSTATEs use the `QJ` class (e.g. `QJ429` = RATE_LIMITED).
+
+Not yet available: integration tests (from M3). Do not assume a command exists until it is added to `package.json`.
 
 Next.js 16 note: read the bundled docs in `node_modules/next/dist/docs/` before using Next.js APIs (see `AGENTS.md`). Cache Components is enabled.
