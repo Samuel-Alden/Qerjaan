@@ -7,7 +7,7 @@ export const INDONESIAN_TIMEZONES = [
 
 export type IndonesianTimezone = (typeof INDONESIAN_TIMEZONES)[number];
 
-/** Default for the Balikpapan pilot (WITA). See DECISIONS.md OQ-23. */
+/** Default timezone (WITA, the Balikpapan pilot): DECISIONS.md OQ-23. Matches the DB default. */
 export const PILOT_TIMEZONE: IndonesianTimezone = "Asia/Makassar";
 
 /**

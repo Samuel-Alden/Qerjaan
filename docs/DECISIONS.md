@@ -69,7 +69,7 @@
 
 ### ADR-12: Time and localisation
 - **Status:** Approved (2026-12-18, product owner)
-- **Decision:** `timestamptz` everywhere; `profiles.timezone` default `Asia/Jakarta`; `Intl` for formatting; no date library; id-ID first with typed dictionaries.
+- **Decision:** `timestamptz` everywhere; `profiles.timezone` default `Asia/Makassar` (WITA, the pilot's zone; amended by OQ-23, was `Asia/Jakarta`); `Intl` for formatting; no date library; id-ID first with typed dictionaries.
 - **Why:** CLAUDE.md (UTC storage), PRD §14 (Bahasa Indonesia first), and no extra dependencies.
 
 ---
@@ -106,6 +106,7 @@
 | OQ-19 | Agreed price types | **Fixed total**, or **hourly rate + estimated hours** (estimated total shown). All whole-rupiah integers | M13 |
 | OQ-20 | Moderator access to messages | **Only for a conversation linked to a report**, and **every access is logged** in `moderation_actions`. Final rule is still subject to privacy review | M18 |
 | OQ-21 | Disclaimer and safety wording | Engineering drafts (below); **product owner approves**; final legal wording before beta | M13, M19 |
+| OQ-23 | Default timezone | **WITA (`Asia/Makassar`)** for now, the zone of the Balikpapan pilot. Amends ADR-12. Users can still pick WIB or WIT; revisit when expanding beyond WITA | M3 (done), M5, M9 |
 
 ### B.2 Still open
 
@@ -120,7 +121,6 @@
 | OQ-12 (part) | Retention periods for messages, reports, deleted accounts | M20 | Needs legal review (UU 27/2022) |
 | OQ-14 | Hosting provider | After M1 | Database region proposal: Supabase Singapore, pending data-transfer legal review |
 | OQ-22 | Require two-factor sign-in (MFA, `aal2`) for moderator and admin accounts? | M18 | Raised by the M2 security review: staff rights currently rely on email + password only. Proposal: require `aal2` in `private.is_moderator()` / `is_admin()` before the moderation tools ship |
-| OQ-23 | Default timezone. ADR-12 approved `Asia/Jakarta` (WIB) as the profile default, but the pilot city Balikpapan is in WITA (`Asia/Makassar`) | M5 (schedules), M9 | Raised in M3. For now the DB default stays `Asia/Jakarta` and the onboarding form preselects `Asia/Makassar`. Proposal: make `Asia/Makassar` the default for the pilot |
 
 ### B.3 Draft wording (OQ-21), needs product-owner approval
 
