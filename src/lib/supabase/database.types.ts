@@ -145,6 +145,64 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"service_listing_skills": {
+                  Row: {
+                    "listing_id": string,"skill_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "listing_id": string,"skill_id": string
+                  }
+                  Update: {
+                    "listing_id"?: string,"skill_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "service_listing_skills_listing_id_fkey"
+      columns: ["listing_id"]
+isOneToOne: false
+      referencedRelation: "service_listings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "service_listing_skills_skill_id_fkey"
+      columns: ["skill_id"]
+isOneToOne: false
+      referencedRelation: "skills"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"service_listings": {
+                  Row: {
+                    "archived_at": string | null,"category_id": string,"created_at": string,"currency": string,"delivery_mode": Database["public"]['Enums']["listing_delivery_mode"],"description": string,"id": string,"is_hidden": boolean,"lead_time_text": string | null,"owner_profile_id": string,"pause_reason": string | null,"price_idr": number | null,"price_type": Database["public"]['Enums']["listing_price_type"],"published_at": string | null,"status": Database["public"]['Enums']["listing_status"],"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"category_id": string,"created_at"?: string,"currency"?: string,"delivery_mode": Database["public"]['Enums']["listing_delivery_mode"],"description": string,"id"?: string,"is_hidden"?: boolean,"lead_time_text"?: string | null,"owner_profile_id": string,"pause_reason"?: string | null,"price_idr"?: number | null,"price_type": Database["public"]['Enums']["listing_price_type"],"published_at"?: string | null,"status"?: Database["public"]['Enums']["listing_status"],"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"category_id"?: string,"created_at"?: string,"currency"?: string,"delivery_mode"?: Database["public"]['Enums']["listing_delivery_mode"],"description"?: string,"id"?: string,"is_hidden"?: boolean,"lead_time_text"?: string | null,"owner_profile_id"?: string,"pause_reason"?: string | null,"price_idr"?: number | null,"price_type"?: Database["public"]['Enums']["listing_price_type"],"published_at"?: string | null,"status"?: Database["public"]['Enums']["listing_status"],"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "service_listings_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "service_listings_owner_profile_id_fkey"
+      columns: ["owner_profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "service_listings_owner_profile_id_fkey"
+      columns: ["owner_profile_id"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"skill_aliases": {
                   Row: {
                     "alias": string,"created_at": string,"id": string,"skill_id": string
@@ -277,6 +335,9 @@ isOneToOne: true
 "delete_my_location":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"duplicate_listing":
+{ Args: { "p_listing_id": string }; Returns: string
+                           },
 "find_nearest_service_area":
 { Args: { "p_lat": number,"p_lng": number }; Returns: {
               "district": string,"id": string,"name": string
@@ -287,10 +348,16 @@ isOneToOne: true
               "account_type": Database["public"]['Enums']["account_type"],"age_attested_at": string,"area_label": string,"avatar_path": string,"bio": string,"business_verification_state": Database["public"]['Enums']["business_verification_state"],"contact_verified_at": string,"created_at": string,"display_name": string,"id": string,"is_client_enabled": boolean,"is_worker_enabled": boolean,"status": Database["public"]['Enums']["profile_status"],"timezone": string
             }[]
                            },
+"save_listing":
+{ Args: { "p_category_id": string,"p_delivery_mode": Database["public"]['Enums']["listing_delivery_mode"],"p_description": string,"p_lead_time_text": string,"p_listing_id": string,"p_price_idr": number,"p_price_type": Database["public"]['Enums']["listing_price_type"],"p_skill_ids": (string)[],"p_title": string }; Returns: string
+                           },
 "search_skills":
 { Args: { "p_limit"?: number,"p_query": string }; Returns: {
               "category_id": string,"category_name_id": string,"id": string,"matched_alias": string,"name_en": string,"name_id": string,"score": number,"slug": string
             }[]
+                           },
+"set_listing_status":
+{ Args: { "p_listing_id": string,"p_status": Database["public"]['Enums']["listing_status"] }; Returns: undefined
                            },
 "set_my_avatar":
 { Args: { "p_path": string }; Returns: string
@@ -306,7 +373,7 @@ isOneToOne: true
                            }
           }
           Enums: {
-            "account_type": "individual"|"business","business_verification_state": "unverified"|"pending"|"verified"|"rejected","policy_status": "allowed"|"restricted"|"prohibited","profile_status": "active"|"deactivated"|"suspended","staff_role": "moderator"|"admin"
+            "account_type": "individual"|"business","business_verification_state": "unverified"|"pending"|"verified"|"rejected","listing_delivery_mode": "physical"|"remote"|"either","listing_price_type": "fixed"|"starting"|"hourly"|"quote","listing_status": "draft"|"active"|"paused"|"archived","policy_status": "allowed"|"restricted"|"prohibited","profile_status": "active"|"deactivated"|"suspended","staff_role": "moderator"|"admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -422,7 +489,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "account_type": ["individual", "business"],"business_verification_state": ["unverified", "pending", "verified", "rejected"],"policy_status": ["allowed", "restricted", "prohibited"],"profile_status": ["active", "deactivated", "suspended"],"staff_role": ["moderator", "admin"]
+            "account_type": ["individual", "business"],"business_verification_state": ["unverified", "pending", "verified", "rejected"],"listing_delivery_mode": ["physical", "remote", "either"],"listing_price_type": ["fixed", "starting", "hourly", "quote"],"listing_status": ["draft", "active", "paused", "archived"],"policy_status": ["allowed", "restricted", "prohibited"],"profile_status": ["active", "deactivated", "suspended"],"staff_role": ["moderator", "admin"]
           }
         }
 } as const

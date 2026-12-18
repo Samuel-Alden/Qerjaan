@@ -8,6 +8,8 @@ import { ProfileBadges } from "@/modules/profiles/components/profile-badges";
 import { getPublicProfile } from "@/modules/profiles/queries";
 import { SkillList } from "@/modules/skills/components/skill-list";
 import { getProfileSkills } from "@/modules/skills/queries";
+import { ListingCard } from "@/modules/listings/components/listing-card";
+import { getActiveListingsOf } from "@/modules/listings/queries";
 import { WorkerStatus } from "@/modules/workers/components/worker-status";
 import { getWorkerSettings } from "@/modules/workers/queries";
 
@@ -71,6 +73,7 @@ async function PublicProfile({
       <p className="whitespace-pre-line">{profile.bio ?? t.noBio}</p>
       <PublicWorkerStatus profileId={profile.id} />
       <SkillList skills={await getProfileSkills(profile.id)} />
+      <PublicListings profileId={profile.id} />
       {profile.member_since ? (
         <p className="text-sm text-muted-foreground">
           {interpolate(t.memberSince, {
@@ -85,4 +88,21 @@ async function PublicProfile({
 async function PublicWorkerStatus({ profileId }: { profileId: string }) {
   const settings = await getWorkerSettings(profileId);
   return settings ? <WorkerStatus settings={settings} /> : null;
+}
+
+async function PublicListings({ profileId }: { profileId: string }) {
+  const listings = await getActiveListingsOf(profileId);
+  if (listings.length === 0) return null;
+  return (
+    <section className="grid gap-2" aria-labelledby="profile-listings">
+      <h2 id="profile-listings" className="text-lg font-semibold">
+        {dict.listings.public.otherListings}
+      </h2>
+      <ul className="grid gap-3">
+        {listings.map((l) => (
+          <ListingCard key={l.id} listing={l} />
+        ))}
+      </ul>
+    </section>
+  );
 }

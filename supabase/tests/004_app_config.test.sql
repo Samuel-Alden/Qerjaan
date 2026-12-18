@@ -10,6 +10,10 @@ select results_eq(
   $$ values
        ('auto_match_max_attempts', '5'::jsonb),
        ('invitation_expiry_minutes', '120'::jsonb),
+       ('listing_max_per_worker', '20'::jsonb),
+       ('listing_price_max_idr', '100000000'::jsonb),
+       ('listing_price_min_idr', '1000'::jsonb),
+       ('listing_writes_per_hour', '60'::jsonb),
        ('manual_max_active_invitations', '3'::jsonb),
        ('review_reveal_days', '14'::jsonb),
        ('scoring_version', '"v1"'::jsonb),

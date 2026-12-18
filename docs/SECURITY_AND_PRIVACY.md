@@ -67,8 +67,8 @@ RLS is **enabled on every table in `public`**. Default privileges revoke everyth
 | worker_settings | active, worker-enabled profiles | same + own | RPC only | RPC only | – | – (M18) |
 | **worker_locations** | – (no grant) | **own only, without `service_point`** | RPC only | RPC only | RPC only (`delete_my_location`) | – (svc for investigation, audited) |
 | availability_windows (M10) | – | own; eligibility RPC reads it | own | own | own | SELECT |
-| service_listings | pub | pub + own (any status) | own (worker-enabled, verified) | own (content); status via own update with check; `is_hidden` – | – (archive instead) | SELECT all; hide via RPC |
-| service_listing_skills | pub | pub + own | own | own | own | SELECT |
+| service_listings | active, not hidden, owner active + worker-enabled, category usable | same + own (any status) | RPC only (`save_listing`, `duplicate_listing`) | RPC only (`save_listing`, `set_listing_status`); `is_hidden` – | – (archive instead) | SELECT all; hide via RPC (M18) |
+| service_listing_skills | with a visible listing, usable skills only | same | RPC only | RPC only | RPC only | SELECT |
 | listing_media (P1) | metadata of pub listings; files via signed URL | pub + own | own | own | own | SELECT; hide via RPC |
 | gig_requests | – | own; party (invited worker sees the gig they're invited to) | own (draft) | own content in `draft`/`open`; status RPC | own draft only | SELECT; hide via RPC |
 | **gig_locations** | – | **own**; invited worker **only after the release point (OQ-2)** via RPC returning address | own | own (draft/open) | own | SELECT (audited) |
@@ -141,6 +141,15 @@ RLS is **enabled on every table in `public`**. Default privileges revoke everyth
 | `find_nearest_service_area` is not rate limited | Scripted calls (it only reveals public neighbourhood names) | M11 rate limiter |
 | Matching must not rely on `worker_locations` alone | A stale row could make someone matchable | M10: eligibility requires an active profile with `is_worker_enabled`, `is_available` and `accepts_physical` (a trigger already deletes the location when "offer services" is turned off) |
 | Area centres come from OpenStreetMap and were not checked on the ground | A wrong centre skews distances by a few km | Before beta: product owner spot check of the 34 neighbourhoods |
+
+### 4.5 Known follow-ups from the listings security review (M6)
+
+| Finding | Risk | Planned in |
+|---|---|---|
+| Anyone can page through all active listings through the Data API (T15) | Bulk scraping of offers and prices | M7: discovery through a capped, rate-limited search RPC; then reconsider the anon table grants |
+| Listing writes are rate limited (`listing_writes_per_hour`, 60) inside the RPC's transaction, so failed attempts are not counted | Repeated failing calls cost some database work | M11 rate-limit mechanism (counted in a separate committed step) |
+| An active "either" listing stays active after the worker removes their area (it can still be done remotely) | It could look like in-person work is offered | M10: matching and listing display treat "either" without an area as remote only |
+| Concurrent creates are serialised by the profile row lock, but no test runs two sessions | Untested race on the 20-listing limit | M20 hardening (two-session test) |
 
 ---
 
