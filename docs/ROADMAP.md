@@ -1,9 +1,9 @@
 # Roadmap
 
-- **Status:** Proposed
+- **Status:** Approved (2026-12-18, product owner). Product decisions are recorded in DECISIONS.md Part B.
 - **Related:** [ARCHITECTURE.md](ARCHITECTURE.md) · [DATA_MODEL.md](DATA_MODEL.md) · [SECURITY_AND_PRIVACY.md](SECURITY_AND_PRIVACY.md) · [DECISIONS.md](DECISIONS.md)
 
-Each milestone is one vertical slice: migration + RLS + RPC + service + UI + tests. It is merged only when the Definition of Done (PRD §20) is met. "Blocked by" lists the open questions that must be answered before that milestone starts. Milestones can be split further into GitHub issues, but no milestone should take more than about a week of solo work.
+Each milestone is one vertical slice: migration + RLS + RPC + service + UI + tests. It is merged only when the Definition of Done (PRD §20) is met. "Decided" lists the approved answers (DECISIONS.md B.1) the milestone must implement; "Still open" and "Blocked by" list what must be answered before it starts. Milestones can be split further into GitHub issues, but no milestone should take more than about a week of solo work.
 
 Every milestone also includes:
 - Lint, typecheck and the relevant test suites pass in CI, and the exact commands are reported.
@@ -15,7 +15,7 @@ Every milestone also includes:
 
 ## Phase 0: Design (this milestone)
 
-### M0: Architecture and threat model ✅ drafted
+### M0: Architecture and threat model ✅ approved 2026-12-18
 Deliver the five `docs/` files. **Exit:** the product owner approves ADR-1…ADR-12 (DECISIONS.md) and answers the open questions that block M1–M3.
 
 ## Phase 1: Foundation
@@ -31,8 +31,8 @@ Deliver the five `docs/` files. **Exit:** the product owner approves ADR-1…ADR
 - **Tests:** anon cannot execute private functions; authenticated cannot insert into `staff_roles`; JWT metadata role spoofing does not grant moderator; rate-limit counter works.
 
 ### M3: Auth, onboarding, capabilities (ID-01…06)
-- Sign up, sign in, sign out, recover; email verification (phone depends on PRD-4); `complete_onboarding` RPC (account type, display name, 18+ attestation, terms version); `profiles`, `profile_private`, `business_details`; capability toggles; public profile page; contact-verified badge.
-- **Blocked by:** PRD-4 (email/phone), OQ-11 (age data), OQ-18 (account type change).
+- Sign up, sign in, sign out, recover; email verification (PRD-4: email only); `complete_onboarding` RPC (account type, display name, 18+ attestation, terms version); `profiles`, `profile_private`, `business_details`; capability toggles; public profile page; contact-verified badge.
+- **Decided:** PRD-4 email only; OQ-11 attestation only, no DOB; OQ-18 account type fixed.
 - **Acceptance:** PRD §15.1 and §15.2.
 - **Tests:** pgTAP RLS for the three tables; e2e register → onboard → enable both capabilities; onboarding is impossible without attestation; the business badge shows "unverified" by default.
 
@@ -40,7 +40,7 @@ Deliver the five `docs/` files. **Exit:** the product owner approves ADR-1…ADR
 
 ### M4: Skills taxonomy (SK-01, SK-02)
 - `categories` (with `policy_status`), `skills`, `skill_aliases`, seed taxonomy, alias/trigram search, `profile_skills` editor.
-- **Blocked by:** PRD-6 (initial taxonomy; a placeholder seed is fine for development).
+- **Decided:** PRD-6 groups (Home & repair, Digital & creative, Errands & delivery, Lessons & tutoring), Balikpapan focus. **Still open:** prohibited/restricted categories (legal).
 - **Tests:** alias maps to the canonical skill; inactive skills are not selectable; RLS on `profile_skills`.
 
 ### M5: Worker settings and private location (SK-07, MAT-06/07/08)
@@ -63,19 +63,19 @@ Deliver the five `docs/` files. **Exit:** the product owner approves ADR-1…ADR
 
 ### M9: Gig requests (GIG-01, GIG-02)
 - `gig_requests`, `gig_locations`, `gig_request_skills`; create/edit wizard; physical vs remote validation; radius choices 5/10/25/50 km (+ custom if approved); publish/cancel RPCs; client dashboard list.
-- **Blocked by:** OQ-17 (editing open gigs) can be deferred to M11; OQ-12 (expiry) can be deferred to M16.
+- **Decided:** OQ-16 strict-budget checkbox; OQ-17 text-only edits while invitations are active; OQ-12 expiry at deadline or 30 days.
 - **Acceptance:** PRD §15.4, §15.5.
 - **Tests:** remote gig needs no location; physical gig cannot publish without one; another user cannot read `gig_locations`; budget checks; state edges draft → open → cancelled.
 
 ### M10: Eligibility + scoring + manual discovery (GIG-03, MAT-01…05, MAT-09)
 - `eligible_workers` SQL function, `scoring v1` TS module, reason codes, `search_eligible_workers` RPC, results UI with explanations.
-- **Blocked by:** OQ-1 (radius rule), OQ-15 (skill coverage), OQ-16 (strict budget). The weights need product-owner approval.
+- **Decided:** OQ-1 within both radii; OQ-15 at least one skill; OQ-16 strict budget. The v1 weights (PRD §7.2) still need product-owner sign-off before the M10 merge.
 - **Acceptance:** PRD §15.6, §15.7.
 - **Tests:** unit: scoring determinism, new worker neutral, remote re-normalisation, tie-break; pgTAP: 4 999 / 5 000 / 5 001 m boundary, worker radius < client radius excludes, remote ignores distance, blocked/suspended/unavailable/self excluded, no coordinates in output.
 
 ### M11: Invitations, manual (GIG-04, GIG-05, GIG-08)
 - `invitations`, `invitation_events`, `create_invitation`, `respond_invitation`, `withdraw_invitation`, lazy expiry. Worker invitation inbox, client sent-invitations view. Invite from a listing (pre-filled gig).
-- **Blocked by:** OQ-2 (address release), OQ-3 (parallel manual invites), OQ-9 (invite from listing), PRD-7 (default expiry).
+- **Decided:** OQ-2 address after acceptance; OQ-3 up to 3 active invitations; OQ-9 via prefilled gig; PRD-7 2 h expiry.
 - **Acceptance:** PRD §15.8.
 - **Tests:** pgTAP: worker B cannot accept worker A's invitation; duplicate active invite rejected; accept after `expires_at` rejected; blocked pair cannot invite; client cannot accept their own invite.
 
@@ -87,13 +87,13 @@ Deliver the five `docs/` files. **Exit:** the product owner approves ADR-1…ADR
 
 ### M13: Terms confirmation + engagement creation (ENG-01, ENG-02, ENG-05)
 - `agreement_terms` versions, `propose_terms`, `confirm_terms` (creates the engagement), `abandon_terms`; payment disclaimer; in-person safety reminder; gig → `filled`; other pending invitations handled per OQ-3.
-- **Blocked by:** OQ-6, OQ-19, OQ-21 (disclaimer wording).
+- **Decided:** OQ-6 24 h timeout then pause; OQ-19 fixed or hourly + estimated hours; OQ-21 draft wording in DECISIONS B.3 (needs final approval).
 - **Acceptance:** PRD §15.10.
 - **Tests:** confirming a stale version fails; one confirmation never creates an engagement; a direct insert into `engagements` is denied; a second engagement for the same gig is rejected.
 
 ### M14: Engagement lifecycle (ENG-03, ENG-08)
 - `transition_engagement`: start, submit completion, confirm completion, cancel with a structured reason; timeline UI from `engagement_events`.
-- **Blocked by:** OQ-7 (completion follow-up), PRD-8 (cancellation rules).
+- **Decided:** OQ-7 request changes, no auto-complete; PRD-8 client chooses reopen or close.
 - **Acceptance:** PRD §15.11, §15.12.
 - **Tests:** full TS ↔ SQL edge-table parity test; a worker cannot confirm completion; an unrelated user cannot read the engagement.
 
@@ -103,7 +103,7 @@ Deliver the five `docs/` files. **Exit:** the product owner approves ADR-1…ADR
 
 ### M16: Automatic matching + jobs (GIG-06, GIG-07, PRD §7.4)
 - `match_runs`, `match_candidates` snapshot, `start_match_run`, `stop_match_run`, `process_due_work`, `/api/jobs/tick`, pg_cron trigger, match status view; gig expiry job.
-- **Blocked by:** OQ-4, OQ-5, OQ-6, PRD-7 (expiry/retries), OQ-12 (gig expiry).
+- **Decided:** OQ-4 one mode at a time; OQ-5 withdraw on stop; OQ-6 pause after 24 h; PRD-7 2 h / 5 attempts; OQ-12 gig expiry.
 - **Acceptance:** PRD §15.9, §15.10.
 - **Tests:** integration with an injected clock: decline → next candidate; expiry → next; max attempts → exhausted; stop → no further invites; candidate blocked mid-run → skipped; never more than one pending invite per run; the processor is idempotent (run twice, same result); e2e automatic journey.
 
@@ -111,12 +111,12 @@ Deliver the five `docs/` files. **Exit:** the product owner approves ADR-1…ADR
 
 ### M17: Reviews (ENG-06)
 - `submit_review`, public reputation summary, new-worker display (no stars, "Baru").
-- **Blocked by:** OQ-10.
+- **Decided:** OQ-10 1–5 stars, simultaneous reveal (both or 14 days), not editable.
 - **Tests:** review only when `completed`; one per party; reviewee is the counterparty; hidden reviews excluded from the summary.
 
 ### M18: Reports, moderation queue, audit (ENG-07, MOD-01, MOD-03…05)
 - `create_report` on all target types; engagement report → `under_review`; admin dashboard (queue, notes, hide/unhide, suspend/unsuspend, resolve under_review, business verification); `moderation_actions` append-only; reversals.
-- **Blocked by:** OQ-8, OQ-20, PRD-11.
+- **Decided:** OQ-8 dispute/safety reports freeze; OQ-20 report-linked, logged access. **Still open:** PRD-5 (business badge), PRD-11 (staffing).
 - **Acceptance:** PRD §15.13.
 - **Tests:** non-staff cannot reach admin routes or RPCs; every action writes an audit row; suspension closes invitations and hides content; reporter identity is not visible to the reported user.
 

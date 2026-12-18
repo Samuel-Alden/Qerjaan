@@ -1,6 +1,6 @@
 # Architecture
 
-- **Status:** Proposed. It needs the product owner's approval before scaffolding begins.
+- **Status:** Approved (2026-12-18, product owner). Product decisions are recorded in DECISIONS.md Part B.
 - **Applies to:** MVP (PRD v0.1)
 - **Related:** [DATA_MODEL.md](DATA_MODEL.md) · [SECURITY_AND_PRIVACY.md](SECURITY_AND_PRIVACY.md) · [ROADMAP.md](ROADMAP.md) · [DECISIONS.md](DECISIONS.md)
 
@@ -190,7 +190,7 @@ flowchart LR
 - No block in either direction.
 - No confirmed or in-progress engagement overlapping the gig's schedule window (only when the gig has a concrete window).
 - Physical only: `ST_DWithin(worker_point, gig_point, LEAST(gig.radius_m, worker.travel_radius_m))` (**OQ-1**). Remote: no distance filter (MAT-05).
-- Strict budget ceiling: only applied if the client marks the budget strict **and** the worker has a comparable listing price. **(OQ-16:** PRD §7.1 mentions "explicitly strict budget ceiling", but no strict flag appears in §5.3's fields.)
+- Strict budget ceiling: only applied if the client marks the budget strict **and** the worker has a comparable listing price. (OQ-16, approved: optional "strict budget" checkbox on the gig.)
 - Gig category `policy_status = 'allowed'`.
 - Excludes the client's own profile, since one profile can be both client and worker.
 
@@ -255,7 +255,7 @@ stateDiagram-v2
   pending --> withdrawn: withdraw (gig owner)
   pending --> closed: system · gig filled/cancelled, block created, either party suspended
   accepted --> converted: both confirm same terms version → engagement created
-  accepted --> abandoned: abandon_terms (either party) or terms timeout (OQ-6)
+  accepted --> abandoned: abandon_terms (either party) or terms timeout: 24 h (OQ-6)
   accepted --> closed: system · gig cancelled, block, suspension
 ```
 
@@ -282,7 +282,9 @@ stateDiagram-v2
   running --> running: system · current invite declined/expired, attempts < max → invite next eligible candidate
   running --> awaiting_terms: system · current invite accepted
   awaiting_terms --> succeeded: engagement confirmed
-  awaiting_terms --> running: terms abandoned & policy = resume (OQ-6)
+  awaiting_terms --> paused: terms abandoned or 24 h timeout (OQ-6)
+  paused --> running: resume_match_run (gig owner)
+  paused --> stopped: stop_match_run (gig owner)
   running --> exhausted: system · no eligible candidates left or attempts = max_attempts
   running --> stopped: stop_match_run (gig owner) · pending invite withdrawn? (OQ-5)
   awaiting_terms --> stopped: stop_match_run (gig owner)
@@ -304,7 +306,7 @@ stateDiagram-v2
   in_progress --> completion_submitted: submit_completion (worker)
   in_progress --> cancelled: cancel (either party) · reason
   completion_submitted --> completed: confirm_completion (client)
-  completion_submitted --> in_progress: request_changes (client) · OQ-7, disabled until decided
+  completion_submitted --> in_progress: request_changes (client) · OQ-7; no auto-complete
   confirmed --> under_review: report on engagement (either)
   in_progress --> under_review: report on engagement (either)
   completion_submitted --> under_review: dispute/report (either)

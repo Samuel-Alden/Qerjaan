@@ -1,6 +1,6 @@
 # Data model
 
-- **Status:** Proposed. This is a conceptual schema. The real DDL is written in `supabase/migrations/` milestone by milestone.
+- **Status:** Approved (2026-12-18, product owner). Product decisions are recorded in DECISIONS.md Part B.
 - **Related:** [ARCHITECTURE.md](ARCHITECTURE.md) · [SECURITY_AND_PRIVACY.md](SECURITY_AND_PRIVACY.md) · [DECISIONS.md](DECISIONS.md)
 
 SQL fragments are illustrative only.
@@ -69,7 +69,7 @@ erDiagram
 |---|---|---|
 | id | uuid PK | Kept separate from the auth user id (ADR-6) |
 | owner_user_id | uuid unique FK → auth.users on delete restrict | Unique in the MVP. Becomes a membership table in P2 (ID-07) |
-| account_type | enum `individual` \| `business` | Immutable after onboarding (OQ-18) |
+| account_type | enum `individual` \| `business` | Immutable after onboarding (OQ-18, approved) |
 | display_name | text, 2–80 chars | |
 | bio | text ≤ 2 000 | |
 | avatar_path | text null | Storage object path, not a URL |
@@ -88,7 +88,6 @@ erDiagram
 | profile_id | uuid PK FK → profiles | |
 | age_attested_at | timestamptz not null | 18+ attestation time (PRD §3.3) |
 | age_policy_version | text not null | For example `18plus-v1` |
-| birth_date | date null | **Only if OQ-11 decides to store it.** The column is not created until then |
 | contact_phone | text null | Never public (PRD §9.1) |
 | terms_accepted_version / at | text / timestamptz | Policy acceptance record |
 
@@ -184,7 +183,7 @@ Indexes: `(status, category_id)`, `(owner_profile_id)`. Physical discovery uses 
 | delivery_mode | enum `physical` \| `remote` | |
 | budget_type | enum `fixed` \| `range` \| `negotiable` | |
 | budget_min_idr / budget_max_idr | bigint null | Check: fixed → min = max not null; range → min ≤ max; negotiable → both null |
-| budget_is_strict | bool default false | **Only if OQ-16 confirms it** |
+| budget_is_strict | bool default false | OQ-16 (approved): excludes workers priced above max |
 | currency | 'IDR' | |
 | schedule_type | enum `at` \| `window` \| `deadline` | |
 | starts_at / ends_at / deadline_at | timestamptz null | Check per schedule_type |
@@ -212,15 +211,15 @@ Constraint (deferred trigger): `gig_requests.delivery_mode = 'physical'` ⇔ the
 
 ### 3.6 Matching
 
-**`app_config`**: `key text PK`, `value jsonb`, `updated_by`, `updated_at`. Keys: `invitation_expiry_minutes`, `auto_match_max_attempts`, `scoring_version`. Initial values follow PRD open decision #7. Only admins can change them, and each change is audited.
+**`app_config`**: `key text PK`, `value jsonb`, `updated_by`, `updated_at`. Keys and approved defaults: `invitation_expiry_minutes` = 120, `auto_match_max_attempts` = 5, `manual_max_active_invitations` = 3, `terms_confirmation_timeout_hours` = 24, `undated_gig_expiry_days` = 30, `review_reveal_days` = 14, `scoring_version` = `v1`. Only admins can change them, and each change is audited.
 
 **`match_runs`**
 
 | Column | Type | Notes |
 |---|---|---|
 | id | uuid PK | |
-| gig_id | uuid FK | Partial unique index on `(gig_id) where status in ('running','awaiting_terms')` |
-| status | enum `running` \| `awaiting_terms` \| `succeeded` \| `exhausted` \| `stopped` \| `cancelled` | |
+| gig_id | uuid FK | Partial unique index on `(gig_id) where status in ('running','awaiting_terms','paused')` |
+| status | enum `running` \| `awaiting_terms` \| `paused` \| `succeeded` \| `exhausted` \| `stopped` \| `cancelled` | |
 | scoring_version | text not null | PRD §12.1 |
 | invitation_expiry_minutes / max_attempts | int not null | Snapshotted from app_config |
 | attempts | int default 0 | Check ≤ max_attempts |
