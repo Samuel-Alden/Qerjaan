@@ -116,13 +116,19 @@ Created by `complete_onboarding()` for business accounts. M3 stores no extra bus
 
 ### 3.2 Skills and taxonomy
 
-**`categories`**: `id`, `slug` unique, `name_id`, `name_en`, `parent_id` null, `policy_status` enum `allowed` | `restricted` | `prohibited` (PRD §9.2; the content is PRD open decision #6), `is_active`.
+Implemented in M4. A skill is **usable** when the skill and its category are both `is_active` and `policy_status = 'allowed'`. Only usable rows are visible through the API (RLS), searchable or selectable. `policy_status` and `is_active` are not readable through the API.
 
-**`skills`**: `id`, `category_id`, `slug` unique, `name_id`, `name_en`, `is_active`.
+**`categories`**: `id`, `slug` unique, `name_id`, `name_en`, `sort_order`, `policy_status` enum `allowed` | `restricted` | `prohibited` default **`restricted`** (fail closed; PRD §9.2, PRD-6), `is_active`. Flat (no `parent_id` in the MVP).
 
-**`skill_aliases`**: `id`, `skill_id`, `alias` (lower-cased, unaccented), unique `(alias)`. Search uses a `pg_trgm` index on alias and name (SK-02). `pg_trgm` is a built-in Postgres extension, not an npm dependency.
+**`skills`**: `id`, `category_id`, `slug` unique, `name_id`, `name_en`, `sort_order`, `policy_status` (same enum and default: some rules apply to single skills, for example licensed work inside an allowed group), `is_active`.
 
-**`profile_skills`**: PK `(profile_id, skill_id)`, `years_experience smallint null`, `keywords text[]` (≤ 10, each ≤ 30 chars).
+**`skill_aliases`**: `id`, `skill_id`, `alias` (lower-case, 2–60 chars), unique `(alias)`. `pg_trgm` GIN indexes on aliases and lower-case skill names. `pg_trgm` is a built-in Postgres extension, not an npm dependency.
+
+**`profile_skills`**: PK `(profile_id, skill_id)`, `created_at`. Written only by `set_my_skills(skill_ids)` (replaces the whole set; own active, worker-enabled profile; at most 20 usable skills). Public only for active, worker-enabled profiles and usable skills. `years_experience` and `keywords` are deferred until a milestone needs them.
+
+**`search_skills(query, limit)`** (SK-02): matches names (Indonesian and English) and synonyms by substring or trigram word similarity (> 0.5), returns usable skills with the matched synonym, at most 20. Invoker rights, so RLS decides usability. Signed-in users only until M7.
+
+The starting taxonomy (4 groups, 26 skills, 87 synonyms) is a data migration (`skills_seed_taxonomy`), so every environment gets it. It is a draft pending legal review (DECISIONS PRD-6).
 
 ### 3.3 Worker settings and location
 

@@ -45,6 +45,20 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"categories": {
+                  Row: {
+                    "created_at": string,"id": string,"is_active": boolean,"name_en": string,"name_id": string,"policy_status": Database["public"]['Enums']["policy_status"],"slug": string,"sort_order": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"name_en": string,"name_id": string,"policy_status"?: Database["public"]['Enums']["policy_status"],"slug": string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"name_en"?: string,"name_id"?: string,"policy_status"?: Database["public"]['Enums']["policy_status"],"slug"?: string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"profile_private": {
                   Row: {
                     "age_attested_at": string,"age_policy_version": string,"created_at": string,"profile_id": string,"terms_accepted_at": string | null,"terms_accepted_version": string | null,"updated_at": string
@@ -71,6 +85,38 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"profile_skills": {
+                  Row: {
+                    "created_at": string,"profile_id": string,"skill_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"profile_id": string,"skill_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"profile_id"?: string,"skill_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "profile_skills_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "profile_skills_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "profile_skills_skill_id_fkey"
+      columns: ["skill_id"]
+isOneToOne: false
+      referencedRelation: "skills"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "account_type": Database["public"]['Enums']["account_type"],"area_label": string | null,"avatar_path": string | null,"bio": string | null,"completed_engagements_count": number,"contact_verified_at": string | null,"created_at": string,"display_name": string,"id": string,"is_client_enabled": boolean,"is_contact_verified": boolean | null,"is_worker_enabled": boolean,"member_since": string | null,"owner_user_id": string,"status": Database["public"]['Enums']["profile_status"],"timezone": string,"updated_at": string
@@ -84,6 +130,46 @@ isOneToOne: true
                   }
                   Relationships: [
                     
+                  ]
+                },"skill_aliases": {
+                  Row: {
+                    "alias": string,"created_at": string,"id": string,"skill_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "alias": string,"created_at"?: string,"id"?: string,"skill_id": string
+                  }
+                  Update: {
+                    "alias"?: string,"created_at"?: string,"id"?: string,"skill_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "skill_aliases_skill_id_fkey"
+      columns: ["skill_id"]
+isOneToOne: false
+      referencedRelation: "skills"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"skills": {
+                  Row: {
+                    "category_id": string,"created_at": string,"id": string,"is_active": boolean,"name_en": string,"name_id": string,"policy_status": Database["public"]['Enums']["policy_status"],"slug": string,"sort_order": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_id": string,"created_at"?: string,"id"?: string,"is_active"?: boolean,"name_en": string,"name_id": string,"policy_status"?: Database["public"]['Enums']["policy_status"],"slug": string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "category_id"?: string,"created_at"?: string,"id"?: string,"is_active"?: boolean,"name_en"?: string,"name_id"?: string,"policy_status"?: Database["public"]['Enums']["policy_status"],"slug"?: string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "skills_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"staff_roles": {
                   Row: {
@@ -121,12 +207,20 @@ isOneToOne: true
               "account_type": Database["public"]['Enums']["account_type"],"age_attested_at": string,"area_label": string,"avatar_path": string,"bio": string,"business_verification_state": Database["public"]['Enums']["business_verification_state"],"contact_verified_at": string,"created_at": string,"display_name": string,"id": string,"is_client_enabled": boolean,"is_worker_enabled": boolean,"status": Database["public"]['Enums']["profile_status"],"timezone": string
             }[]
                            },
+"search_skills":
+{ Args: { "p_limit"?: number,"p_query": string }; Returns: {
+              "category_id": string,"category_name_id": string,"id": string,"matched_alias": string,"name_en": string,"name_id": string,"score": number,"slug": string
+            }[]
+                           },
 "set_my_avatar":
 { Args: { "p_path": string }; Returns: string
+                           },
+"set_my_skills":
+{ Args: { "p_skill_ids": (string)[] }; Returns: number
                            }
           }
           Enums: {
-            "account_type": "individual"|"business","business_verification_state": "unverified"|"pending"|"verified"|"rejected","profile_status": "active"|"deactivated"|"suspended","staff_role": "moderator"|"admin"
+            "account_type": "individual"|"business","business_verification_state": "unverified"|"pending"|"verified"|"rejected","policy_status": "allowed"|"restricted"|"prohibited","profile_status": "active"|"deactivated"|"suspended","staff_role": "moderator"|"admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -242,7 +336,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "account_type": ["individual", "business"],"business_verification_state": ["unverified", "pending", "verified", "rejected"],"profile_status": ["active", "deactivated", "suspended"],"staff_role": ["moderator", "admin"]
+            "account_type": ["individual", "business"],"business_verification_state": ["unverified", "pending", "verified", "rejected"],"policy_status": ["allowed", "restricted", "prohibited"],"profile_status": ["active", "deactivated", "suspended"],"staff_role": ["moderator", "admin"]
           }
         }
 } as const

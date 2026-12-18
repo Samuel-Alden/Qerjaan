@@ -9,6 +9,8 @@ import { ProfileAvatar } from "@/modules/profiles/components/profile-avatar";
 import { ProfileBadges } from "@/modules/profiles/components/profile-badges";
 import { ProfileEditForm } from "@/modules/profiles/components/profile-edit-form";
 import { getMyProfile } from "@/modules/profiles/queries";
+import { SkillPicker } from "@/modules/skills/components/skill-picker";
+import { getProfileSkills } from "@/modules/skills/queries";
 
 const dict = getDictionary();
 const t = dict.dashboard;
@@ -76,6 +78,16 @@ async function DashboardContent() {
           hasAvatar={profile.avatar_path !== null}
           isBusiness={profile.account_type === "business"}
         />
+      </div>
+      <div className="grid gap-4">
+        <h2 className="text-lg font-semibold">{dict.skills.title}</h2>
+        {profile.is_worker_enabled ? (
+          <SkillPicker initialSkills={await getProfileSkills(profile.id)} />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {dict.skills.workerOnly}
+          </p>
+        )}
       </div>
       <div className="grid gap-4">
         <h2 className="text-lg font-semibold">{dict.profiles.edit.title}</h2>

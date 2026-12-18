@@ -185,6 +185,34 @@ export const id = {
       suspended: "Profil Anda sedang ditangguhkan dan tidak dapat diubah.",
     },
   },
+  skills: {
+    title: "Keahlian",
+    intro:
+      "Pilih jasa yang Anda tawarkan (maksimal 20). Keahlian ditampilkan di profil publik Anda.",
+    workerOnly:
+      'Aktifkan "Saya ingin menawarkan jasa" di profil Anda untuk memilih keahlian.',
+    searchLabel: "Cari keahlian",
+    results: "Hasil pencarian keahlian",
+    searchHint: "Contoh: ledeng, desain logo, les gitar.",
+    searching: "Mencari…",
+    noResults: "Tidak ada keahlian yang cocok.",
+    synonym: 'cocok dengan "{alias}"',
+    add: "Tambah {name}",
+    remove: "Hapus {name}",
+    selected: "Keahlian terpilih",
+    none: "Belum ada keahlian dipilih.",
+    count: "{count} dari 20",
+    save: "Simpan keahlian",
+    saved: "Keahlian Anda telah disimpan.",
+    publicTitle: "Keahlian",
+    errors: {
+      tooMany: "Maksimal 20 keahlian.",
+      notAvailable:
+        "Salah satu keahlian tidak lagi tersedia. Muat ulang halaman dan coba lagi.",
+      workerNotEnabled:
+        'Aktifkan "Saya ingin menawarkan jasa" terlebih dahulu.',
+    },
+  },
   dashboard: {
     title: "Dasbor",
     signedInAs: "Masuk sebagai {email}",

@@ -62,7 +62,10 @@ select set_eq(
     'complete_onboarding(account_type,text,text,boolean,boolean,boolean)',
     'get_my_profile()',
     -- M3: avatars (only the server writes files; users set their own path)
-    'set_my_avatar(text)'
+    'set_my_avatar(text)',
+    -- M4: skills
+    'search_skills(text,integer)',
+    'set_my_skills(uuid[])'
   ],
   'authenticated can execute exactly the allowlisted functions'
 );
@@ -216,7 +219,40 @@ select set_eq(
     'authenticated:public.staff_roles.granted_at:SELECT',
     'authenticated:public.staff_roles.granted_by:SELECT',
     'authenticated:public.staff_roles.role:SELECT',
-    'authenticated:public.staff_roles.user_id:SELECT'
+    'authenticated:public.staff_roles.user_id:SELECT',
+    -- M4: public taxonomy (usable rows only, via RLS) and workers' skills
+    'anon:public.categories.id:SELECT',
+    'anon:public.categories.slug:SELECT',
+    'anon:public.categories.name_id:SELECT',
+    'anon:public.categories.name_en:SELECT',
+    'anon:public.categories.sort_order:SELECT',
+    'anon:public.skills.id:SELECT',
+    'anon:public.skills.category_id:SELECT',
+    'anon:public.skills.slug:SELECT',
+    'anon:public.skills.name_id:SELECT',
+    'anon:public.skills.name_en:SELECT',
+    'anon:public.skills.sort_order:SELECT',
+    'anon:public.skill_aliases.id:SELECT',
+    'anon:public.skill_aliases.skill_id:SELECT',
+    'anon:public.skill_aliases.alias:SELECT',
+    'anon:public.profile_skills.profile_id:SELECT',
+    'anon:public.profile_skills.skill_id:SELECT',
+    'authenticated:public.categories.id:SELECT',
+    'authenticated:public.categories.slug:SELECT',
+    'authenticated:public.categories.name_id:SELECT',
+    'authenticated:public.categories.name_en:SELECT',
+    'authenticated:public.categories.sort_order:SELECT',
+    'authenticated:public.skills.id:SELECT',
+    'authenticated:public.skills.category_id:SELECT',
+    'authenticated:public.skills.slug:SELECT',
+    'authenticated:public.skills.name_id:SELECT',
+    'authenticated:public.skills.name_en:SELECT',
+    'authenticated:public.skills.sort_order:SELECT',
+    'authenticated:public.skill_aliases.id:SELECT',
+    'authenticated:public.skill_aliases.skill_id:SELECT',
+    'authenticated:public.skill_aliases.alias:SELECT',
+    'authenticated:public.profile_skills.profile_id:SELECT',
+    'authenticated:public.profile_skills.skill_id:SELECT'
   ],
   'anon/authenticated column privileges match the reviewed allowlist'
 );

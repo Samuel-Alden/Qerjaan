@@ -39,7 +39,7 @@ Deliver the five `docs/` files. **Exit:** the product owner approves ADR-1…ADR
 
 ## Phase 2: Worker marketplace
 
-### M4: Skills taxonomy (SK-01, SK-02)
+### M4: Skills taxonomy (SK-01, SK-02) (implemented)
 - `categories` (with `policy_status`), `skills`, `skill_aliases`, seed taxonomy, alias/trigram search, `profile_skills` editor.
 - **Decided:** PRD-6 groups (Home & repair, Digital & creative, Errands & delivery, Lessons & tutoring), Balikpapan focus. **Still open:** prohibited/restricted categories (legal).
 - **Tests:** alias maps to the canonical skill; inactive skills are not selectable; RLS on `profile_skills`.
