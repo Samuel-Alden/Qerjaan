@@ -2,9 +2,35 @@
 .env
 .env.*
 !.env.example
+*.pem
 
 # Local Claude Code settings
 .claude/settings.local.json
+
+# Dependencies
+/node_modules
+.pnpm-debug.log*
+
+# Next.js
+/.next/
+/out/
+/build
+next-env.d.ts
+*.tsbuildinfo
+
+# Testing
+/coverage
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# Supabase local
+supabase/.branches
+supabase/.temp
+
+# Hosting CLIs
+.vercel
 
 # OS / editor
 .DS_Store

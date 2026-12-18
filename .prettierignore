@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+build
+coverage
+playwright-report
+test-results
+pnpm-lock.yaml
+supabase/config.jsonc
+
+# Prose documents are edited by hand; do not reflow them.
+*.md
