@@ -362,7 +362,7 @@ stateDiagram-v2
 | Env | Database | Notes |
 |---|---|---|
 | Local | Supabase CLI (Docker) | Seeded fake data, Mailpit for email |
-| Staging | Separate Supabase project | Acceptance demo (PRD §15); fake/test accounts only |
+| Staging | Supabase Cloud `qerjaan-staging` (Singapore) + Vercel `qerjaan.vercel.app` | Acceptance demo (PRD §15); fake/test accounts only. Setup and procedures: `docs/DEPLOYMENT.md` |
 | Production | Separate Supabase project | Migrations applied only with explicit human approval; backups + restore test before real data (PRD §14) |
 
 Environment variables (names only, in `.env.example`): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Supabase's replacement for the anon key), `SUPABASE_SECRET_KEY` (server only; Supabase's replacement for the service-role key), `JOBS_SECRET` (server only), `GEOCODING_API_KEY` (server only, later).

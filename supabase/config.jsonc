@@ -6,6 +6,47 @@
   // working directory name when running `supabase init`.
   "project_id": "Qerjaan",
 
+  // Hosted projects. Values here override the local settings below when you
+  // run `supabase config push --remote=<project_id>` (docs/DEPLOYMENT.md).
+  // Only settings that differ from local belong here.
+  "remotes": {
+    "staging": {
+      // qerjaan-staging, Southeast Asia (Singapore); app at qerjaan.vercel.app
+      "project_id": "ztiyosvlqhvvglpbpsqe",
+      "db": {
+        "pooler": {
+          // Hosted free-plan values (local uses larger defaults).
+          "default_pool_size": 15,
+          "max_client_conn": 200
+        }
+      },
+      "storage": {
+        "vector": { "enabled": false }
+      },
+      "auth": {
+        "site_url": "https://qerjaan.vercel.app",
+        "additional_redirect_urls": ["https://qerjaan.vercel.app/**"],
+        // Supabase's hosted defaults; local raises them for automated tests.
+        "rate_limit": {
+          "sign_in_sign_ups": 30,
+          "token_verifications": 30
+        },
+        "email": {
+          // One resend per minute (SECURITY_AND_PRIVACY §8.1).
+          "max_frequency": "60s",
+          // Hosted default; the app uses links, not codes.
+          "otp_length": 8
+        },
+        // Hosted default; there is no SMS provider (PRD-4: email only).
+        "sms": { "enable_confirmations": true },
+        // Keep TOTP available for staff accounts (OQ-22).
+        "mfa": {
+          "totp": { "enroll_enabled": true, "verify_enabled": true }
+        }
+      }
+    }
+  },
+
   "api": {
     "enabled": true,
     // Port to use for the API URL.

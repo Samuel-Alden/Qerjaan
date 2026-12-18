@@ -63,6 +63,7 @@ Requires Node.js ≥ 24.15 and pnpm (version pinned in `package.json` `packageMa
 - Reset local database from migrations: `pnpm db:reset` (deletes all local data; ask the user first)
 - New migration: `pnpm exec supabase migration new <name>` (never create or rename migration files by hand)
 - Supabase CLI agent guidance: `pnpm exec supabase skill display [topic]`
+- Staging (Vercel + Supabase `qerjaan-staging`): see `docs/DEPLOYMENT.md`. Every hosted change (`db push`, `config push`) needs the product owner's approval first; always run `db push --dry-run` / `config diff` and show the result.
 
 CI (`.github/workflows/ci.yml`) runs format check, lint, typecheck, unit tests, build, database tests with security advisors, and e2e on every PR.
 
