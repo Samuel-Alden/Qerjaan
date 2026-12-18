@@ -18,7 +18,8 @@
     "db:status": "supabase status",
     "db:reset": "supabase db reset",
     "db:advisors": "supabase issues --type security",
-    "test:db": "supabase test db"
+    "test:db": "supabase test db",
+    "db:types": "supabase gen types --lang typescript --schema public --output-format text > src/lib/supabase/database.types.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

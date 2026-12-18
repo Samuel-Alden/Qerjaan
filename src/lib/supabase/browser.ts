@@ -2,6 +2,7 @@
 
 import { createBrowserClient } from "@supabase/ssr";
 import { getPublicEnv } from "@/lib/env";
+import type { Database } from "./database.types";
 
 /**
  * Browser client. Per ADR-3 it is used only for auth state and Realtime
@@ -9,7 +10,7 @@ import { getPublicEnv } from "@/lib/env";
  */
 export function createClient() {
   const env = getPublicEnv();
-  return createBrowserClient(
+  return createBrowserClient<Database>(
     env.NEXT_PUBLIC_SUPABASE_URL,
     env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   );

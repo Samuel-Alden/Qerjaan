@@ -63,7 +63,7 @@ erDiagram
 
 ### 3.1 Identity and profiles
 
-**`profiles`**: public identity. One per auth user in the MVP.
+**`profiles`**: public identity. One per auth user in the MVP. Created only by `complete_onboarding()` (M3). Privacy inside this table uses **column-level grants**: `anon`/`authenticated` can SELECT only the public columns (not `owner_user_id`, `contact_verified_at`, `timezone`, `created_at`, `updated_at`), and the owner can UPDATE only `display_name`, `bio`, `timezone`, `is_client_enabled`, `is_worker_enabled`. The owner reads their full row through the `get_my_profile()` RPC.
 
 | Column | Type | Notes |
 |---|---|---|
@@ -74,11 +74,13 @@ erDiagram
 | bio | text ≤ 2 000 | |
 | avatar_path | text null | Storage object path, not a URL |
 | area_label | text null | Public city/area, for example "Bandung – Coblong". Never derived from an exact point at read time |
-| timezone | text default 'Asia/Jakarta' | IANA name, validated |
-| status | enum `pending_onboarding` \| `active` \| `deactivated` \| `suspended` | Only moderation can set `suspended` |
+| timezone | text default 'Asia/Jakarta' | IANA name, validated by trigger (`INVALID_TIMEZONE`, 22023). The pilot is in WITA (`Asia/Makassar`): the onboarding form preselects it, the DB default is unchanged pending OQ-23 |
+| status | enum `active` \| `deactivated` \| `suspended` default `active` | Not user-writable. Only moderation sets `suspended`. (No `pending_onboarding`: a profile row exists only after onboarding succeeds.) |
 | is_client_enabled | bool default false | Capability (ID-04). Replaces PRD's `profile_capabilities` (ADR-6) |
 | is_worker_enabled | bool default false | |
-| contact_verified_at | timestamptz null | Copied from auth when email/phone is confirmed (ID-02). Not identity verification |
+| contact_verified_at | timestamptz null | Set by `complete_onboarding()` and kept in sync by a trigger on `auth.users.email_confirmed_at` (ID-02). Not identity verification. Not publicly readable |
+| is_contact_verified | bool, generated (stored) | `contact_verified_at is not null`. The public form of the flag |
+| member_since | timestamptz, generated (stored) | Start of the UTC month of `created_at`. The public form of the signup time (`created_at` is not publicly readable) |
 | completed_engagements_count | int default 0 | Maintained by the engagement RPC. A trust signal |
 
 **`profile_private`**: owner-only data, kept in a separate table because RLS cannot hide individual columns.
@@ -88,19 +90,20 @@ erDiagram
 | profile_id | uuid PK FK → profiles | |
 | age_attested_at | timestamptz not null | 18+ attestation time (PRD §3.3) |
 | age_policy_version | text not null | For example `18plus-v1` |
-| contact_phone | text null | Never public (PRD §9.1) |
-| terms_accepted_version / at | text / timestamptz | Policy acceptance record |
+| terms_accepted_version / at | text / timestamptz null | Policy acceptance record. Both null until the policy pages exist (M19); a check keeps them null together |
+
+No phone column yet: PRD-4 approved email-only verification. A `contact_phone` column will be added by the milestone that needs it.
 
 **`business_details`**: 1:1 with business profiles.
 
 | Column | Type | Notes |
 |---|---|---|
-| profile_id | uuid PK FK → profiles | Check: profile.account_type = 'business' (trigger) |
-| business_display_name | text | Public |
-| legal_name | text null | Private (owner + staff) → stored in `business_private` if it must be hidden (OQ PRD-5) |
-| verification_state | enum `unverified` \| `pending` \| `verified` \| `rejected` default `unverified` | Only staff can set this. The badge wording depends on PRD open decision #5 |
-| verification_method | text null | What was actually checked (PRD §5.1.7) |
-| verified_at / verified_by | timestamptz / uuid | Audit |
+| profile_id | uuid PK FK → profiles | Only `complete_onboarding()` inserts rows (no direct INSERT grant); a trigger rejects rows for non-business profiles (`NOT_A_BUSINESS_PROFILE`) |
+| verification_state | enum `unverified` \| `pending` \| `verified` \| `rejected` default `unverified` | Not user-writable (no UPDATE grant). Staff tools arrive in M18. The badge wording depends on PRD open decision #5 |
+| verification_method | text null | What was actually checked (PRD §5.1.7). Not publicly readable |
+| verified_at | timestamptz null | A check keeps it set exactly when the state is `verified`. Not publicly readable |
+
+Created by `complete_onboarding()` for business accounts. M3 stores no extra business fields: the business name is `profiles.display_name`. `legal_name` and `verified_by` wait for PRD-5 and M18.
 
 **`staff_roles`**
 
@@ -334,7 +337,7 @@ Indexes and constraints:
 
 | Object | Exposes | Excludes |
 |---|---|---|
-| `public_profiles` view (security barrier, `security_invoker = false` with an explicit column list) | id, account_type, display_name, bio, avatar_path, area_label, is_worker_enabled, contact-verified flag, business verification_state, completed_engagements_count, rating summary | owner_user_id, status details, any private table |
+| `public_profiles` view (`security_invoker = true`, explicit column list, active profiles only; implemented M3) | id, account_type, display_name, bio, avatar_path, area_label, is_client_enabled, is_worker_enabled, is_contact_verified (boolean), business_verification_state, completed_engagements_count, member_since (month only); rating summary added in M17 | owner_user_id, exact timestamps, status, any private table. Because it runs as the caller, it relies on the column grants and RLS of `profiles` and `business_details` |
 | `public_listings` view | Listing public fields + owner public fields | Hidden, draft and archived listings; locations |
 | `search_public_listings()` RPC | Listings + `distance_band` relative to the **searcher's** chosen point | Exact distance, coordinates |
 | `search_eligible_workers()` RPC | Public profile fields + `distance_band` + reason codes | Coordinates, metres, `worker_locations` |

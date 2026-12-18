@@ -96,7 +96,7 @@ test("sign-in ignores an off-site next parameter", async ({
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Kata sandi").fill(PASSWORD);
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
-  await expect(page).toHaveURL(/localhost:3000\/dashboard$/);
+  await expect(page).toHaveURL(/localhost:3000\/(dashboard|onboarding)$/);
 });
 
 test("reset a forgotten password by email", async ({ page }, testInfo) => {
@@ -109,7 +109,7 @@ test("reset a forgotten password by email", async ({ page }, testInfo) => {
   await page.goto("/forgot-password");
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Kirim tautan" }).click();
-  await expect(page.getByRole("status")).toContainText(
+  await expect(page.locator("form").getByRole("status")).toContainText(
     "Jika email tersebut terdaftar",
   );
 
@@ -120,7 +120,7 @@ test("reset a forgotten password by email", async ({ page }, testInfo) => {
   await page.getByLabel("Kata sandi baru").fill(newPassword);
   await page.getByLabel("Ulangi kata sandi").fill(newPassword);
   await page.getByRole("button", { name: "Simpan kata sandi" }).click();
-  await expect(page.getByRole("status")).toHaveText(
+  await expect(page.locator("form").getByRole("status")).toHaveText(
     "Kata sandi Anda telah diperbarui.",
   );
 
@@ -136,7 +136,7 @@ test("forgot-password does not reveal whether an account exists", async ({
   await page.goto("/forgot-password");
   await page.getByLabel("Email").fill("tidak-ada-akun@example.com");
   await page.getByRole("button", { name: "Kirim tautan" }).click();
-  await expect(page.getByRole("status")).toContainText(
+  await expect(page.locator("form").getByRole("status")).toContainText(
     "Jika email tersebut terdaftar",
   );
 });
@@ -174,7 +174,9 @@ test("opening an email link does not use the token until Continue", async ({
   await expect(page.getByRole("link", { name: "Masuk" })).toBeVisible();
 
   await page.getByRole("button", { name: "Lanjutkan" }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  // Signed in by the link; a new account is sent on to onboarding. Compare the
+  // path only: the link's own query string also ends in `/onboarding`.
+  await expect(page).toHaveURL((url) => url.pathname === "/onboarding");
 });
 
 test("an email link warns before switching a signed-in user to another account", async ({
@@ -205,7 +207,7 @@ test("an email link warns before switching a signed-in user to another account",
   await expect(page.getByText(`Masuk sebagai ${victim}`)).toBeVisible();
 });
 
-test("an email link with an off-site next lands on the dashboard", async ({
+test("an email link with an off-site next stays on this site", async ({
   page,
 }, testInfo) => {
   const email = uniqueEmail(testInfo);
@@ -216,5 +218,5 @@ test("an email link with an off-site next lands on the dashboard", async ({
   link.searchParams.set("next", "//evil.example/phish");
 
   await openEmailLink(page, link.toString());
-  await expect(page).toHaveURL(/localhost:3000\/dashboard$/);
+  await expect(page).toHaveURL(/localhost:3000\/(dashboard|onboarding)$/);
 });

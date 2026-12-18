@@ -1,0 +1,245 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "public": {
+          Tables: {
+            "app_config": {
+                  Row: {
+                    "created_at": string,"description": string,"key": string,"updated_at": string,"value": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"description": string,"key": string,"updated_at"?: string,"value": NonNullable<Json>
+                  }
+                  Update: {
+                    "created_at"?: string,"description"?: string,"key"?: string,"updated_at"?: string,"value"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"business_details": {
+                  Row: {
+                    "created_at": string,"profile_id": string,"updated_at": string,"verification_method": string | null,"verification_state": Database["public"]['Enums']["business_verification_state"],"verified_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"profile_id": string,"updated_at"?: string,"verification_method"?: string | null,"verification_state"?: Database["public"]['Enums']["business_verification_state"],"verified_at"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"profile_id"?: string,"updated_at"?: string,"verification_method"?: string | null,"verification_state"?: Database["public"]['Enums']["business_verification_state"],"verified_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "business_details_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "business_details_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profile_private": {
+                  Row: {
+                    "age_attested_at": string,"age_policy_version": string,"created_at": string,"profile_id": string,"terms_accepted_at": string | null,"terms_accepted_version": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "age_attested_at": string,"age_policy_version": string,"created_at"?: string,"profile_id": string,"terms_accepted_at"?: string | null,"terms_accepted_version"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "age_attested_at"?: string,"age_policy_version"?: string,"created_at"?: string,"profile_id"?: string,"terms_accepted_at"?: string | null,"terms_accepted_version"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "profile_private_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "profile_private_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
+                  Row: {
+                    "account_type": Database["public"]['Enums']["account_type"],"area_label": string | null,"avatar_path": string | null,"bio": string | null,"completed_engagements_count": number,"contact_verified_at": string | null,"created_at": string,"display_name": string,"id": string,"is_client_enabled": boolean,"is_contact_verified": boolean | null,"is_worker_enabled": boolean,"member_since": string | null,"owner_user_id": string,"status": Database["public"]['Enums']["profile_status"],"timezone": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_type": Database["public"]['Enums']["account_type"],"area_label"?: string | null,"avatar_path"?: string | null,"bio"?: string | null,"completed_engagements_count"?: number,"contact_verified_at"?: string | null,"created_at"?: string,"display_name": string,"id"?: string,"is_client_enabled"?: boolean,"is_contact_verified"?: never,"is_worker_enabled"?: boolean,"member_since"?: never,"owner_user_id": string,"status"?: Database["public"]['Enums']["profile_status"],"timezone"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "account_type"?: Database["public"]['Enums']["account_type"],"area_label"?: string | null,"avatar_path"?: string | null,"bio"?: string | null,"completed_engagements_count"?: number,"contact_verified_at"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"is_client_enabled"?: boolean,"is_contact_verified"?: never,"is_worker_enabled"?: boolean,"member_since"?: never,"owner_user_id"?: string,"status"?: Database["public"]['Enums']["profile_status"],"timezone"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"staff_roles": {
+                  Row: {
+                    "granted_at": string,"granted_by": string | null,"role": Database["public"]['Enums']["staff_role"],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "granted_at"?: string,"granted_by"?: string | null,"role": Database["public"]['Enums']["staff_role"],"user_id": string
+                  }
+                  Update: {
+                    "granted_at"?: string,"granted_by"?: string | null,"role"?: Database["public"]['Enums']["staff_role"],"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                }
+          }
+          Views: {
+            "public_profiles": {
+                  Row: {
+                    "account_type": Database["public"]['Enums']["account_type"],"area_label": string | null,"avatar_path": string | null,"bio": string | null,"business_verification_state": Database["public"]['Enums']["business_verification_state"] | null,"completed_engagements_count": number,"display_name": string,"id": string,"is_client_enabled": boolean,"is_contact_verified": boolean | null,"is_worker_enabled": boolean,"member_since": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                }
+          }
+          Functions: {
+            "complete_onboarding":
+{ Args: { "p_account_type": Database["public"]['Enums']["account_type"],"p_age_attested": boolean,"p_display_name": string,"p_is_client_enabled": boolean,"p_is_worker_enabled": boolean,"p_timezone": string }; Returns: string
+                           },
+"get_my_profile":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "account_type": Database["public"]['Enums']["account_type"],"age_attested_at": string,"area_label": string,"avatar_path": string,"bio": string,"business_verification_state": Database["public"]['Enums']["business_verification_state"],"contact_verified_at": string,"created_at": string,"display_name": string,"id": string,"is_client_enabled": boolean,"is_worker_enabled": boolean,"status": Database["public"]['Enums']["profile_status"],"timezone": string
+            }[]
+                           }
+          }
+          Enums: {
+            "account_type": "individual"|"business","business_verification_state": "unverified"|"pending"|"verified"|"rejected","profile_status": "active"|"deactivated"|"suspended","staff_role": "moderator"|"admin"
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "public": {
+          Enums: {
+            "account_type": ["individual", "business"],"business_verification_state": ["unverified", "pending", "verified", "rejected"],"profile_status": ["active", "deactivated", "suspended"],"staff_role": ["moderator", "admin"]
+          }
+        }
+} as const

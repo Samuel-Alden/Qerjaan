@@ -3,7 +3,11 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getPublicEnv } from "@/lib/env";
 
 /** Path prefixes that require a signed-in user. */
-export const PROTECTED_PREFIXES = ["/dashboard", "/account"] as const;
+export const PROTECTED_PREFIXES = [
+  "/dashboard",
+  "/account",
+  "/onboarding",
+] as const;
 
 export function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PREFIXES.some(

@@ -57,9 +57,9 @@ RLS is **enabled on every table in `public`**. Default privileges revoke everyth
 
 | Table | anon SELECT | auth SELECT | INSERT | UPDATE | DELETE | Moderator |
 |---|---|---|---|---|---|---|
-| profiles | via `public_profiles` view | own (full); others via view | RPC (onboarding) | own: content columns only (column grant); status/flags RPC | – | SELECT all; status via `moderate` |
-| profile_private | – | own | RPC (onboarding) | own (contact_phone) | – | – (break-glass via svc, audited) |
-| business_details | via view | own; others via view | own (if business) | own except verification_* | – | SELECT; verification via RPC |
+| profiles | active rows, public columns only (column grant; no `owner_user_id`, `contact_verified_at`, `created_at`, `timezone`: the coarse `is_contact_verified` and `member_since` are granted instead); normally via `public_profiles` | own row; full row via `get_my_profile()` RPC; others: active rows, public columns | RPC only (`complete_onboarding`) | own active row: `display_name`, `bio`, `timezone`, `is_client_enabled`, `is_worker_enabled` (column grant); status/verification never | – | SELECT all; status via `moderate` (M18) |
+| profile_private | – | own | RPC only (onboarding) | – (no grant in M3) | – | – (break-glass via svc, audited) |
+| business_details | rows of visible profiles: `profile_id`, `verification_state` only (column grant) | same | RPC only (onboarding, business accounts) | – (verification is staff-only, M18) | – | SELECT; verification via RPC (M18) |
 | staff_roles | – | own row only | – | – | – | admin via svc |
 | categories, skills, skill_aliases | ✓ active | ✓ active | – | – | – | admin via svc |
 | profile_skills | ✓ for active worker profiles | ✓ | own | own | own | SELECT |
@@ -100,6 +100,18 @@ RLS is **enabled on every table in `public`**. Default privileges revoke everyth
 | `message-attachments` (P1) | private | participants via signed URL | participants, RPC-registered |
 
 **Moderator access** to private content (messages, locations) is limited to targets linked to an open report. Every such read is logged through a `moderation_access_log` entry in `moderation_actions` (action `view_private`). Whether moderators may read messages at all needs privacy review (OQ-20).
+
+**Column grants are pinned.** `supabase/tests/002_security_guards.test.sql` (guard 11) lists every column privilege that `anon` and `authenticated` hold in `public`/`private`; guard 12 forbids table-wide DELETE/TRUNCATE/TRIGGER. Any new grant must be added to that allowlist on purpose and reviewed.
+
+### 4.1 Known follow-ups from the M3 security review
+
+| Finding | Risk | Planned in |
+|---|---|---|
+| `profiles.owner_user_id` references `auth.users` with `on delete restrict`, so an auth user with a profile cannot be deleted directly | Blocks ad-hoc deletion (on purpose, so engagement history is never orphaned); the deactivate-and-anonymise workflow (DATA_MODEL §6) is the only deletion path and must exist before beta | M20 (deletion workflow), retention periods OQ-12 |
+| Display names and bios are checked for length only: no control, zero-width or bidi-override characters check, no reserved names ("Admin", "Qerjaan") | Look-alike or impersonating names | Before M7 (first public browse): DB check + reserved-name list |
+| Onboarding and profile edits are not rate limited | Spam accounts, edit floods | M11 rate-limit mechanism, then applied here |
+| Active public profiles can be paged through the Data API (T15) | Bulk scraping of names/bios/area labels | M7/M10 search caps; revisit whether `profiles` should be readable by `anon` at all |
+| A banned auth user keeps a valid JWT until it expires | Short window of continued access | M18: suspension also checks `auth.users.banned_until`; keep JWT expiry short (§8.1) |
 
 ---
 

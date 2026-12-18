@@ -4,7 +4,7 @@
 -- these tests fail unless it follows the security rules in
 -- docs/SECURITY_AND_PRIVACY.md. Extend the allowlists deliberately, in review.
 begin;
-select plan(10);
+select plan(12);
 
 -- 1. Every table in the exposed `public` schema has RLS enabled.
 select is_empty(
@@ -54,8 +54,13 @@ select set_eq(
       and has_function_privilege('authenticated', p.oid, 'execute')
   $$,
   array[
+    -- M2: helpers used in RLS policies
     'private.is_moderator()',
-    'private.is_admin()'
+    'private.is_admin()',
+    -- M3: profiles
+    'private.current_profile_id()',
+    'complete_onboarding(account_type,text,text,boolean,boolean,boolean)',
+    'get_my_profile()'
   ],
   'authenticated can execute exactly the allowlisted functions'
 );
@@ -73,9 +78,9 @@ select is_empty(
   'every SECURITY DEFINER function sets search_path to empty'
 );
 
--- 6. Views bypass RLS unless they run as the invoker. Public read models that
---    deliberately run as owner (e.g. public_profiles, DATA_MODEL §4) must be
---    added to this allowlist in review, with an explicit column list.
+-- 6. Views bypass RLS unless they run as the invoker. Prefer invoker views
+--    over column-granted tables (as public_profiles does, M3). A view that
+--    must run as owner needs review, an explicit column list, and an entry here.
 select set_eq(
   $$
     select c.oid::regclass::text
@@ -99,7 +104,10 @@ select set_eq(
       and c.relkind in ('r', 'p', 'v', 'm', 'f')
       and has_table_privilege('anon', c.oid, 'select,insert,update,delete,truncate,references,trigger')
   $$,
-  array[]::text[],
+  array[
+    -- M3: invoker view over the public columns of active profiles
+    'public_profiles'
+  ],
   'anon has no privileges on any table or view unless allowlisted'
 );
 
@@ -120,6 +128,110 @@ select ok(
 select ok(
   not has_table_privilege('authenticated', 'public.__default_privilege_probe', 'select,insert,update,delete'),
   'a new public table grants nothing to authenticated by default'
+);
+
+-- 11. Every column privilege of the API roles is pinned (M3 security review).
+-- Column grants decide what is public, so any new grant must be added here on
+-- purpose. Format: role:schema.table.column:privilege.
+select set_eq(
+  $$
+    select grantee || ':' || table_schema || '.' || table_name || '.'
+      || column_name || ':' || privilege_type
+    from information_schema.column_privileges
+    where grantee in ('anon', 'authenticated')
+      and table_schema in ('public', 'private')
+  $$,
+  array[
+    'anon:public.business_details.profile_id:SELECT',
+    'anon:public.business_details.verification_state:SELECT',
+    'anon:public.profiles.account_type:SELECT',
+    'anon:public.profiles.area_label:SELECT',
+    'anon:public.profiles.avatar_path:SELECT',
+    'anon:public.profiles.bio:SELECT',
+    'anon:public.profiles.completed_engagements_count:SELECT',
+    'anon:public.profiles.display_name:SELECT',
+    'anon:public.profiles.id:SELECT',
+    'anon:public.profiles.is_client_enabled:SELECT',
+    'anon:public.profiles.is_contact_verified:SELECT',
+    'anon:public.profiles.is_worker_enabled:SELECT',
+    'anon:public.profiles.member_since:SELECT',
+    'anon:public.profiles.status:SELECT',
+    'anon:public.public_profiles.account_type:SELECT',
+    'anon:public.public_profiles.area_label:SELECT',
+    'anon:public.public_profiles.avatar_path:SELECT',
+    'anon:public.public_profiles.bio:SELECT',
+    'anon:public.public_profiles.business_verification_state:SELECT',
+    'anon:public.public_profiles.completed_engagements_count:SELECT',
+    'anon:public.public_profiles.display_name:SELECT',
+    'anon:public.public_profiles.id:SELECT',
+    'anon:public.public_profiles.is_client_enabled:SELECT',
+    'anon:public.public_profiles.is_contact_verified:SELECT',
+    'anon:public.public_profiles.is_worker_enabled:SELECT',
+    'anon:public.public_profiles.member_since:SELECT',
+    'authenticated:public.app_config.created_at:SELECT',
+    'authenticated:public.app_config.description:SELECT',
+    'authenticated:public.app_config.key:SELECT',
+    'authenticated:public.app_config.updated_at:SELECT',
+    'authenticated:public.app_config.value:SELECT',
+    'authenticated:public.business_details.profile_id:SELECT',
+    'authenticated:public.business_details.verification_state:SELECT',
+    'authenticated:public.profile_private.age_attested_at:SELECT',
+    'authenticated:public.profile_private.age_policy_version:SELECT',
+    'authenticated:public.profile_private.created_at:SELECT',
+    'authenticated:public.profile_private.profile_id:SELECT',
+    'authenticated:public.profile_private.terms_accepted_at:SELECT',
+    'authenticated:public.profile_private.terms_accepted_version:SELECT',
+    'authenticated:public.profile_private.updated_at:SELECT',
+    'authenticated:public.profiles.account_type:SELECT',
+    'authenticated:public.profiles.area_label:SELECT',
+    'authenticated:public.profiles.avatar_path:SELECT',
+    'authenticated:public.profiles.bio:SELECT',
+    'authenticated:public.profiles.bio:UPDATE',
+    'authenticated:public.profiles.completed_engagements_count:SELECT',
+    'authenticated:public.profiles.display_name:SELECT',
+    'authenticated:public.profiles.display_name:UPDATE',
+    'authenticated:public.profiles.id:SELECT',
+    'authenticated:public.profiles.is_client_enabled:SELECT',
+    'authenticated:public.profiles.is_client_enabled:UPDATE',
+    'authenticated:public.profiles.is_contact_verified:SELECT',
+    'authenticated:public.profiles.is_worker_enabled:SELECT',
+    'authenticated:public.profiles.is_worker_enabled:UPDATE',
+    'authenticated:public.profiles.member_since:SELECT',
+    'authenticated:public.profiles.status:SELECT',
+    'authenticated:public.profiles.timezone:UPDATE',
+    'authenticated:public.public_profiles.account_type:SELECT',
+    'authenticated:public.public_profiles.area_label:SELECT',
+    'authenticated:public.public_profiles.avatar_path:SELECT',
+    'authenticated:public.public_profiles.bio:SELECT',
+    'authenticated:public.public_profiles.business_verification_state:SELECT',
+    'authenticated:public.public_profiles.completed_engagements_count:SELECT',
+    'authenticated:public.public_profiles.display_name:SELECT',
+    'authenticated:public.public_profiles.id:SELECT',
+    'authenticated:public.public_profiles.is_client_enabled:SELECT',
+    'authenticated:public.public_profiles.is_contact_verified:SELECT',
+    'authenticated:public.public_profiles.is_worker_enabled:SELECT',
+    'authenticated:public.public_profiles.member_since:SELECT',
+    'authenticated:public.staff_roles.granted_at:SELECT',
+    'authenticated:public.staff_roles.granted_by:SELECT',
+    'authenticated:public.staff_roles.role:SELECT',
+    'authenticated:public.staff_roles.user_id:SELECT'
+  ],
+  'anon/authenticated column privileges match the reviewed allowlist'
+);
+
+-- 12. No table-wide DELETE, TRUNCATE or TRIGGER for the API roles: deletes go
+-- through RPCs (column privileges above cover SELECT/INSERT/UPDATE/REFERENCES).
+select is_empty(
+  $$
+    select r.rolname || ':' || c.oid::regclass::text
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+    cross join (values ('anon'), ('authenticated')) as r (rolname)
+    where n.nspname in ('public', 'private')
+      and c.relkind in ('r', 'p', 'v', 'm', 'f')
+      and has_table_privilege(r.rolname, c.oid, 'delete,truncate,trigger')
+  $$,
+  'anon/authenticated have no DELETE, TRUNCATE or TRIGGER on any table'
 );
 
 select * from finish();
