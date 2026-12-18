@@ -1,18 +1,19 @@
 import { z } from "zod";
 
 /**
- * Environment variable schemas. Values are validated once, on first use, so a
- * misconfigured deployment fails with a clear message instead of at a random call site.
+ * Environment variable schemas. Values are validated on first use, so a
+ * misconfigured deployment fails with a clear message instead of at a random
+ * call site, and static builds that never touch Supabase don't need them.
  *
- * Supabase variables are optional until M3 (auth) starts using them; tighten
- * them to required at that point. Secrets must never use the NEXT_PUBLIC_ prefix.
+ * Secrets must never use the NEXT_PUBLIC_ prefix.
  */
 export const publicEnvSchema = z.object({
-  NEXT_PUBLIC_SUPABASE_URL: z.url().optional(),
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1).optional(),
+  NEXT_PUBLIC_SUPABASE_URL: z.url(),
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
 });
 
 export const serverEnvSchema = publicEnvSchema.extend({
+  // Used from M16 (jobs) and M18 (moderation) only, via lib/supabase/admin.
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
   JOBS_SECRET: z.string().min(32).optional(),
 });
@@ -36,4 +37,20 @@ export function parseEnv<S extends z.ZodType>(
     throw new Error(`Invalid environment configuration: ${issues}`);
   }
   return result.data;
+}
+
+let cachedPublicEnv: PublicEnv | undefined;
+
+/**
+ * Public env for both server and browser code. Each variable is referenced
+ * explicitly because Next.js only inlines `process.env.NEXT_PUBLIC_*` when it
+ * sees the full name.
+ */
+export function getPublicEnv(): PublicEnv {
+  cachedPublicEnv ??= parseEnv(publicEnvSchema, {
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  });
+  return cachedPublicEnv;
 }

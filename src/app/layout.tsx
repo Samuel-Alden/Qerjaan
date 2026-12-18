@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import { getDictionary, interpolate } from "@/lib/i18n";
+import { UserMenu } from "@/modules/identity/components/user-menu";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -46,6 +48,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             >
               {dict.app.name}
             </Link>
+            {/* Reads the session, so it streams in behind the static header. */}
+            <Suspense
+              fallback={<div className="h-8 w-32" aria-hidden="true" />}
+            >
+              <UserMenu />
+            </Suspense>
           </div>
         </header>
         <main id="main" className="flex flex-1 flex-col">
