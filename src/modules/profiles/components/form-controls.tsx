@@ -52,6 +52,7 @@ export function Checkbox({
   defaultChecked,
   error,
   required,
+  disabled,
 }: {
   name: string;
   label: ReactNode;
@@ -59,6 +60,7 @@ export function Checkbox({
   defaultChecked?: boolean;
   error?: string;
   required?: boolean;
+  disabled?: boolean;
 }) {
   const describedBy =
     [hint ? `${name}-hint` : null, error ? `${name}-error` : null]
@@ -72,6 +74,7 @@ export function Checkbox({
           name={name}
           defaultChecked={defaultChecked}
           required={required}
+          disabled={disabled}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className="mt-0.5 size-4 accent-primary"

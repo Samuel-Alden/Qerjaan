@@ -8,6 +8,8 @@ import { ProfileBadges } from "@/modules/profiles/components/profile-badges";
 import { getPublicProfile } from "@/modules/profiles/queries";
 import { SkillList } from "@/modules/skills/components/skill-list";
 import { getProfileSkills } from "@/modules/skills/queries";
+import { WorkerStatus } from "@/modules/workers/components/worker-status";
+import { getWorkerSettings } from "@/modules/workers/queries";
 
 const dict = getDictionary();
 const t = dict.profiles.public;
@@ -48,9 +50,16 @@ async function PublicProfile({
     <article className="grid gap-4">
       <div className="flex items-center gap-4">
         <ProfileAvatar path={profile.avatar_path} name={profile.display_name} />
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {profile.display_name}
-        </h1>
+        <div className="grid gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {profile.display_name}
+          </h1>
+          {profile.area_label ? (
+            <p className="text-sm text-muted-foreground">
+              {profile.area_label}
+            </p>
+          ) : null}
+        </div>
       </div>
       <ProfileBadges
         accountType={profile.account_type}
@@ -60,6 +69,7 @@ async function PublicProfile({
         isWorkerEnabled={profile.is_worker_enabled ?? false}
       />
       <p className="whitespace-pre-line">{profile.bio ?? t.noBio}</p>
+      <PublicWorkerStatus profileId={profile.id} />
       <SkillList skills={await getProfileSkills(profile.id)} />
       {profile.member_since ? (
         <p className="text-sm text-muted-foreground">
@@ -70,4 +80,9 @@ async function PublicProfile({
       ) : null}
     </article>
   );
+}
+
+async function PublicWorkerStatus({ profileId }: { profileId: string }) {
+  const settings = await getWorkerSettings(profileId);
+  return settings ? <WorkerStatus settings={settings} /> : null;
 }

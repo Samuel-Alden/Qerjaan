@@ -4,7 +4,7 @@
 -- these tests fail unless it follows the security rules in
 -- docs/SECURITY_AND_PRIVACY.md. Extend the allowlists deliberately, in review.
 begin;
-select plan(12);
+select plan(14);
 
 -- 1. Every table in the exposed `public` schema has RLS enabled.
 select is_empty(
@@ -65,7 +65,12 @@ select set_eq(
     'set_my_avatar(text)',
     -- M4: skills
     'search_skills(text,integer)',
-    'set_my_skills(uuid[])'
+    'set_my_skills(uuid[])',
+    -- M5: worker settings and location
+    'set_my_worker_settings(boolean,boolean,boolean)',
+    'set_my_service_area(uuid,integer)',
+    'delete_my_location()',
+    'find_nearest_service_area(double precision,double precision)'
   ],
   'authenticated can execute exactly the allowlisted functions'
 );
@@ -252,7 +257,31 @@ select set_eq(
     'authenticated:public.skill_aliases.skill_id:SELECT',
     'authenticated:public.skill_aliases.alias:SELECT',
     'authenticated:public.profile_skills.profile_id:SELECT',
-    'authenticated:public.profile_skills.skill_id:SELECT'
+    'authenticated:public.profile_skills.skill_id:SELECT',
+    -- M5: area names (no coordinates), worker settings, own location (no point)
+    'anon:public.service_areas.id:SELECT',
+    'anon:public.service_areas.slug:SELECT',
+    'anon:public.service_areas.city:SELECT',
+    'anon:public.service_areas.district:SELECT',
+    'anon:public.service_areas.name:SELECT',
+    'anon:public.service_areas.sort_order:SELECT',
+    'anon:public.worker_settings.profile_id:SELECT',
+    'anon:public.worker_settings.is_available:SELECT',
+    'anon:public.worker_settings.accepts_physical:SELECT',
+    'anon:public.worker_settings.accepts_remote:SELECT',
+    'authenticated:public.service_areas.id:SELECT',
+    'authenticated:public.service_areas.slug:SELECT',
+    'authenticated:public.service_areas.city:SELECT',
+    'authenticated:public.service_areas.district:SELECT',
+    'authenticated:public.service_areas.name:SELECT',
+    'authenticated:public.service_areas.sort_order:SELECT',
+    'authenticated:public.worker_settings.profile_id:SELECT',
+    'authenticated:public.worker_settings.is_available:SELECT',
+    'authenticated:public.worker_settings.accepts_physical:SELECT',
+    'authenticated:public.worker_settings.accepts_remote:SELECT',
+    'authenticated:public.worker_locations.profile_id:SELECT',
+    'authenticated:public.worker_locations.service_area_id:SELECT',
+    'authenticated:public.worker_locations.travel_radius_m:SELECT'
   ],
   'anon/authenticated column privileges match the reviewed allowlist'
 );
@@ -270,6 +299,42 @@ select is_empty(
       and has_table_privilege(r.rolname, c.oid, 'delete,truncate,trigger')
   $$,
   'anon/authenticated have no DELETE, TRUNCATE or TRIGGER on any table'
+);
+
+-- 13. No coordinate column (PostGIS geography/geometry) is readable by an API
+-- role, in any table or view (MAT-09, SECURITY_AND_PRIVACY §6).
+select is_empty(
+  $$
+    select cp.grantee || ':' || cp.table_schema || '.' || cp.table_name || '.' || cp.column_name
+    from information_schema.column_privileges cp
+    join information_schema.columns c
+      on c.table_schema = cp.table_schema and c.table_name = cp.table_name
+     and c.column_name = cp.column_name
+    where cp.grantee in ('anon', 'authenticated', 'PUBLIC')
+      and cp.table_schema in ('public', 'private')
+      and c.udt_name in ('geography', 'geometry')
+  $$,
+  'no API role can read any coordinate column'
+);
+
+-- 14. No function callable by an API role returns coordinates (as a value or
+-- a table column).
+select is_empty(
+  $$
+    select p.oid::regprocedure::text
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname in ('public', 'private')
+      and (has_function_privilege('anon', p.oid, 'execute')
+           or has_function_privilege('authenticated', p.oid, 'execute'))
+      and exists (
+        select 1
+        from unnest(array[p.prorettype] || coalesce(p.proallargtypes, array[]::oid[])) as t (oid)
+        join pg_type ty on ty.oid = t.oid
+        where ty.typname in ('geography', 'geometry', '_geography', '_geometry')
+      )
+  $$,
+  'no API-callable function returns or accepts coordinate types'
 );
 
 select * from finish();

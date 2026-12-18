@@ -11,6 +11,13 @@ import { ProfileEditForm } from "@/modules/profiles/components/profile-edit-form
 import { getMyProfile } from "@/modules/profiles/queries";
 import { SkillPicker } from "@/modules/skills/components/skill-picker";
 import { getProfileSkills } from "@/modules/skills/queries";
+import { LocationForm } from "@/modules/workers/components/location-form";
+import { WorkerSettingsForm } from "@/modules/workers/components/worker-settings-form";
+import {
+  getMyLocation,
+  getServiceAreas,
+  getWorkerSettings,
+} from "@/modules/workers/queries";
 
 const dict = getDictionary();
 const t = dict.dashboard;
@@ -89,10 +96,36 @@ async function DashboardContent() {
           </p>
         )}
       </div>
+      {profile.is_worker_enabled ? (
+        <WorkerSections profileId={profile.id} />
+      ) : null}
       <div className="grid gap-4">
         <h2 className="text-lg font-semibold">{dict.profiles.edit.title}</h2>
         <ProfileEditForm profile={profile} />
       </div>
     </div>
+  );
+}
+
+async function WorkerSections({ profileId }: { profileId: string }) {
+  const [settings, location, areas] = await Promise.all([
+    getWorkerSettings(profileId),
+    getMyLocation(profileId),
+    getServiceAreas(),
+  ]);
+  return (
+    <>
+      <div className="grid gap-4">
+        <h2 className="text-lg font-semibold">{dict.workers.settingsTitle}</h2>
+        <WorkerSettingsForm
+          settings={settings}
+          hasLocation={location !== null}
+        />
+      </div>
+      <div className="grid gap-4">
+        <h2 className="text-lg font-semibold">{dict.workers.locationTitle}</h2>
+        <LocationForm areas={areas} location={location} />
+      </div>
+    </>
   );
 }

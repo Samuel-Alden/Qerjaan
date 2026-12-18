@@ -63,9 +63,10 @@ RLS is **enabled on every table in `public`**. Default privileges revoke everyth
 | staff_roles | – | own row only | – | – | – | admin via svc |
 | categories, skills, skill_aliases | usable rows only (active + `allowed`, chained through the parent's RLS); no `policy_status`/`is_active` columns | same | – (migrations; admin tools M18) | – | – | – (M18) |
 | profile_skills | active, worker-enabled profiles; usable skills only | same, plus own rows of usable skills | RPC only (`set_my_skills`) | RPC only | RPC only | SELECT |
-| worker_settings | ✓ (public columns) | ✓ | own | own | – | SELECT |
-| **worker_locations** | – | **own only** | own | own | own | – (svc for investigation, audited) |
-| availability_windows | – | own; eligibility RPC reads it | own | own | own | SELECT |
+| service_areas (M5) | names of active areas (no `centre`) | same | – (migrations) | – | – | – |
+| worker_settings | active, worker-enabled profiles | same + own | RPC only | RPC only | – | – (M18) |
+| **worker_locations** | – (no grant) | **own only, without `service_point`** | RPC only | RPC only | RPC only (`delete_my_location`) | – (svc for investigation, audited) |
+| availability_windows (M10) | – | own; eligibility RPC reads it | own | own | own | SELECT |
 | service_listings | pub | pub + own (any status) | own (worker-enabled, verified) | own (content); status via own update with check; `is_hidden` – | – (archive instead) | SELECT all; hide via RPC |
 | service_listing_skills | pub | pub + own | own | own | own | SELECT |
 | listing_media (P1) | metadata of pub listings; files via signed URL | pub + own | own | own | own | SELECT; hide via RPC |
@@ -132,6 +133,15 @@ RLS is **enabled on every table in `public`**. Default privileges revoke everyth
 | Moderators see skill ids but not restricted taxonomy rows | Moderation tooling gap, not a leak | M18: moderator read path for the taxonomy |
 | `search_skills` is signed-in only, but the taxonomy tables are readable by anon | Not a control; a product choice | M7 |
 
+### 4.4 Known follow-ups from the location security review (M5)
+
+| Finding | Risk | Planned in |
+|---|---|---|
+| The GPS button sends a position (rounded to 2 decimals, about 1 km, in the browser and again on the server) through a Server Action and an RPC | A request-body logger (APM, proxy, Postgres statement logging) could record an approximate position | Before beta: configure observability and Supabase logs not to record request bodies or statement parameters for this path (§8.1 checklist) |
+| `find_nearest_service_area` is not rate limited | Scripted calls (it only reveals public neighbourhood names) | M11 rate limiter |
+| Matching must not rely on `worker_locations` alone | A stale row could make someone matchable | M10: eligibility requires an active profile with `is_worker_enabled`, `is_available` and `accepts_physical` (a trigger already deletes the location when "offer services" is turned off) |
+| Area centres come from OpenStreetMap and were not checked on the ground | A wrong centre skews distances by a few km | Before beta: product owner spot check of the 34 neighbourhoods |
+
 ---
 
 ## 5. Server-side authorization rules (first layer)
@@ -154,7 +164,8 @@ Error responses never reveal whether a resource exists when the caller is not en
 4. Public surfaces show `area_label` and a distance band only.
 5. The exact task address is stored in `gig_locations.address_text` and released to the counterparty only at the release point (**OQ-2**; the proposal is after the worker accepts). Before that, the worker sees `area_label` + distance band.
 6. Users can change or delete their location at any time. Deleting it disables physical matching.
-7. Coordinates are never written to logs, analytics, notifications or `match_candidates`.
+7. Coordinates are never written to logs, analytics, notifications or `match_candidates`. Workers' stored points are neighbourhood centres, never a user position (M5). A browser position (GPS button) is rounded to about 1 km before it leaves the device, is used once to find the nearest neighbourhood, and is never stored.
+   Guard tests 13 and 14 ensure no API role can read a coordinate column or call a function that returns coordinates.
 8. The in-person safety reminder (PRD §9.1) is shown on physical gig invitations and terms confirmation.
 
 ## 7. Rate limits (initial proposals, all configurable)

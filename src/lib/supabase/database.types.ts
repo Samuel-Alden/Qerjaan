@@ -131,6 +131,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"service_areas": {
+                  Row: {
+                    "centre": unknown,"city": string,"created_at": string,"district": string,"id": string,"is_active": boolean,"name": string,"slug": string,"sort_order": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "centre": unknown,"city": string,"created_at"?: string,"district": string,"id"?: string,"is_active"?: boolean,"name": string,"slug": string,"sort_order"?: number
+                  }
+                  Update: {
+                    "centre"?: unknown,"city"?: string,"created_at"?: string,"district"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"slug"?: string,"sort_order"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"skill_aliases": {
                   Row: {
                     "alias": string,"created_at": string,"id": string,"skill_id": string
@@ -185,6 +199,64 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"worker_locations": {
+                  Row: {
+                    "created_at": string,"profile_id": string,"service_area_id": string,"service_point": unknown,"travel_radius_m": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"profile_id": string,"service_area_id": string,"service_point": unknown,"travel_radius_m": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"profile_id"?: string,"service_area_id"?: string,"service_point"?: unknown,"travel_radius_m"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "worker_locations_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "worker_locations_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "worker_locations_service_area_id_fkey"
+      columns: ["service_area_id"]
+isOneToOne: false
+      referencedRelation: "service_areas"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"worker_settings": {
+                  Row: {
+                    "accepts_physical": boolean,"accepts_remote": boolean,"created_at": string,"is_available": boolean,"profile_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepts_physical"?: boolean,"accepts_remote"?: boolean,"created_at"?: string,"is_available"?: boolean,"profile_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "accepts_physical"?: boolean,"accepts_remote"?: boolean,"created_at"?: string,"is_available"?: boolean,"profile_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "worker_settings_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "worker_settings_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -202,6 +274,14 @@ isOneToOne: false
             "complete_onboarding":
 { Args: { "p_account_type": Database["public"]['Enums']["account_type"],"p_age_attested": boolean,"p_display_name": string,"p_is_client_enabled": boolean,"p_is_worker_enabled": boolean,"p_timezone": string }; Returns: string
                            },
+"delete_my_location":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"find_nearest_service_area":
+{ Args: { "p_lat": number,"p_lng": number }; Returns: {
+              "district": string,"id": string,"name": string
+            }[]
+                           },
 "get_my_profile":
 { Args: Record<PropertyKey, never>; Returns: {
               "account_type": Database["public"]['Enums']["account_type"],"age_attested_at": string,"area_label": string,"avatar_path": string,"bio": string,"business_verification_state": Database["public"]['Enums']["business_verification_state"],"contact_verified_at": string,"created_at": string,"display_name": string,"id": string,"is_client_enabled": boolean,"is_worker_enabled": boolean,"status": Database["public"]['Enums']["profile_status"],"timezone": string
@@ -215,8 +295,14 @@ isOneToOne: false
 "set_my_avatar":
 { Args: { "p_path": string }; Returns: string
                            },
+"set_my_service_area":
+{ Args: { "p_area_id": string,"p_travel_radius_m": number }; Returns: undefined
+                           },
 "set_my_skills":
 { Args: { "p_skill_ids": (string)[] }; Returns: number
+                           },
+"set_my_worker_settings":
+{ Args: { "p_accepts_physical": boolean,"p_accepts_remote": boolean,"p_is_available": boolean }; Returns: undefined
                            }
           }
           Enums: {
