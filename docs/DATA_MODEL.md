@@ -164,26 +164,30 @@ Implemented in M5 with the product owner's location decisions (2026-12-18): work
 
 ### 3.4 Service listings
 
+Implemented in M6 with the product owner's decisions (2026-12-18). All writes go through `save_listing`, `set_listing_status` and `duplicate_listing` (ADR-3).
+
 **`service_listings`**
 
 | Column | Type | Notes |
 |---|---|---|
 | id | uuid PK | |
-| owner_profile_id | uuid FK → profiles | Must be worker-enabled and contact-verified to publish (ID-02) |
-| category_id | uuid FK | Must be `allowed` to publish |
-| title / description | text | Length-checked |
-| delivery_mode | enum `physical` \| `remote` \| `either` | SK-04 |
+| owner_profile_id | uuid FK → profiles (cascade) | Only worker-enabled profiles create listings; publishing also needs a confirmed email (ID-02) |
+| category_id | uuid FK → categories | Must be usable (active + `allowed`) to save or publish (T14) |
+| title | text, trimmed, 5–100 | |
+| description | text, trimmed, 20–4 000 | Plain text |
+| delivery_mode | enum `physical` \| `remote` \| `either` | SK-04. `physical`/`either` can be active only with a service area and `accepts_physical` |
 | price_type | enum `fixed` \| `starting` \| `hourly` \| `quote` | SK-05 |
-| price_idr | bigint null | Check: null iff price_type = 'quote'; > 0 otherwise |
-| currency | text 'IDR' | |
-| lead_time_text | text null | MVP free text. A structured duration is a possible P1 |
-| status | enum `draft` \| `active` \| `paused` \| `archived` | SK-03 |
-| is_hidden | bool default false | Moderation (MOD-04) |
-| hidden_reason_action_id | uuid null FK → moderation_actions | |
+| price_idr | bigint null | Whole rupiah. Null iff `quote`; otherwise between `listing_price_min_idr` and `listing_price_max_idr` (app_config: Rp1.000–Rp100.000.000) |
+| currency | text `'IDR'` | |
+| lead_time_text | text null, ≤ 100 | MVP free text |
+| status | enum `draft` \| `active` \| `paused` \| `archived` | SK-03. Transitions: draft/paused → active (publish checks), active → paused, any non-archived → archived (final) |
+| pause_reason | text null | `physical_unavailable` when the system paused it; cleared on manual changes |
+| is_hidden | bool default false | Moderation (MOD-04); no write path until M18 |
+| published_at / archived_at | timestamptz null | `archived_at` set iff archived |
 
-Indexes: `(status, category_id)`, `(owner_profile_id)`. Physical discovery uses the owner's `worker_locations` through the search RPC. Listings have no point of their own.
+At most `listing_max_per_worker` (20) non-archived listings per worker, and `listing_writes_per_hour` (60) writes per worker. Missing settings make writes fail (`CONFIG_MISSING`), never unlimited. Titles and lead times reject control, zero-width and text-direction characters (descriptions may contain line breaks). `pause_reason`, `is_hidden` and `archived_at` are readable by signed-in users only (owner and moderator views). Hidden listings cannot be duplicated (`LISTING_HIDDEN`). Editing an active listing re-checks the service-area rule only when the delivery mode changes. Triggers pause active **physical-only** listings when the worker's location is deleted or `accepts_physical` is turned off (`either` listings stay active). Indexes: `(owner_profile_id)`, `(status, category_id)`. Physical discovery (M7/M10) uses the owner's `worker_locations`; listings have no point of their own.
 
-**`service_listing_skills`**: PK `(listing_id, skill_id)`.
+**`service_listing_skills`**: PK `(listing_id, skill_id)`. 1–5 usable skills, all from the listing's category (independent of the profile's skills).
 
 **`listing_media`** (P1, SK-06): `id`, `listing_id`, `storage_path`, `mime`, `bytes`, `sort`.
 

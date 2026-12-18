@@ -15,8 +15,9 @@ export async function signUp(page: Page, email: string, password = PASSWORD) {
   await page.getByLabel("Kata sandi", { exact: true }).fill(password);
   await page.getByLabel("Ulangi kata sandi").fill(password);
   await page.getByRole("button", { name: "Daftar" }).click();
-  // Sign-up hashes the password and sends an email: allow for a slow stack.
-  await expect(page).toHaveURL(/\/check-email$/, { timeout: 15_000 });
+  // Sign-up hashes the password and sends an email; the first one after the
+  // server starts also loads cold server code. Allow for a slow stack.
+  await expect(page).toHaveURL(/\/check-email$/, { timeout: 30_000 });
 }
 
 /**

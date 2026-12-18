@@ -70,7 +70,11 @@ select set_eq(
     'set_my_worker_settings(boolean,boolean,boolean)',
     'set_my_service_area(uuid,integer)',
     'delete_my_location()',
-    'find_nearest_service_area(double precision,double precision)'
+    'find_nearest_service_area(double precision,double precision)',
+    -- M6: service listings
+    'save_listing(uuid,uuid,text,text,listing_delivery_mode,listing_price_type,bigint,text,uuid[])',
+    'set_listing_status(uuid,listing_status)',
+    'duplicate_listing(uuid)'
   ],
   'authenticated can execute exactly the allowlisted functions'
 );
@@ -281,7 +285,41 @@ select set_eq(
     'authenticated:public.worker_settings.accepts_remote:SELECT',
     'authenticated:public.worker_locations.profile_id:SELECT',
     'authenticated:public.worker_locations.service_area_id:SELECT',
-    'authenticated:public.worker_locations.travel_radius_m:SELECT'
+    'authenticated:public.worker_locations.travel_radius_m:SELECT',
+    -- M6: listings (rows filtered by RLS: public = active, not hidden)
+    'anon:public.service_listings.id:SELECT',
+    'anon:public.service_listings.owner_profile_id:SELECT',
+    'anon:public.service_listings.category_id:SELECT',
+    'anon:public.service_listings.title:SELECT',
+    'anon:public.service_listings.description:SELECT',
+    'anon:public.service_listings.delivery_mode:SELECT',
+    'anon:public.service_listings.price_type:SELECT',
+    'anon:public.service_listings.price_idr:SELECT',
+    'anon:public.service_listings.currency:SELECT',
+    'anon:public.service_listings.lead_time_text:SELECT',
+    'anon:public.service_listings.status:SELECT',
+    'anon:public.service_listings.published_at:SELECT',
+    'anon:public.service_listings.updated_at:SELECT',
+    'anon:public.service_listing_skills.listing_id:SELECT',
+    'anon:public.service_listing_skills.skill_id:SELECT',
+    'authenticated:public.service_listings.id:SELECT',
+    'authenticated:public.service_listings.owner_profile_id:SELECT',
+    'authenticated:public.service_listings.category_id:SELECT',
+    'authenticated:public.service_listings.title:SELECT',
+    'authenticated:public.service_listings.description:SELECT',
+    'authenticated:public.service_listings.delivery_mode:SELECT',
+    'authenticated:public.service_listings.price_type:SELECT',
+    'authenticated:public.service_listings.price_idr:SELECT',
+    'authenticated:public.service_listings.currency:SELECT',
+    'authenticated:public.service_listings.lead_time_text:SELECT',
+    'authenticated:public.service_listings.status:SELECT',
+    'authenticated:public.service_listings.pause_reason:SELECT',
+    'authenticated:public.service_listings.is_hidden:SELECT',
+    'authenticated:public.service_listings.published_at:SELECT',
+    'authenticated:public.service_listings.archived_at:SELECT',
+    'authenticated:public.service_listings.updated_at:SELECT',
+    'authenticated:public.service_listing_skills.listing_id:SELECT',
+    'authenticated:public.service_listing_skills.skill_id:SELECT'
   ],
   'anon/authenticated column privileges match the reviewed allowlist'
 );

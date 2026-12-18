@@ -108,6 +108,7 @@
 | OQ-19 | Agreed price types | **Fixed total**, or **hourly rate + estimated hours** (estimated total shown). All whole-rupiah integers | M13 |
 | OQ-20 | Moderator access to messages | **Only for a conversation linked to a report**, and **every access is logged** in `moderation_actions`. Final rule is still subject to privacy review | M18 |
 | OQ-21 | Disclaimer and safety wording | Engineering drafts (below); **product owner approves**; final legal wording before beta | M13, M19 |
+| M6-LIST | Listing rules | In-person/"either" listings can be active only with a service area and in-person work on (in-person-only ones pause automatically otherwise); **1–5 skills from the listing's category**; **≤ 20 non-archived listings**, prices **Rp1.000–Rp100.000.000** (app_config); **archive is final**, "duplicate" creates a draft | M6 |
 | M5-LOC | Worker location input and visibility | **Neighbourhood (kelurahan) picker + optional GPS button** that only snaps to the nearest neighbourhood (coordinates never stored or logged); stored point = neighbourhood centre; **public label = district (kecamatan) only**; availability = on/off toggle (date ranges in M10); Balikpapan areas from Kemendagri names + OpenStreetMap centres, to be spot-checked by the product owner | M5 |
 | OQ-23 | Default timezone | **WITA (`Asia/Makassar`)** for now, the zone of the Balikpapan pilot. Amends ADR-12. Users can still pick WIB or WIT; revisit when expanding beyond WITA | M3 (done), M5, M9 |
 

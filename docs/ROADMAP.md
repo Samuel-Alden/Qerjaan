@@ -49,7 +49,8 @@ Deliver the five `docs/` files. **Exit:** the product owner approves ADR-1…ADR
 - `worker_settings`, `worker_locations`, `availability_windows` (simple). Location picker (manual pin/area; GPS button optional). `GeocodingProvider` interface with a stub adapter. Delete location.
 - **Tests:** pgTAP: another user and anon cannot select `worker_locations`; `public_profiles` exposes no geography column; settings check (≥1 mode); e2e: set location without granting GPS.
 
-### M6: Service listings (SK-03/04/05)
+### M6: Service listings (SK-03/04/05) (implemented)
+- **Decided (2026-12-18):** in-person listings need a service area (auto-pause otherwise); 1–5 skills from the listing's category; ≤ 20 non-archived listings, Rp1.000–Rp100.000.000; archive is final, duplicate makes a draft.
 - CRUD, pause, archive; price-type ↔ price checks; publish requires worker-enabled + verified + allowed category.
 - **Tests:** IDR integer validation; `quote` has null price; another user cannot edit; publishing in a restricted category is denied.
 

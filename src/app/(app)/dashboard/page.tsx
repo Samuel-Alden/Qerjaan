@@ -67,6 +67,14 @@ async function DashboardContent() {
           >
             {dict.profiles.edit.viewPublic}
           </Link>
+          {profile.is_worker_enabled ? (
+            <Link
+              href="/dashboard/listings"
+              className="underline underline-offset-4"
+            >
+              {dict.listings.myTitle}
+            </Link>
+          ) : null}
           <Link
             href="/account/update-password"
             className="underline underline-offset-4"
