@@ -49,7 +49,7 @@
 ```mermaid
 flowchart LR
   B[Browser<br/>responsive web] -- HTTPS: pages, Server Actions --> N[Next.js server<br/>modular monolith]
-  B -- Auth session, Realtime subscribe<br/>anon key + user JWT --> S[(Supabase<br/>Postgres + PostGIS<br/>Auth / Storage / Realtime)]
+  B -- Auth session, Realtime subscribe<br/>publishable key + user JWT --> S[(Supabase<br/>Postgres + PostGIS<br/>Auth / Storage / Realtime)]
   N -- user-scoped client<br/>RLS enforced --> S
   N -- service-role client<br/>jobs + moderation only --> S
   S -- pg_cron + pg_net<br/>every minute --> N
@@ -141,10 +141,10 @@ sequenceDiagram
 | Server Actions | All user mutations | Zod-validated; CSRF is covered by Next.js action origin checks |
 | Postgres RPC | Transitions, eligibility search, public search, rate-limit check | The canonical business rule enforcement |
 | Route handler `POST /api/jobs/tick` | Scheduled work | Requires the `JOBS_SECRET` bearer token; idempotent |
-| Route handler `GET /auth/callback` | Supabase email/OTP callback | Standard `@supabase/ssr` flow |
+| Page `/auth/confirm` + Server Action `confirmEmailLink` | Links in auth emails (confirm sign-up, reset password, email change) | The page only shows a Continue button; the token is verified on the explicit POST (blocks login CSRF and link scanners, M3 security review) |
 | Supabase Realtime | New messages, notifications | Postgres changes filtered by RLS |
 
-There is no public REST/GraphQL API in the MVP. The PostgREST endpoint Supabase exposes is reachable with the anon key, so **RLS must be correct as if it were the public API**, and it is tested that way.
+There is no public REST/GraphQL API in the MVP. The PostgREST endpoint Supabase exposes is reachable with the publishable key (anon role), so **RLS must be correct as if it were the public API**, and it is tested that way.
 
 ### 5.4 Service-layer RPC catalogue (initial)
 
@@ -365,4 +365,4 @@ stateDiagram-v2
 | Staging | Separate Supabase project | Acceptance demo (PRD §15); fake/test accounts only |
 | Production | Separate Supabase project | Migrations applied only with explicit human approval; backups + restore test before real data (PRD §14) |
 
-Environment variables (names only, in `.env.example`): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only), `JOBS_SECRET` (server only), `GEOCODING_API_KEY` (server only, later).
+Environment variables (names only, in `.env.example`): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Supabase's replacement for the anon key), `SUPABASE_SERVICE_ROLE_KEY` (server only), `JOBS_SECRET` (server only), `GEOCODING_API_KEY` (server only, later).

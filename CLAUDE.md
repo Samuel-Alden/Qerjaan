@@ -54,7 +54,8 @@ Requires Node.js ≥ 24.15 and pnpm (version pinned in `package.json` `packageMa
 - Typecheck: `pnpm typecheck` (runs `next typegen` first)
 - Format: `pnpm format` / check only: `pnpm format:check` (Markdown is excluded)
 - Unit tests (Vitest, `src/**/*.test.ts(x)`): `pnpm test` / watch: `pnpm test:watch`
-- End-to-end tests (Playwright, `tests/e2e`): `pnpm build` then `pnpm test:e2e` (first time: `pnpm exec playwright install chromium`)
+- End-to-end tests (Playwright, `tests/e2e`): needs the local stack running and `.env.local`; `pnpm build` then `pnpm test:e2e` (first time: `pnpm exec playwright install chromium`). Runs on port 3000 because auth email links use `auth.site_url`. Emails are read from Mailpit (http://127.0.0.1:54324).
+- Local env: create `.env.local` with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from `pnpm exec supabase status -o env` (`API_URL`, `PUBLISHABLE_KEY`).
 - Production build: `pnpm build`
 - Local database (Docker must be running): `pnpm db:start` / `pnpm db:status` / `pnpm db:stop`
 - Database tests (pgTAP, `supabase/tests`): `pnpm test:db` (needs a running stack; does not apply migrations: run `pnpm exec supabase migration up` first if any are pending)
@@ -69,4 +70,4 @@ Database rules (enforced by `supabase/tests/002_security_guards.test.sql`): ever
 
 Not yet available: integration tests (from M3). Do not assume a command exists until it is added to `package.json`.
 
-Next.js 16 note: read the bundled docs in `node_modules/next/dist/docs/` before using Next.js APIs (see `AGENTS.md`). Cache Components is enabled.
+Next.js 16 note: read the bundled docs in `node_modules/next/dist/docs/` before using Next.js APIs (see `AGENTS.md`). Cache Components and partial prefetching are enabled: anything that reads cookies, `searchParams` or the session must render inside `<Suspense>` (its fallback must not be a working form), and code that reads the clock after request data needs `await connection()` first. Auth: verify the user with `getCurrentUser()`/`requireUser()` (`getClaims()`), never `getSession()`, and re-check inside every Server Action.

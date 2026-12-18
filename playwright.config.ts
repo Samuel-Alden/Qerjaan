@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = 3100;
+// Must match auth.site_url in supabase/config.jsonc: email links point there.
+const PORT = 3000;
 const baseURL = `http://localhost:${PORT}`;
 
 /**

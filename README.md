@@ -13,9 +13,12 @@ Requirements: Node.js 24.15+, pnpm, and Docker Desktop (for the local Supabase d
 
 ```bash
 pnpm install
-cp .env.example .env.local   # not needed until M3
+pnpm db:start                # local Supabase (Docker); prints API_URL and PUBLISHABLE_KEY
+cp .env.example .env.local   # then paste API_URL and PUBLISHABLE_KEY into it
 pnpm dev                     # http://localhost:3000
 ```
+
+Confirmation and password-reset emails are captured locally by Mailpit: http://127.0.0.1:54324
 
 ## Checks
 
@@ -23,7 +26,8 @@ pnpm dev                     # http://localhost:3000
 pnpm lint
 pnpm typecheck
 pnpm test
-pnpm build && pnpm test:e2e  # first time: pnpm exec playwright install chromium
+pnpm test:db                 # needs pnpm db:start
+pnpm build && pnpm test:e2e  # needs the local stack; first time: pnpm exec playwright install chromium
 ```
 
 The same checks run in GitHub Actions on every pull request.

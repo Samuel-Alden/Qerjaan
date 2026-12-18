@@ -12,6 +12,11 @@ export const id = {
   nav: {
     skipToContent: "Langsung ke konten utama",
     home: "Beranda",
+    signIn: "Masuk",
+    signUp: "Daftar",
+    signOut: "Keluar",
+    dashboard: "Dasbor",
+    loading: "Memuat…",
   },
   home: {
     heading: "Bantuan untuk pekerjaan sekali jalan, dekat dengan Anda",
@@ -19,6 +24,94 @@ export const id = {
       "Buat permintaan pekerjaan, temukan pekerja yang sesuai, atau tawarkan keahlian Anda. Segera hadir di Balikpapan.",
     comingSoon: "Segera hadir",
     pilotArea: "Wilayah uji coba: {city}",
+  },
+  auth: {
+    fields: {
+      email: "Email",
+      password: "Kata sandi",
+      passwordConfirm: "Ulangi kata sandi",
+      newPassword: "Kata sandi baru",
+      passwordHint:
+        "Minimal 8 karakter, berisi setidaknya satu huruf dan satu angka.",
+    },
+    signUp: {
+      title: "Buat akun",
+      intro:
+        "Satu akun untuk mencari bantuan dan menawarkan jasa. Khusus pengguna berusia 18 tahun ke atas.",
+      submit: "Daftar",
+      haveAccount: "Sudah punya akun?",
+    },
+    signIn: {
+      title: "Masuk",
+      submit: "Masuk",
+      noAccount: "Belum punya akun?",
+      forgotPassword: "Lupa kata sandi?",
+    },
+    checkEmail: {
+      title: "Cek email Anda",
+      body: "Kami telah mengirim tautan konfirmasi ke email Anda. Buka tautan tersebut untuk mengaktifkan akun.",
+      notReceived:
+        "Tidak menerima email? Periksa folder spam, atau kirim ulang tautan konfirmasi.",
+      resend: "Kirim ulang tautan",
+      resent:
+        "Jika email tersebut terdaftar dan belum dikonfirmasi, kami telah mengirim ulang tautannya.",
+    },
+    forgotPassword: {
+      title: "Lupa kata sandi",
+      intro:
+        "Masukkan email akun Anda. Kami akan mengirim tautan untuk mengatur ulang kata sandi.",
+      submit: "Kirim tautan",
+      sent: "Jika email tersebut terdaftar, kami telah mengirim tautan untuk mengatur ulang kata sandi.",
+      backToSignIn: "Kembali ke halaman masuk",
+    },
+    updatePassword: {
+      title: "Atur kata sandi baru",
+      submit: "Simpan kata sandi",
+      updated: "Kata sandi Anda telah diperbarui.",
+    },
+    confirmLink: {
+      title: "Lanjutkan dari email",
+      email:
+        "Klik tombol di bawah ini untuk mengonfirmasi email dan masuk ke akun Anda.",
+      recovery: "Klik tombol di bawah ini untuk mengatur kata sandi baru.",
+      emailChange:
+        "Klik tombol di bawah ini untuk mengonfirmasi alamat email baru Anda.",
+      continue: "Lanjutkan",
+      switchAccountWarning:
+        "Anda sedang masuk sebagai {email}. Jika Anda melanjutkan, Anda akan keluar dari akun tersebut dan masuk ke akun dari tautan ini. Jika Anda tidak membuka tautan ini sendiri, jangan lanjutkan.",
+    },
+    linkError: {
+      title: "Tautan tidak valid",
+      body: "Tautan ini sudah kedaluwarsa atau pernah digunakan. Silakan minta tautan baru.",
+      requestNewReset: "Minta tautan atur ulang kata sandi",
+      resendConfirmation: "Kirim ulang tautan konfirmasi",
+    },
+    errors: {
+      invalidEmail: "Masukkan alamat email yang valid.",
+      passwordTooShort: "Kata sandi minimal 8 karakter.",
+      passwordTooLong: "Kata sandi maksimal 72 karakter.",
+      passwordNeedsLetterAndDigit:
+        "Kata sandi harus berisi setidaknya satu huruf dan satu angka.",
+      passwordRequired: "Masukkan kata sandi.",
+      passwordMismatch: "Kata sandi tidak sama.",
+      samePassword: "Kata sandi baru harus berbeda dari kata sandi lama.",
+      weakPassword:
+        "Kata sandi terlalu lemah. Gunakan kombinasi huruf dan angka yang lebih panjang.",
+      invalidCredentials: "Email atau kata sandi salah.",
+      emailNotConfirmed:
+        "Email Anda belum dikonfirmasi. Buka tautan di email konfirmasi, atau kirim ulang tautannya.",
+      rateLimited: "Terlalu banyak percobaan. Silakan coba lagi nanti.",
+      reauthenticationNeeded:
+        "Demi keamanan, minta tautan atur ulang kata sandi yang baru, lalu coba lagi.",
+      generic: "Terjadi kesalahan. Silakan coba lagi.",
+    },
+  },
+  dashboard: {
+    title: "Dasbor",
+    signedInAs: "Masuk sebagai {email}",
+    placeholder:
+      "Profil dan fitur marketplace akan muncul di sini pada tahap berikutnya.",
+    changePassword: "Ubah kata sandi",
   },
   footer: {
     copyright: "© {year} {name}",

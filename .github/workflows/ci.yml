@@ -99,6 +99,21 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
+
+      # Auth flows need Supabase Auth, the API gateway and Mailpit (email links).
+      - name: Start Supabase
+        run: >-
+          pnpm exec supabase start
+          --exclude realtime,storage-api,imgproxy,studio,edge-runtime,logflare,vector,supavisor,postgres-meta
+
+      - name: Write .env.local from the local stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          eval "$(pnpm exec supabase status -o env 2>/dev/null | grep -E "^(API_URL|PUBLISHABLE_KEY)=")"
+          test -n "$API_URL" && test -n "$PUBLISHABLE_KEY"
+          printf "NEXT_PUBLIC_SUPABASE_URL=%s\nNEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=%s\n" "$API_URL" "$PUBLISHABLE_KEY" > .env.local
+
       - run: pnpm build
       - run: pnpm test:e2e
 
@@ -108,3 +123,7 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+      - name: Stop Supabase
+        if: always()
+        run: pnpm exec supabase stop --no-backup

@@ -1,0 +1,15 @@
+<h2>Konfirmasi perubahan email</h2>
+<p>
+  Klik tautan di bawah ini untuk mengonfirmasi perubahan alamat email akun
+  Qerjaan Anda ke {{ .NewEmail }}:
+</p>
+<p>
+  <a
+    href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email_change&next=/dashboard"
+    >Konfirmasi perubahan email</a
+  >
+</p>
+<p>
+  Jika Anda tidak meminta perubahan ini, abaikan email ini dan segera ubah kata
+  sandi Anda.
+</p>

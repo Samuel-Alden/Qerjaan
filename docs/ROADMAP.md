@@ -30,7 +30,7 @@ Deliver the five `docs/` files. **Exit:** the product owner approves ADR-1…ADR
 - **Acceptance:** `supabase db reset` applies cleanly; `supabase test db` passes.
 - **Tests:** anon cannot execute private functions; authenticated cannot insert into `staff_roles`; JWT metadata role spoofing does not grant moderator; rate-limit counter works.
 
-### M3: Auth, onboarding, capabilities (ID-01…06)
+### M3: Auth, onboarding, capabilities (ID-01…06) (PR A auth: implemented; PR B profiles: next)
 - Sign up, sign in, sign out, recover; email verification (PRD-4: email only); `private.current_profile_id()` helper (moved from M2); `complete_onboarding` RPC (account type, display name, 18+ attestation, terms version); `profiles`, `profile_private`, `business_details`; capability toggles; public profile page; contact-verified badge.
 - **Decided:** PRD-4 email only; OQ-11 attestation only, no DOB; OQ-18 account type fixed. **Security review note (M2):** local `supabase/config.jsonc` has email confirmations off; M3 must turn them on (and on staging/production), and RPCs that publish or invite must check `contact_verified_at`, with a test.
 - **Acceptance:** PRD §15.1 and §15.2.
@@ -128,6 +128,7 @@ Deliver the five `docs/` files. **Exit:** the product owner approves ADR-1…ADR
 ## Phase 6: Hardening and private beta
 
 ### M20: Hardening
+- **Auth abuse controls (SECURITY_AND_PRIVACY §8.1 known gap):** per-email/per-IP limits on auth Server Actions, CAPTCHA, hosted email cooldown, current-password requirement.
 - Full `security-reviewer` pass; RLS matrix completeness audit; account deactivation/deletion workflow (DATA_MODEL §6); security headers; error reporting; backup + restore test on staging; load test on search with seeded data; accessibility pass; P1 items as prioritised.
 - **Acceptance:** PRD §15.14, §15.15; all of PRD §15 demonstrated on staging.
 

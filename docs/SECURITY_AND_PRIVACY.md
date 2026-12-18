@@ -140,9 +140,24 @@ Error responses never reveal whether a resource exists when the caller is not en
 ## 8. Secrets and environment
 
 - `.env*` is git-ignored. `.env.example` holds names and fake values only.
-- `NEXT_PUBLIC_*` may hold only the Supabase URL and anon key.
+- `NEXT_PUBLIC_*` may hold only the Supabase URL and the publishable key (which acts as the `anon` role).
 - The service-role key, `JOBS_SECRET` and the geocoding key are server-only. They are rotated if they are ever exposed.
 - Local, staging and production use separate Supabase projects. No production data is copied to lower environments.
+
+### 8.1 Hosted Supabase auth settings (staging and production)
+
+`supabase/config.jsonc` only configures the local stack. Before staging or production use, the same auth settings must be set on each hosted project (dashboard, or a reviewed config push). Nobody changes a hosted project without the product owner's approval (CLAUDE.md).
+
+- **Site URL** and **redirect URLs**: the real domain only (no localhost).
+- **Confirm email**: on (PRD-4). Unconfirmed accounts cannot sign in.
+- **Secure password change**: on. **Minimum password length** 8, **requirements** letters + digits.
+- **Email templates**: copy `supabase/templates/confirmation.html`, `recovery.html` and `email_change.html` (links go to `/auth/confirm?token_hash=…`, required for the server-side flow). Subjects as in `config.jsonc`.
+- **Custom SMTP**: required before beta. The built-in email service is limited to a few emails per hour and is best-effort.
+- **JWT signing keys**: asymmetric keys (the default for new projects) let `getClaims()` verify sessions locally instead of calling the Auth server.
+- **Leaked-password protection** and **CAPTCHA** on sign-up: evaluate before public beta (abuse protection, SECURITY_AND_PRIVACY §3 T5/T17).
+- **Email cooldown** (`max_frequency`): about 60 s on hosted projects (local uses 1 s so tests can send several emails).
+- **Known gap, must be fixed before beta:** sign-up, sign-in, password reset and resend run as Server Actions, so Supabase Auth sees the **app server's IP**, not the user's. Its per-IP limits would then be shared by all users (easy to exhaust, useless per user). Before beta: app-level limits per email and per client IP on these actions (`private.check_rate_limit`, consumed in its own transaction), CAPTCHA on sign-up and reset, and a check of how the client IP reaches Supabase from the hosting provider.
+- **Require current password** for password changes from a normal session (`require_current_password`): planned with the account settings page. Recovery-link sessions are exempt. Other sessions are already signed out after a password change.
 
 ## 9. Security headers
 
