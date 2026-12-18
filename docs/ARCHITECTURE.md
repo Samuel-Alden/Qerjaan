@@ -36,6 +36,8 @@
 | Package manager | pnpm | Reproducible installs |
 | CI | GitHub Actions | Runs the gates in §10 |
 
+**Packages pulled in by shadcn/ui** (added in M1; part of the UI row above): `radix-ui` (primitives), `class-variance-authority` (component variants), `cn` (class-name merging; shadcn's replacement for `clsx` + `tailwind-merge`, published by the shadcn maintainer with npm provenance), `lucide-react` (icons), `tw-animate-css` (animations). `server-only` (marks server modules) and `zod` were also added in M1. M1 dropped `vite-tsconfig-paths` because Vite resolves tsconfig paths natively.
+
 **Not in the MVP:** an ORM (Supabase client + RPC + generated types is enough, and an ORM would bypass RLS if it connected as a privileged role), Redis, queues, date libraries (`Intl` is used instead), i18n frameworks (OQ-13), LLMs, payment SDKs. Adding any of these needs a new ADR.
 
 **Hosting:** not chosen yet (OQ-14). The design avoids host-specific features. Scheduled work is triggered from the database (§7), so it does not depend on the host's cron.

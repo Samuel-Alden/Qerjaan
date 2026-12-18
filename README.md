@@ -1,18 +1,29 @@
-# Gig Marketplace — Product and Claude Code starter kit
+# Qerjaan
 
-This folder contains:
+Local-first, on-demand gig marketplace for Indonesia (pilot: Balikpapan). "Qerjaan" is the working name.
 
-- `PRD.md` — product requirements for the first release.
-- `AGENTIC_WORKFLOW.md` — step-by-step Claude Code/Git workflow.
-- `CLAUDE.md` — starter project instructions for Claude Code.
-- `.claude/agents/` — read-only code and security review subagents.
+- Product requirements: [`PRD.md`](PRD.md)
+- Architecture and decisions: [`docs/`](docs/) (start with [`docs/DECISIONS.md`](docs/DECISIONS.md))
+- Milestones: [`docs/ROADMAP.md`](docs/ROADMAP.md)
+- Development workflow with Claude Code: [`AGENTIC_WORKFLOW.md`](AGENTIC_WORKFLOW.md), [`CLAUDE.md`](CLAUDE.md)
 
-## Use it
+## Getting started
 
-1. Create a new GitHub repository for the application.
-2. Copy these files into the repository root, preserving the `.claude/agents/` folder.
-3. Read `PRD.md` with your father and confirm the open decisions.
-4. Follow `AGENTIC_WORKFLOW.md`, beginning with architecture planning—not coding.
-5. Update the commands section of `CLAUDE.md` after the app scaffold exists.
+Requirements: Node.js 24.15+, pnpm, and Docker Desktop (for the local Supabase database, from M2).
 
-The stack in the workflow is a recommendation, not a forced decision. Review costs, hosting region, current provider limits, and legal requirements before public launch.
+```bash
+pnpm install
+cp .env.example .env.local   # not needed until M3
+pnpm dev                     # http://localhost:3000
+```
+
+## Checks
+
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build && pnpm test:e2e  # first time: pnpm exec playwright install chromium
+```
+
+The same checks run in GitHub Actions on every pull request.

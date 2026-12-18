@@ -46,14 +46,20 @@
 
 ## Commands
 
-Update this section after the scaffold is created. Expected scripts will likely include:
+Requires Node.js ≥ 24.15 and pnpm (version pinned in `package.json` `packageManager`).
 
 - Install: `pnpm install`
-- Development: `pnpm dev`
+- Development server: `pnpm dev`
 - Lint: `pnpm lint`
-- Typecheck: `pnpm typecheck`
-- Unit/integration tests: `pnpm test`
-- End-to-end tests: `pnpm test:e2e`
+- Typecheck: `pnpm typecheck` (runs `next typegen` first)
+- Format: `pnpm format` / check only: `pnpm format:check` (Markdown is excluded)
+- Unit tests (Vitest, `src/**/*.test.ts(x)`): `pnpm test` / watch: `pnpm test:watch`
+- End-to-end tests (Playwright, `tests/e2e`): `pnpm build` then `pnpm test:e2e` (first time: `pnpm exec playwright install chromium`)
 - Production build: `pnpm build`
+- Supabase CLI: `pnpm exec supabase <command>` (local database needs Docker; used from M2)
 
-Do not assume a command exists until it is added to `package.json`.
+CI (`.github/workflows/ci.yml`) runs format check, lint, typecheck, unit tests, build, and e2e on every PR.
+
+Not yet available: database tests (`supabase test db`, from M2) and integration tests (from M2/M3). Do not assume a command exists until it is added to `package.json`.
+
+Next.js 16 note: read the bundled docs in `node_modules/next/dist/docs/` before using Next.js APIs (see `AGENTS.md`). Cache Components is enabled.
