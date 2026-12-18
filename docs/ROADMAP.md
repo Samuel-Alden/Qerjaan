@@ -44,7 +44,8 @@ Deliver the five `docs/` files. **Exit:** the product owner approves ADR-1…ADR
 - **Decided:** PRD-6 groups (Home & repair, Digital & creative, Errands & delivery, Lessons & tutoring), Balikpapan focus. **Still open:** prohibited/restricted categories (legal).
 - **Tests:** alias maps to the canonical skill; inactive skills are not selectable; RLS on `profile_skills`.
 
-### M5: Worker settings and private location (SK-07, MAT-06/07/08)
+### M5: Worker settings and private location (SK-07, MAT-06/07/08) (implemented)
+- **Decided (2026-12-18):** neighbourhood picker + optional GPS snap (no map, no geocoder); public label = district only; availability = toggle (date ranges move to M10); area data from Kemendagri names + OSM centres.
 - `worker_settings`, `worker_locations`, `availability_windows` (simple). Location picker (manual pin/area; GPS button optional). `GeocodingProvider` interface with a stub adapter. Delete location.
 - **Tests:** pgTAP: another user and anon cannot select `worker_locations`; `public_profiles` exposes no geography column; settings check (≥1 mode); e2e: set location without granting GPS.
 

@@ -132,27 +132,35 @@ The starting taxonomy (4 groups, 26 skills, 87 synonyms) is a data migration (`s
 
 ### 3.3 Worker settings and location
 
-**`worker_settings`**: 1:1 with worker-enabled profiles.
+Implemented in M5 with the product owner's location decisions (2026-12-18): workers pick a **neighbourhood** (kelurahan); the stored point is always that neighbourhood's centre; an optional GPS button only finds the nearest neighbourhood (coordinates are never stored or logged); publicly only the **district** (kecamatan) is shown. No API role can read any coordinate column (guard test 13).
+
+**`service_areas`**: `id`, `slug` unique, `city`, `district` (kecamatan), `name` (kelurahan), `centre geography(Point,4326)` (GiST), `sort_order`, `is_active`. Seeded for Balikpapan (6 kecamatan, 34 kelurahan): names from Kemendagri codes, centres from OpenStreetMap village boundaries (ODbL; attribution in the footer). Names are public; `centre` is not granted to any API role.
+
+**`worker_settings`**: 1:1 with worker profiles, written only by `set_my_worker_settings()`.
 
 | Column | Type | Notes |
 |---|---|---|
-| profile_id | uuid PK | |
-| is_available | bool default true | Simple toggle (SK-07) |
-| accepts_physical | bool | |
-| accepts_remote | bool | Check: at least one is true |
-| experience_summary | text | Public |
+| profile_id | uuid PK FK → profiles (cascade) | |
+| is_available | bool default true | "Taking work" toggle (SK-07). Public |
+| accepts_physical | bool default false | Requires a `worker_locations` row (`LOCATION_REQUIRED`). Public |
+| accepts_remote | bool default true | Public |
+| | check | `not is_available or accepts_physical or accepts_remote` (a worker who is not taking work may accept nothing) |
 
-**`worker_locations`**: **private**. Readable only by the owner. Used by the eligibility function.
+`experience_summary` was dropped: `profiles.bio` covers it.
+
+**`worker_locations`**: **private**. Owner-readable **without** the point; matching (M10) reads it through definer functions. Written only by `set_my_service_area()` / `delete_my_location()`.
 
 | Column | Type | Notes |
 |---|---|---|
-| profile_id | uuid PK | |
-| service_point | geography(Point,4326) not null | Service-area centre the worker chose (not necessarily home, PRD §8). GiST index |
-| travel_radius_m | int not null | MAT-06 |
-| area_label | text | Copied to `profiles.area_label` |
-| updated_at | timestamptz | The "remove my location" option (PRD §8) deletes this row and turns off physical matching |
+| profile_id | uuid PK FK → profiles (cascade) | |
+| service_area_id | uuid FK → service_areas | The chosen kelurahan |
+| service_point | geography(Point,4326) not null | Always the area's centre (copied). GiST index. Never granted to API roles |
+| travel_radius_m | int | One of 5 000, 10 000, 25 000, 50 000 (MAT-06, PRD §8) |
+| updated_at | timestamptz | |
 
-**`availability_windows`**: `id`, `profile_id`, `starts_at`, `ends_at` (check `ends_at > starts_at`), `kind` enum `available` | `unavailable`. Index `(profile_id, starts_at)`. A recurring weekly calendar (SK-08) is P1.
+`set_my_service_area()` also sets `profiles.area_label` to the district. `delete_my_location()` (PRD §8) deletes the row, switches off `accepts_physical`, sets `is_available = false` if no kind of work remains, and clears `area_label`; it works for any own profile, including suspended ones. `find_nearest_service_area(lat, lng)` (active worker profiles only) rounds the position to 2 decimals and returns the nearest active area within 15 km, or nothing. A trigger deletes the location, switches off in-person work and clears `area_label` when a profile turns off `is_worker_enabled`.
+
+**`availability_windows`**: deferred to M10 (product owner decision), when matching first checks schedules. Planned shape: `id`, `profile_id`, `starts_at`, `ends_at` (check `ends_at > starts_at`), `kind` enum `available` | `unavailable`. A recurring weekly calendar (SK-08) is P1.
 
 ### 3.4 Service listings
 

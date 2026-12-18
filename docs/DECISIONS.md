@@ -108,6 +108,7 @@
 | OQ-19 | Agreed price types | **Fixed total**, or **hourly rate + estimated hours** (estimated total shown). All whole-rupiah integers | M13 |
 | OQ-20 | Moderator access to messages | **Only for a conversation linked to a report**, and **every access is logged** in `moderation_actions`. Final rule is still subject to privacy review | M18 |
 | OQ-21 | Disclaimer and safety wording | Engineering drafts (below); **product owner approves**; final legal wording before beta | M13, M19 |
+| M5-LOC | Worker location input and visibility | **Neighbourhood (kelurahan) picker + optional GPS button** that only snaps to the nearest neighbourhood (coordinates never stored or logged); stored point = neighbourhood centre; **public label = district (kecamatan) only**; availability = on/off toggle (date ranges in M10); Balikpapan areas from Kemendagri names + OpenStreetMap centres, to be spot-checked by the product owner | M5 |
 | OQ-23 | Default timezone | **WITA (`Asia/Makassar`)** for now, the zone of the Balikpapan pilot. Amends ADR-12. Users can still pick WIB or WIT; revisit when expanding beyond WITA | M3 (done), M5, M9 |
 
 ### B.2 Still open
@@ -117,7 +118,7 @@
 | PRD-1 | Product name, visual identity, domain | M19, beta | "Qerjaan" is the working repo name |
 | PRD-5 | Business verification method and badge meaning | M18 | Badge hidden until defined |
 | PRD-6 (part) | Prohibited and restricted service categories | Beta | Needs legal review. Until then, only categories marked `allowed` can be published |
-| PRD-10 | Mapping/geocoding provider | M5 (stub OK), beta | Behind the `GeocodingProvider` interface |
+| PRD-10 | Mapping/geocoding provider | M9 (task addresses), beta | Not needed for M5 (neighbourhood picker). Behind the `GeocodingProvider` interface (`src/lib/geo/provider.ts`) |
 | PRD-11 | Moderation staffing and response targets | M18 | |
 | PRD-12 | Legal owner, PSE registration, privacy notice, terms | M19, beta | Start early |
 | OQ-12 (part) | Retention periods for messages, reports, deleted accounts | M20 | Needs legal review (UU 27/2022) |

@@ -61,10 +61,22 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </main>
         <footer className="border-t">
           <div className="mx-auto w-full max-w-5xl px-4 py-6 text-sm text-muted-foreground sm:px-6">
-            {interpolate(dict.footer.copyright, {
-              year: buildYear,
-              name: dict.app.name,
-            })}
+            <p>
+              {interpolate(dict.footer.copyright, {
+                year: buildYear,
+                name: dict.app.name,
+              })}
+            </p>
+            <p>
+              <a
+                href="https://www.openstreetmap.org/copyright"
+                className="underline underline-offset-4"
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                {dict.footer.mapData}
+              </a>
+            </p>
           </div>
         </footer>
       </body>

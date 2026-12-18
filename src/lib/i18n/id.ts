@@ -213,6 +213,61 @@ export const id = {
         'Aktifkan "Saya ingin menawarkan jasa" terlebih dahulu.',
     },
   },
+  workers: {
+    settingsTitle: "Pengaturan pekerja",
+    available: "Saya sedang menerima pekerjaan",
+    availableHint:
+      "Matikan jika Anda sedang tidak bisa menerima pekerjaan baru.",
+    modes: "Jenis pekerjaan yang saya terima",
+    physical: "Di lokasi (datang ke tempat klien)",
+    physicalNeedsLocation: "Atur area layanan di bawah terlebih dahulu.",
+    remote: "Jarak jauh (online)",
+    saveSettings: "Simpan pengaturan",
+    settingsSaved: "Pengaturan Anda telah disimpan.",
+    locationTitle: "Area layanan",
+    locationIntro:
+      "Pilih kelurahan tempat Anda biasa bekerja, tidak harus rumah Anda. Kami hanya menyimpan titik tengah kelurahan, bukan lokasi persis Anda. Di profil publik hanya kecamatan yang ditampilkan.",
+    district: "Kecamatan",
+    area: "Kelurahan",
+    choose: "Pilih…",
+    radius: "Jarak tempuh maksimal",
+    radiusOption: "{km} km",
+    useMyLocation: "Gunakan lokasi saya",
+    useMyLocationHint:
+      "Opsional. Lokasi Anda hanya dipakai sekali untuk memilih kelurahan terdekat dan tidak disimpan.",
+    locating: "Mencari kelurahan terdekat…",
+    located: "Kelurahan terdekat: {name}, {district}. Periksa lalu simpan.",
+    locationDenied:
+      "Akses lokasi tidak diizinkan. Pilih kelurahan secara manual.",
+    outsideArea:
+      "Lokasi Anda di luar area yang tersedia (saat ini hanya Balikpapan). Pilih kelurahan secara manual.",
+    lookupFailed:
+      "Kelurahan terdekat tidak dapat dicari saat ini. Pilih kelurahan secara manual.",
+    saveLocation: "Simpan area layanan",
+    locationSaved: "Area layanan Anda telah disimpan.",
+    deleteLocation: "Hapus lokasi",
+    locationDeleted:
+      "Lokasi Anda telah dihapus. Pekerjaan di lokasi dinonaktifkan.",
+    noLocation:
+      "Belum ada area layanan. Anda tetap bisa menerima pekerjaan jarak jauh.",
+    currentLocation: "Saat ini: {name}, {district} · {km} km",
+    public: {
+      available: "Sedang menerima pekerjaan",
+      unavailable: "Tidak menerima pekerjaan",
+      physical: "Di lokasi",
+      remote: "Jarak jauh",
+      title: "Ketersediaan",
+    },
+    errors: {
+      noWorkMode: "Pilih minimal satu jenis pekerjaan.",
+      locationRequired:
+        "Atur area layanan sebelum menerima pekerjaan di lokasi.",
+      invalidRadius: "Pilih jarak tempuh dari daftar.",
+      areaNotAvailable: "Pilih kelurahan dari daftar.",
+      workerNotEnabled:
+        'Aktifkan "Saya ingin menawarkan jasa" terlebih dahulu.',
+    },
+  },
   dashboard: {
     title: "Dasbor",
     signedInAs: "Masuk sebagai {email}",
@@ -227,6 +282,7 @@ export const id = {
   },
   footer: {
     copyright: "© {year} {name}",
+    mapData: "Data wilayah © kontributor OpenStreetMap",
   },
 } as const;
 
