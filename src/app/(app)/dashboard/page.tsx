@@ -1,21 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getDictionary, interpolate } from "@/lib/i18n";
 import { requireUser } from "@/modules/identity/queries";
+import { ProfileBadges } from "@/modules/profiles/components/profile-badges";
+import { ProfileEditForm } from "@/modules/profiles/components/profile-edit-form";
+import { getMyProfile } from "@/modules/profiles/queries";
 
-const t = getDictionary().dashboard;
+const dict = getDictionary();
+const t = dict.dashboard;
 
 export const metadata: Metadata = { title: t.title };
 
 export default function DashboardPage() {
   return (
-    <section className="mx-auto grid w-full max-w-5xl gap-4 px-4 py-10 sm:px-6">
+    <section className="mx-auto grid w-full max-w-2xl gap-6 px-4 py-10 sm:px-6">
       <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
       <Suspense
-        fallback={
-          <p className="text-muted-foreground">{getDictionary().nav.loading}</p>
-        }
+        fallback={<p className="text-muted-foreground">{dict.nav.loading}</p>}
       >
         <DashboardContent />
       </Suspense>
@@ -25,16 +28,41 @@ export default function DashboardPage() {
 
 async function DashboardContent() {
   const user = await requireUser("/dashboard");
+  const profile = await getMyProfile();
+  if (!profile) redirect("/onboarding");
+
   return (
-    <div className="grid gap-3">
-      <p>{interpolate(t.signedInAs, { email: user.email ?? "" })}</p>
-      <p className="text-muted-foreground">{t.placeholder}</p>
-      <Link
-        href="/account/update-password"
-        className="text-sm underline underline-offset-4"
-      >
-        {t.changePassword}
-      </Link>
+    <div className="grid gap-8">
+      <div className="grid gap-3">
+        <p className="text-sm text-muted-foreground">
+          {interpolate(t.signedInAs, { email: user.email ?? "" })}
+        </p>
+        <ProfileBadges
+          accountType={profile.account_type}
+          isContactVerified={profile.contact_verified_at !== null}
+          businessVerificationState={profile.business_verification_state}
+          isClientEnabled={profile.is_client_enabled}
+          isWorkerEnabled={profile.is_worker_enabled}
+        />
+        <div className="flex flex-wrap gap-4 text-sm">
+          <Link
+            href={`/profiles/${profile.id}`}
+            className="underline underline-offset-4"
+          >
+            {dict.profiles.edit.viewPublic}
+          </Link>
+          <Link
+            href="/account/update-password"
+            className="underline underline-offset-4"
+          >
+            {t.changePassword}
+          </Link>
+        </div>
+      </div>
+      <div className="grid gap-4">
+        <h2 className="text-lg font-semibold">{dict.profiles.edit.title}</h2>
+        <ProfileEditForm profile={profile} />
+      </div>
     </div>
   );
 }

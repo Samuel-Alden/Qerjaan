@@ -1,0 +1,66 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { getDictionary, interpolate } from "@/lib/i18n";
+import { formatMonthYear } from "@/lib/time";
+import { ProfileBadges } from "@/modules/profiles/components/profile-badges";
+import { getPublicProfile } from "@/modules/profiles/queries";
+
+const dict = getDictionary();
+const t = dict.profiles.public;
+
+export const metadata: Metadata = { title: dict.app.name };
+
+export default function PublicProfilePage({
+  params,
+}: PageProps<"/profiles/[id]">) {
+  return (
+    <section className="mx-auto grid w-full max-w-2xl gap-6 px-4 py-10 sm:px-6">
+      <Suspense
+        fallback={<p className="text-muted-foreground">{dict.nav.loading}</p>}
+      >
+        <PublicProfile params={params} />
+      </Suspense>
+    </section>
+  );
+}
+
+async function PublicProfile({
+  params,
+}: {
+  params: PageProps<"/profiles/[id]">["params"];
+}) {
+  const { id } = await params;
+  const profile = await getPublicProfile(id);
+  if (
+    !profile ||
+    !profile.id ||
+    !profile.account_type ||
+    !profile.display_name
+  ) {
+    notFound();
+  }
+
+  return (
+    <article className="grid gap-4">
+      <h1 className="text-2xl font-semibold tracking-tight">
+        {profile.display_name}
+      </h1>
+      <ProfileBadges
+        accountType={profile.account_type}
+        isContactVerified={profile.is_contact_verified ?? false}
+        businessVerificationState={profile.business_verification_state}
+        isClientEnabled={profile.is_client_enabled ?? false}
+        isWorkerEnabled={profile.is_worker_enabled ?? false}
+      />
+      <p className="whitespace-pre-line">{profile.bio ?? t.noBio}</p>
+      {profile.member_since ? (
+        <p className="text-sm text-muted-foreground">
+          {interpolate(t.memberSince, {
+            date: formatMonthYear(profile.member_since),
+          })}
+        </p>
+      ) : null}
+    </article>
+  );
+}

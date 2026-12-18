@@ -62,6 +62,11 @@ jobs:
 
       - run: pnpm test:db
 
+      - name: Generated database types are up to date
+        run: |
+          pnpm db:types
+          git diff --exit-code -- src/lib/supabase/database.types.ts
+
       # The Data API must not expose `private`, and anon must not read app_config.
       - name: Check Data API exposure
         shell: bash

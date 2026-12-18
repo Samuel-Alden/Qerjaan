@@ -19,10 +19,51 @@ export async function signUp(page: Page, email: string, password = PASSWORD) {
   await expect(page).toHaveURL(/\/check-email$/, { timeout: 15_000 });
 }
 
-/** Opens the confirmation link from the sign-up email; this signs the user in. */
-export async function confirmEmail(page: Page, email: string) {
+/**
+ * Opens the confirmation link from the sign-up email (this signs the user in)
+ * and, unless told not to, completes onboarding with an individual profile.
+ */
+export async function confirmEmail(
+  page: Page,
+  email: string,
+  { onboardAs }: { onboardAs?: OnboardingInput | null } = {},
+) {
   const mail = await waitForEmail(email, "Konfirmasi email");
   await openEmailLink(page, confirmLinkFrom(mail));
+  await expect(page).toHaveURL(/\/onboarding$/);
+  if (onboardAs !== null) {
+    await onboard(page, onboardAs ?? { displayName: "Pengguna Uji" });
+  }
+}
+
+export type OnboardingInput = {
+  accountType?: "individual" | "business";
+  displayName: string;
+  client?: boolean;
+  worker?: boolean;
+};
+
+/** Fills and submits the onboarding form; lands on the dashboard. */
+export async function onboard(page: Page, input: OnboardingInput) {
+  const accountType = input.accountType ?? "individual";
+  await page
+    .getByRole("radio", {
+      name: accountType === "business" ? "Bisnis" : "Individu",
+    })
+    .check();
+  await page
+    .getByLabel(accountType === "business" ? "Nama bisnis" : "Nama tampilan")
+    .fill(input.displayName);
+  await page
+    .getByRole("checkbox", { name: /Saya ingin mencari bantuan/ })
+    .setChecked(input.client ?? true);
+  await page
+    .getByRole("checkbox", { name: /Saya ingin menawarkan jasa/ })
+    .setChecked(input.worker ?? false);
+  await page
+    .getByRole("checkbox", { name: /berusia 18 tahun atau lebih/ })
+    .check();
+  await page.getByRole("button", { name: "Buat profil" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 }
 
@@ -30,6 +71,9 @@ export async function confirmEmail(page: Page, email: string) {
 export async function openEmailLink(page: Page, link: string) {
   await page.goto(link);
   await page.getByRole("button", { name: "Lanjutkan" }).click();
+  // The link's own URL ends in `next=/...`, so URL checks made before the
+  // action finishes would match the confirm page itself. Wait until it leaves.
+  await page.waitForURL((url) => url.pathname !== "/auth/confirm");
 }
 
 export async function signIn(page: Page, email: string, password = PASSWORD) {

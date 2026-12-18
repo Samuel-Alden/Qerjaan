@@ -106,12 +106,79 @@ export const id = {
       generic: "Terjadi kesalahan. Silakan coba lagi.",
     },
   },
+  profiles: {
+    accountType: { individual: "Individu", business: "Bisnis" },
+    timezones: {
+      "Asia/Jakarta": "WIB (Waktu Indonesia Barat)",
+      "Asia/Makassar": "WITA (Waktu Indonesia Tengah)",
+      "Asia/Jayapura": "WIT (Waktu Indonesia Timur)",
+    },
+    capabilities: {
+      client: "Saya ingin mencari bantuan",
+      clientHint: "Buat permintaan pekerjaan dan undang pekerja.",
+      worker: "Saya ingin menawarkan jasa",
+      workerHint: "Tampilkan keahlian Anda dan terima undangan pekerjaan.",
+      clientBadge: "Mencari bantuan",
+      workerBadge: "Menawarkan jasa",
+    },
+    badges: {
+      emailVerified: "Email terverifikasi",
+      businessVerified: "Bisnis terverifikasi",
+      businessUnverified: "Bisnis belum diverifikasi",
+    },
+    fields: {
+      accountType: "Jenis akun",
+      displayNameIndividual: "Nama tampilan",
+      displayNameBusiness: "Nama bisnis",
+      displayName: "Nama tampilan",
+      bio: "Tentang Anda",
+      bioHint: "Opsional. Maksimal 2.000 karakter.",
+      timezone: "Zona waktu",
+      capabilities: "Cara Anda menggunakan Qerjaan",
+      capabilitiesHint:
+        "Anda bisa memilih keduanya dan mengubahnya kapan saja.",
+      ageAttestation: "Saya menyatakan bahwa saya berusia 18 tahun atau lebih.",
+    },
+    onboarding: {
+      title: "Lengkapi profil Anda",
+      intro: "Beberapa langkah singkat sebelum Anda mulai.",
+      accountTypeHint: "Jenis akun tidak dapat diubah setelah profil dibuat.",
+      submit: "Buat profil",
+    },
+    edit: {
+      title: "Profil Anda",
+      submit: "Simpan perubahan",
+      saved: "Profil Anda telah disimpan.",
+      viewPublic: "Lihat profil publik",
+    },
+    public: {
+      memberSince: "Bergabung sejak {date}",
+      noBio: "Belum ada deskripsi.",
+    },
+    errors: {
+      displayNameLength: "Nama harus 2 sampai 80 karakter.",
+      bioTooLong: "Deskripsi maksimal 2.000 karakter.",
+      accountTypeRequired: "Pilih jenis akun.",
+      timezoneInvalid: "Pilih zona waktu.",
+      ageAttestationRequired:
+        "Anda harus berusia 18 tahun atau lebih untuk menggunakan Qerjaan.",
+      emailNotConfirmed:
+        "Konfirmasi email Anda terlebih dahulu sebelum membuat profil.",
+      alreadyOnboarded: "Profil Anda sudah dibuat.",
+      suspended: "Profil Anda sedang ditangguhkan dan tidak dapat diubah.",
+    },
+  },
   dashboard: {
     title: "Dasbor",
     signedInAs: "Masuk sebagai {email}",
     placeholder:
       "Profil dan fitur marketplace akan muncul di sini pada tahap berikutnya.",
     changePassword: "Ubah kata sandi",
+  },
+  notFound: {
+    title: "Halaman tidak ditemukan",
+    body: "Halaman yang Anda cari tidak ada atau sudah tidak tersedia.",
+    home: "Kembali ke beranda",
   },
   footer: {
     copyright: "© {year} {name}",

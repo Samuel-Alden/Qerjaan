@@ -14,6 +14,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
+  // Generous default wait: CI machines and parallel workers can be slow.
+  expect: { timeout: 10_000 },
   use: {
     baseURL,
     trace: "on-first-retry",
@@ -25,7 +27,9 @@ export default defineConfig({
   webServer: {
     command: `pnpm start --port ${PORT}`,
     url: baseURL,
-    reuseExistingServer: !process.env.CI,
+    // Never reuse a running server (e.g. `pnpm dev` on port 3000): tests must
+    // run against this production build. A busy port fails fast instead.
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });
