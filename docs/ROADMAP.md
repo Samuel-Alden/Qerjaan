@@ -1,0 +1,171 @@
+# Roadmap
+
+- **Status:** Proposed
+- **Related:** [ARCHITECTURE.md](ARCHITECTURE.md) · [DATA_MODEL.md](DATA_MODEL.md) · [SECURITY_AND_PRIVACY.md](SECURITY_AND_PRIVACY.md) · [DECISIONS.md](DECISIONS.md)
+
+Each milestone is one vertical slice: migration + RLS + RPC + service + UI + tests. It is merged only when the Definition of Done (PRD §20) is met. "Blocked by" lists the open questions that must be answered before that milestone starts. Milestones can be split further into GitHub issues, but no milestone should take more than about a week of solo work.
+
+Every milestone also includes:
+- Lint, typecheck and the relevant test suites pass in CI, and the exact commands are reported.
+- Empty, loading, success and error states exist.
+- Docs are updated if the design changed.
+- `security-reviewer` runs on any milestone that touches auth, RLS, location, messaging or matching.
+
+---
+
+## Phase 0: Design (this milestone)
+
+### M0: Architecture and threat model ✅ drafted
+Deliver the five `docs/` files. **Exit:** the product owner approves ADR-1…ADR-12 (DECISIONS.md) and answers the open questions that block M1–M3.
+
+## Phase 1: Foundation
+
+### M1: Scaffold and CI
+- Next.js + TS strict, Tailwind, shadcn base, ESLint (with import-boundary rules), Prettier, Vitest, Playwright, Supabase CLI config, `.env.example`, GitHub Actions pipeline (ARCHITECTURE §10), a responsive app shell with id-ID dictionary scaffolding.
+- **Acceptance:** `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` and a smoke `pnpm test:e2e` pass locally and in CI. `CLAUDE.md` Commands section is updated.
+- **Tests:** 1 unit (money formatter), 1 e2e (home page renders).
+
+### M2: Database foundation
+- Migrations: `extensions` schema + PostGIS + pg_trgm, `private` schema, `staff_roles`, helper functions (`current_profile_id`, `is_moderator`), default privilege revokes, `updated_at` trigger, `app_config`, the `rate_limits` table and `check_rate_limit` RPC. pgTAP harness with helpers to act as anon, user A, user B and moderator.
+- **Acceptance:** `supabase db reset` applies cleanly; `supabase test db` passes.
+- **Tests:** anon cannot execute private functions; authenticated cannot insert into `staff_roles`; JWT metadata role spoofing does not grant moderator; rate-limit counter works.
+
+### M3: Auth, onboarding, capabilities (ID-01…06)
+- Sign up, sign in, sign out, recover; email verification (phone depends on PRD-4); `complete_onboarding` RPC (account type, display name, 18+ attestation, terms version); `profiles`, `profile_private`, `business_details`; capability toggles; public profile page; contact-verified badge.
+- **Blocked by:** PRD-4 (email/phone), OQ-11 (age data), OQ-18 (account type change).
+- **Acceptance:** PRD §15.1 and §15.2.
+- **Tests:** pgTAP RLS for the three tables; e2e register → onboard → enable both capabilities; onboarding is impossible without attestation; the business badge shows "unverified" by default.
+
+## Phase 2: Worker marketplace
+
+### M4: Skills taxonomy (SK-01, SK-02)
+- `categories` (with `policy_status`), `skills`, `skill_aliases`, seed taxonomy, alias/trigram search, `profile_skills` editor.
+- **Blocked by:** PRD-6 (initial taxonomy; a placeholder seed is fine for development).
+- **Tests:** alias maps to the canonical skill; inactive skills are not selectable; RLS on `profile_skills`.
+
+### M5: Worker settings and private location (SK-07, MAT-06/07/08)
+- `worker_settings`, `worker_locations`, `availability_windows` (simple). Location picker (manual pin/area; GPS button optional). `GeocodingProvider` interface with a stub adapter. Delete location.
+- **Tests:** pgTAP: another user and anon cannot select `worker_locations`; `public_profiles` exposes no geography column; settings check (≥1 mode); e2e: set location without granting GPS.
+
+### M6: Service listings (SK-03/04/05)
+- CRUD, pause, archive; price-type ↔ price checks; publish requires worker-enabled + verified + allowed category.
+- **Tests:** IDR integer validation; `quote` has null price; another user cannot edit; publishing in a restricted category is denied.
+
+### M7: Listing browse (PRD §5.7, part of GIG-03)
+- `search_public_listings` RPC: category, skill, delivery mode, price type, and a distance band from a client-chosen point for physical listings. Listing detail page. Cursor pagination.
+- **Tests:** hidden/paused listings are excluded; response contains no coordinates; remote listings are shown regardless of point.
+
+## Phase 3: Gig requests and manual discovery
+
+### M8: Blocks, data layer (MOD-02, part)
+- `blocks` table + `create_block`/`remove_block` RPCs + `is_blocked(a,b)` helper. UI: "Block" on profiles. It comes early because it is a hard matching filter.
+- **Tests:** block in either direction is detected; the blocked user cannot see who blocked them.
+
+### M9: Gig requests (GIG-01, GIG-02)
+- `gig_requests`, `gig_locations`, `gig_request_skills`; create/edit wizard; physical vs remote validation; radius choices 5/10/25/50 km (+ custom if approved); publish/cancel RPCs; client dashboard list.
+- **Blocked by:** OQ-17 (editing open gigs) can be deferred to M11; OQ-12 (expiry) can be deferred to M16.
+- **Acceptance:** PRD §15.4, §15.5.
+- **Tests:** remote gig needs no location; physical gig cannot publish without one; another user cannot read `gig_locations`; budget checks; state edges draft → open → cancelled.
+
+### M10: Eligibility + scoring + manual discovery (GIG-03, MAT-01…05, MAT-09)
+- `eligible_workers` SQL function, `scoring v1` TS module, reason codes, `search_eligible_workers` RPC, results UI with explanations.
+- **Blocked by:** OQ-1 (radius rule), OQ-15 (skill coverage), OQ-16 (strict budget). The weights need product-owner approval.
+- **Acceptance:** PRD §15.6, §15.7.
+- **Tests:** unit: scoring determinism, new worker neutral, remote re-normalisation, tie-break; pgTAP: 4 999 / 5 000 / 5 001 m boundary, worker radius < client radius excludes, remote ignores distance, blocked/suspended/unavailable/self excluded, no coordinates in output.
+
+### M11: Invitations, manual (GIG-04, GIG-05, GIG-08)
+- `invitations`, `invitation_events`, `create_invitation`, `respond_invitation`, `withdraw_invitation`, lazy expiry. Worker invitation inbox, client sent-invitations view. Invite from a listing (pre-filled gig).
+- **Blocked by:** OQ-2 (address release), OQ-3 (parallel manual invites), OQ-9 (invite from listing), PRD-7 (default expiry).
+- **Acceptance:** PRD §15.8.
+- **Tests:** pgTAP: worker B cannot accept worker A's invitation; duplicate active invite rejected; accept after `expires_at` rejected; blocked pair cannot invite; client cannot accept their own invite.
+
+### M12: Conversations on invitations (MSG-01, MSG-02)
+- Conversation created with the invitation; `send_message` RPC; Realtime updates; lock on block.
+- **Tests:** a non-participant cannot select messages or subscribe; a blocked pair cannot send; rate limit.
+
+## Phase 4: Agreement, engagement, automatic matching
+
+### M13: Terms confirmation + engagement creation (ENG-01, ENG-02, ENG-05)
+- `agreement_terms` versions, `propose_terms`, `confirm_terms` (creates the engagement), `abandon_terms`; payment disclaimer; in-person safety reminder; gig → `filled`; other pending invitations handled per OQ-3.
+- **Blocked by:** OQ-6, OQ-19, OQ-21 (disclaimer wording).
+- **Acceptance:** PRD §15.10.
+- **Tests:** confirming a stale version fails; one confirmation never creates an engagement; a direct insert into `engagements` is denied; a second engagement for the same gig is rejected.
+
+### M14: Engagement lifecycle (ENG-03, ENG-08)
+- `transition_engagement`: start, submit completion, confirm completion, cancel with a structured reason; timeline UI from `engagement_events`.
+- **Blocked by:** OQ-7 (completion follow-up), PRD-8 (cancellation rules).
+- **Acceptance:** PRD §15.11, §15.12.
+- **Tests:** full TS ↔ SQL edge-table parity test; a worker cannot confirm completion; an unrelated user cannot read the engagement.
+
+### M15: Notifications (MSG-04, MSG-05)
+- `notifications` written inside transition RPCs; bell + history page; Realtime.
+- **Tests:** each transition notifies the right party; notification payloads contain no private location or contact data.
+
+### M16: Automatic matching + jobs (GIG-06, GIG-07, PRD §7.4)
+- `match_runs`, `match_candidates` snapshot, `start_match_run`, `stop_match_run`, `process_due_work`, `/api/jobs/tick`, pg_cron trigger, match status view; gig expiry job.
+- **Blocked by:** OQ-4, OQ-5, OQ-6, PRD-7 (expiry/retries), OQ-12 (gig expiry).
+- **Acceptance:** PRD §15.9, §15.10.
+- **Tests:** integration with an injected clock: decline → next candidate; expiry → next; max attempts → exhausted; stop → no further invites; candidate blocked mid-run → skipped; never more than one pending invite per run; the processor is idempotent (run twice, same result); e2e automatic journey.
+
+## Phase 5: Trust and moderation
+
+### M17: Reviews (ENG-06)
+- `submit_review`, public reputation summary, new-worker display (no stars, "Baru").
+- **Blocked by:** OQ-10.
+- **Tests:** review only when `completed`; one per party; reviewee is the counterparty; hidden reviews excluded from the summary.
+
+### M18: Reports, moderation queue, audit (ENG-07, MOD-01, MOD-03…05)
+- `create_report` on all target types; engagement report → `under_review`; admin dashboard (queue, notes, hide/unhide, suspend/unsuspend, resolve under_review, business verification); `moderation_actions` append-only; reversals.
+- **Blocked by:** OQ-8, OQ-20, PRD-11.
+- **Acceptance:** PRD §15.13.
+- **Tests:** non-staff cannot reach admin routes or RPCs; every action writes an audit row; suspension closes invitations and hides content; reporter identity is not visible to the reported user.
+
+### M19: Policy pages and disclaimers (MOD-06, ENG-05)
+- Terms, privacy notice, safety guidelines, prohibited-gig policy (content from the product owner/legal); acceptance version recorded at onboarding.
+- **Blocked by:** legal text (PRD-12).
+- **Acceptance:** PRD §15.16.
+
+## Phase 6: Hardening and private beta
+
+### M20: Hardening
+- Full `security-reviewer` pass; RLS matrix completeness audit; account deactivation/deletion workflow (DATA_MODEL §6); security headers; error reporting; backup + restore test on staging; load test on search with seeded data; accessibility pass; P1 items as prioritised.
+- **Acceptance:** PRD §15.14, §15.15; all of PRD §15 demonstrated on staging.
+
+---
+
+## P1 / later (not scheduled)
+SK-06 portfolio uploads · SK-08 weekly calendar · GIG-09 open gig board · GIG-10 drafts/duplicate · MAT-10 city/province filters · MSG-03 attachments · MSG-06 email/push preferences · ENG-04 payment self-report · English UI · axe accessibility checks in CI.
+
+---
+
+## Traceability: PRD P0 requirements → milestone
+
+| Req | Milestone | Req | Milestone |
+|---|---|---|---|
+| ID-01 | M3 | MAT-01 | M10 |
+| ID-02 | M3 (enforced in M6, M11) | MAT-02 | M10 |
+| ID-03 | M3 | MAT-03 | M10 |
+| ID-04 | M3 | MAT-04 | M9, M10 |
+| ID-05 | M3 | MAT-05 | M10 |
+| ID-06 | M3, M18 | MAT-06 | M5 |
+| SK-01 | M4 | MAT-07 | M5, M9 |
+| SK-02 | M4 | MAT-08 | M2, M5, M9 |
+| SK-03 | M6 | MAT-09 | M5, M7, M10 |
+| SK-04 | M6 | MSG-01 | M12 |
+| SK-05 | M6 | MSG-02 | M12 |
+| SK-07 | M5 | MSG-04 | M15 |
+| GIG-01 | M9, M16 (expire) | MSG-05 | M15 |
+| GIG-02 | M9 | ENG-01 | M13 |
+| GIG-03 | M7, M10 | ENG-02 | M13 |
+| GIG-04 | M11 | ENG-03 | M14, M18 (under_review) |
+| GIG-05 | M11 | ENG-05 | M13, M19 |
+| GIG-06 | M16 | ENG-06 | M17 |
+| GIG-07 | M16 | ENG-07 | M18 |
+| GIG-08 | M11 | MOD-01 | M18 |
+| | | MOD-02 | M8, M12 |
+| | | MOD-03 | M18 |
+| | | MOD-04 | M18 |
+| | | MOD-05 | M18 |
+| | | MOD-06 | M19 |
+
+PRD §15 acceptance criteria: 1–2 → M3 · 3 → M4–M6 · 4–5 → M9 · 6–7 → M10 · 8 → M11 · 9 → M16 · 10 → M13/M16 · 11 → M12–M14 · 12 → M14/M17 · 13 → M18 · 14 → every milestone, audited in M20 · 15 → M1 onward · 16 → M19.

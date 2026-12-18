@@ -1,0 +1,377 @@
+# Data model
+
+- **Status:** Proposed. This is a conceptual schema. The real DDL is written in `supabase/migrations/` milestone by milestone.
+- **Related:** [ARCHITECTURE.md](ARCHITECTURE.md) · [SECURITY_AND_PRIVACY.md](SECURITY_AND_PRIVACY.md) · [DECISIONS.md](DECISIONS.md)
+
+SQL fragments are illustrative only.
+
+---
+
+## 1. Conventions
+
+- **Schemas:** `public` holds the tables (exposed through PostgREST, so all are RLS-enabled). `private` holds helper functions and internal tables that are not exposed. `extensions` holds PostGIS, pg_cron and pg_net.
+- **Keys:** `uuid` primary keys (`gen_random_uuid()`), except where noted.
+- **Timestamps:** `timestamptz`, stored in UTC. Every table has `created_at default now()`, and mutable tables also have `updated_at` (maintained by trigger).
+- **Money:** `bigint` whole rupiah, with the column suffix `_idr`. Wherever money appears, a `currency text not null default 'IDR' check (currency = 'IDR')` column sits next to it. No `float`, `real`, `double precision` or `numeric` arithmetic happens in app code.
+- **Enums:** Postgres `enum` types for states (for example, `invitation_status`). Values can be added in migrations, never removed.
+- **Geography:** `extensions.geography(Point, 4326)`, with a GiST index on every geography column. Radii are stored as `integer` metres, with a `check (radius_m between 1000 and 100000)` (the upper bound is a proposal).
+- **Soft delete:** rows that other records reference are deactivated (`status`, `archived_at`) instead of deleted. See §6.
+- **Naming:** `profile_id` always means `profiles.id`, never `auth.users.id`.
+
+---
+
+## 2. Entity-relationship overview
+
+```mermaid
+erDiagram
+  auth_users ||--|| profiles : owns
+  profiles ||--o| profile_private : has
+  profiles ||--o| business_details : "if business"
+  profiles ||--o| worker_settings : "if worker"
+  profiles ||--o| worker_locations : "private"
+  profiles ||--o{ availability_windows : has
+  profiles ||--o{ profile_skills : has
+  skills ||--o{ profile_skills : ""
+  categories ||--o{ skills : groups
+  skills ||--o{ skill_aliases : ""
+  profiles ||--o{ service_listings : publishes
+  service_listings ||--o{ service_listing_skills : ""
+  profiles ||--o{ gig_requests : "creates (client)"
+  gig_requests ||--o| gig_locations : "private"
+  gig_requests ||--o{ gig_request_skills : ""
+  gig_requests ||--o{ match_runs : ""
+  match_runs ||--o{ match_candidates : snapshot
+  gig_requests ||--o{ invitations : ""
+  match_runs ||--o{ invitations : "auto only"
+  invitations ||--o{ agreement_terms : versions
+  invitations ||--o| engagements : "converts to"
+  engagements ||--o{ engagement_events : log
+  engagements ||--o{ reviews : "max 2"
+  invitations ||--o| conversations : ""
+  conversations ||--o{ conversation_participants : ""
+  conversations ||--o{ messages : ""
+  profiles ||--o{ blocks : ""
+  profiles ||--o{ reports : files
+  reports ||--o{ moderation_actions : ""
+  profiles ||--o{ notifications : receives
+  auth_users ||--o{ staff_roles : ""
+```
+
+---
+
+## 3. Tables
+
+### 3.1 Identity and profiles
+
+**`profiles`**: public identity. One per auth user in the MVP.
+
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | Kept separate from the auth user id (ADR-6) |
+| owner_user_id | uuid unique FK → auth.users on delete restrict | Unique in the MVP. Becomes a membership table in P2 (ID-07) |
+| account_type | enum `individual` \| `business` | Immutable after onboarding (OQ-18) |
+| display_name | text, 2–80 chars | |
+| bio | text ≤ 2 000 | |
+| avatar_path | text null | Storage object path, not a URL |
+| area_label | text null | Public city/area, for example "Bandung – Coblong". Never derived from an exact point at read time |
+| timezone | text default 'Asia/Jakarta' | IANA name, validated |
+| status | enum `pending_onboarding` \| `active` \| `deactivated` \| `suspended` | Only moderation can set `suspended` |
+| is_client_enabled | bool default false | Capability (ID-04). Replaces PRD's `profile_capabilities` (ADR-6) |
+| is_worker_enabled | bool default false | |
+| contact_verified_at | timestamptz null | Copied from auth when email/phone is confirmed (ID-02). Not identity verification |
+| completed_engagements_count | int default 0 | Maintained by the engagement RPC. A trust signal |
+
+**`profile_private`**: owner-only data, kept in a separate table because RLS cannot hide individual columns.
+
+| Column | Type | Notes |
+|---|---|---|
+| profile_id | uuid PK FK → profiles | |
+| age_attested_at | timestamptz not null | 18+ attestation time (PRD §3.3) |
+| age_policy_version | text not null | For example `18plus-v1` |
+| birth_date | date null | **Only if OQ-11 decides to store it.** The column is not created until then |
+| contact_phone | text null | Never public (PRD §9.1) |
+| terms_accepted_version / at | text / timestamptz | Policy acceptance record |
+
+**`business_details`**: 1:1 with business profiles.
+
+| Column | Type | Notes |
+|---|---|---|
+| profile_id | uuid PK FK → profiles | Check: profile.account_type = 'business' (trigger) |
+| business_display_name | text | Public |
+| legal_name | text null | Private (owner + staff) → stored in `business_private` if it must be hidden (OQ PRD-5) |
+| verification_state | enum `unverified` \| `pending` \| `verified` \| `rejected` default `unverified` | Only staff can set this. The badge wording depends on PRD open decision #5 |
+| verification_method | text null | What was actually checked (PRD §5.1.7) |
+| verified_at / verified_by | timestamptz / uuid | Audit |
+
+**`staff_roles`**
+
+| Column | Type | Notes |
+|---|---|---|
+| user_id | uuid FK → auth.users | |
+| role | enum `moderator` \| `admin` | |
+| granted_by / granted_at | uuid / timestamptz | Granted only through a migration or an admin. Never from JWT `user_metadata`, because users can edit that |
+| PK | (user_id, role) | |
+
+### 3.2 Skills and taxonomy
+
+**`categories`**: `id`, `slug` unique, `name_id`, `name_en`, `parent_id` null, `policy_status` enum `allowed` | `restricted` | `prohibited` (PRD §9.2; the content is PRD open decision #6), `is_active`.
+
+**`skills`**: `id`, `category_id`, `slug` unique, `name_id`, `name_en`, `is_active`.
+
+**`skill_aliases`**: `id`, `skill_id`, `alias` (lower-cased, unaccented), unique `(alias)`. Search uses a `pg_trgm` index on alias and name (SK-02). `pg_trgm` is a built-in Postgres extension, not an npm dependency.
+
+**`profile_skills`**: PK `(profile_id, skill_id)`, `years_experience smallint null`, `keywords text[]` (≤ 10, each ≤ 30 chars).
+
+### 3.3 Worker settings and location
+
+**`worker_settings`**: 1:1 with worker-enabled profiles.
+
+| Column | Type | Notes |
+|---|---|---|
+| profile_id | uuid PK | |
+| is_available | bool default true | Simple toggle (SK-07) |
+| accepts_physical | bool | |
+| accepts_remote | bool | Check: at least one is true |
+| experience_summary | text | Public |
+
+**`worker_locations`**: **private**. Readable only by the owner. Used by the eligibility function.
+
+| Column | Type | Notes |
+|---|---|---|
+| profile_id | uuid PK | |
+| service_point | geography(Point,4326) not null | Service-area centre the worker chose (not necessarily home, PRD §8). GiST index |
+| travel_radius_m | int not null | MAT-06 |
+| area_label | text | Copied to `profiles.area_label` |
+| updated_at | timestamptz | The "remove my location" option (PRD §8) deletes this row and turns off physical matching |
+
+**`availability_windows`**: `id`, `profile_id`, `starts_at`, `ends_at` (check `ends_at > starts_at`), `kind` enum `available` | `unavailable`. Index `(profile_id, starts_at)`. A recurring weekly calendar (SK-08) is P1.
+
+### 3.4 Service listings
+
+**`service_listings`**
+
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| owner_profile_id | uuid FK → profiles | Must be worker-enabled and contact-verified to publish (ID-02) |
+| category_id | uuid FK | Must be `allowed` to publish |
+| title / description | text | Length-checked |
+| delivery_mode | enum `physical` \| `remote` \| `either` | SK-04 |
+| price_type | enum `fixed` \| `starting` \| `hourly` \| `quote` | SK-05 |
+| price_idr | bigint null | Check: null iff price_type = 'quote'; > 0 otherwise |
+| currency | text 'IDR' | |
+| lead_time_text | text null | MVP free text. A structured duration is a possible P1 |
+| status | enum `draft` \| `active` \| `paused` \| `archived` | SK-03 |
+| is_hidden | bool default false | Moderation (MOD-04) |
+| hidden_reason_action_id | uuid null FK → moderation_actions | |
+
+Indexes: `(status, category_id)`, `(owner_profile_id)`. Physical discovery uses the owner's `worker_locations` through the search RPC. Listings have no point of their own.
+
+**`service_listing_skills`**: PK `(listing_id, skill_id)`.
+
+**`listing_media`** (P1, SK-06): `id`, `listing_id`, `storage_path`, `mime`, `bytes`, `sort`.
+
+### 3.5 Gig requests
+
+**`gig_requests`**
+
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| client_profile_id | uuid FK → profiles | Must be client-enabled |
+| title / description / deliverables | text | |
+| category_id | uuid FK | |
+| delivery_mode | enum `physical` \| `remote` | |
+| budget_type | enum `fixed` \| `range` \| `negotiable` | |
+| budget_min_idr / budget_max_idr | bigint null | Check: fixed → min = max not null; range → min ≤ max; negotiable → both null |
+| budget_is_strict | bool default false | **Only if OQ-16 confirms it** |
+| currency | 'IDR' | |
+| schedule_type | enum `at` \| `window` \| `deadline` | |
+| starts_at / ends_at / deadline_at | timestamptz null | Check per schedule_type |
+| matching_mode | enum `manual` \| `auto` | |
+| status | enum `draft` \| `open` \| `filled` \| `cancelled` \| `expired` | ARCHITECTURE §8.1. RPC-only transitions |
+| is_hidden | bool | Moderation |
+| area_label | text null | Public approximate area for physical gigs |
+| cancel_reason | enum + text null | ENG-08-style structured reason |
+| published_at / closed_at | timestamptz | |
+
+Indexes: `(client_profile_id, status)`, `(status, category_id) where not is_hidden`.
+
+**`gig_locations`**: **private**. 1:1, only for physical gigs.
+
+| Column | Type | Notes |
+|---|---|---|
+| gig_id | uuid PK FK | |
+| task_point | geography(Point,4326) not null | GiST |
+| search_radius_m | int not null | 5 000 / 10 000 / 25 000 / 50 000, or custom (MAT-04) |
+| address_text | text null | Exact address. Readable by the owner, and by the counterparty only after the release point (OQ-2) |
+
+Constraint (deferred trigger): `gig_requests.delivery_mode = 'physical'` ⇔ the `gig_locations` row exists when publishing.
+
+**`gig_request_skills`**: PK `(gig_id, skill_id)`, `is_required bool default true`.
+
+### 3.6 Matching
+
+**`app_config`**: `key text PK`, `value jsonb`, `updated_by`, `updated_at`. Keys: `invitation_expiry_minutes`, `auto_match_max_attempts`, `scoring_version`. Initial values follow PRD open decision #7. Only admins can change them, and each change is audited.
+
+**`match_runs`**
+
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| gig_id | uuid FK | Partial unique index on `(gig_id) where status in ('running','awaiting_terms')` |
+| status | enum `running` \| `awaiting_terms` \| `succeeded` \| `exhausted` \| `stopped` \| `cancelled` | |
+| scoring_version | text not null | PRD §12.1 |
+| invitation_expiry_minutes / max_attempts | int not null | Snapshotted from app_config |
+| attempts | int default 0 | Check ≤ max_attempts |
+| started_by | uuid FK profiles | |
+| started_at / ended_at | timestamptz | |
+
+**`match_candidates`**
+
+| Column | Type | Notes |
+|---|---|---|
+| run_id | uuid FK | PK `(run_id, rank)`, unique `(run_id, worker_profile_id)` |
+| worker_profile_id | uuid | |
+| rank | int | |
+| score_total | int | Basis points (0–10 000), an integer to keep it deterministic |
+| score_components | jsonb | `{skill, availability, distance, budget, reliability}` in basis points |
+| reason_codes | jsonb | Structured, translated in the UI |
+| distance_band | text null | `"<5km"`, `"5–10km"` … (never metres) |
+| outcome | enum `not_invited` \| `invited` \| `skipped_ineligible` \| `declined` \| `expired` \| `accepted` | |
+
+Readable by the gig owner (components and reasons only) and by staff. Workers cannot read candidate rows.
+
+### 3.7 Invitations, terms, engagements
+
+**`invitations`**
+
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| gig_id | uuid FK | |
+| client_profile_id | uuid | Denormalised from the gig for RLS. Checked by the RPC |
+| worker_profile_id | uuid | Check ≠ client_profile_id |
+| listing_id | uuid null FK | When the invite came from a listing (PRD §5.7) |
+| match_run_id | uuid null FK | Set for automatic invites |
+| status | enum `pending` \| `accepted` \| `declined` \| `expired` \| `withdrawn` \| `closed` \| `converted` \| `abandoned` | ARCHITECTURE §8.2 |
+| message | text ≤ 1 000 | Client's note |
+| proposed_price_idr | bigint null | Initial proposed terms |
+| expires_at | timestamptz not null | |
+| responded_at | timestamptz null | |
+| decline_reason | enum null | |
+
+Indexes and constraints:
+- `unique (gig_id, worker_profile_id) where status in ('pending','accepted')` → GIG-08.
+- `unique (match_run_id) where status = 'pending'` → one pending invite at a time per auto run (PRD §7.4).
+- `(worker_profile_id, status)` for the inbox. `(status, expires_at) where status = 'pending'` for the job.
+
+**`agreement_terms`**: versioned negotiation (ADR-7).
+
+| Column | Type | Notes |
+|---|---|---|
+| invitation_id | uuid FK | PK `(invitation_id, version)` |
+| version | int | |
+| proposed_by_profile_id | uuid | |
+| scope / deliverables | text | |
+| price_type | enum `fixed` \| `hourly` | **OQ-19:** which price types an agreement allows |
+| price_idr | bigint not null, > 0 | |
+| currency | 'IDR' | |
+| due_at | timestamptz | |
+| delivery_mode | enum `physical` \| `remote` | |
+| payment_arrangement | text ≤ 500 | Free text such as "Cash on completion". It is not processed (PRD §10) |
+| client_confirmed_at / worker_confirmed_at | timestamptz null | Only valid on the latest version |
+
+**`engagements`**
+
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| invitation_id | uuid unique FK | |
+| gig_id | uuid FK | Partial unique `(gig_id) where status <> 'cancelled'` → one live engagement per gig |
+| client_profile_id / worker_profile_id | uuid | |
+| terms_version | int | Points to `agreement_terms` |
+| terms_snapshot | jsonb not null | Frozen copy (ENG-02) |
+| agreed_price_idr | bigint, currency 'IDR' | Also kept in columns for querying |
+| due_at | timestamptz | |
+| status | enum `confirmed` \| `in_progress` \| `completion_submitted` \| `completed` \| `cancelled` \| `under_review` | ENG-03 |
+| status_before_review | enum null | Used to restore after under_review |
+| confirmed_at / started_at / completion_submitted_at / completed_at / cancelled_at | timestamptz | |
+| cancelled_by / cancel_reason_code / cancel_reason_text | | ENG-08 |
+| client_payment_report | enum `not_recorded` \| `reports_paid` \| `disagreement` default `not_recorded` | P1 ENG-04 (OQ PRD-9) |
+| worker_payment_report | enum `not_recorded` \| `confirms_received` \| `disagreement` | P1 |
+
+**`engagement_events`**: append-only. `id`, `engagement_id`, `from_status`, `to_status`, `actor_profile_id` (null = system), `actor_kind` enum `client` | `worker` | `moderator` | `system`, `reason`, `created_at`. There is no UPDATE or DELETE grant for anyone, including the service role in app code. **Invitation history** uses the same pattern (`invitation_events`).
+
+### 3.8 Messaging and notifications
+
+**`conversations`**: `id`, `invitation_id unique FK`, `engagement_id null FK`, `created_at`, `locked_at null` (set when a block or suspension happens). A conversation is created together with its invitation (MSG-01).
+
+**`conversation_participants`**: PK `(conversation_id, profile_id)`, `last_read_at`. Exactly 2 rows (client and worker).
+
+**`messages`**: `id`, `conversation_id`, `sender_profile_id`, `body text` (1–4 000 chars), `created_at`, `is_hidden` (moderation), `attachment_path null` (P1, MSG-03). Index `(conversation_id, created_at)`. Insert happens only through the `send_message` RPC (checks participation, block, lock and rate limit). Messages are immutable once sent.
+
+**`notifications`**: `id`, `recipient_profile_id`, `type` enum, `entity_type`, `entity_id`, `payload jsonb` (no private data), `read_at null`, `created_at`. Index `(recipient_profile_id, created_at desc)`.
+
+### 3.9 Reviews, safety, moderation
+
+**`reviews`**: `id`, `engagement_id`, `reviewer_profile_id`, `reviewee_profile_id`, `rating smallint check (1..5)` (scale per OQ-10), `body text ≤ 2 000`, `is_hidden`, `published_at null` (supports simultaneous reveal if OQ-10 chooses it), `created_at`. **`unique (engagement_id, reviewer_profile_id)`** (ENG-06). RPC guard: engagement `completed`, reviewer is a participant, reviewee is the other participant.
+
+**`blocks`**: PK `(blocker_profile_id, blocked_profile_id)`, check `blocker ≠ blocked`, `created_at`. Side effects (inside the RPC): close pending or accepted invitations between the pair and lock their conversations (MOD-02).
+
+**`reports`**: `id`, `reporter_profile_id`, `target_type` enum `profile` | `listing` | `gig` | `message` | `engagement` | `review`, `target_id uuid`, `category` enum (safety, fraud, prohibited_service, harassment, payment, other), `description ≤ 4 000`, `status` enum `open` | `in_review` | `actioned` | `dismissed`, `assigned_to null`, `created_at`, `resolved_at`. Index `(status, created_at)`. A report on an engagement moves it to `under_review` (ARCHITECTURE §8.5).
+
+**`moderation_notes`**: `id`, `report_id`, `author_user_id`, `body`, `created_at`. Staff only (MOD-03).
+
+**`moderation_actions`**: **append-only audit log** (MOD-05). `id`, `actor_user_id`, `target_type`, `target_id`, `action` enum (`hide`, `unhide`, `suspend`, `unsuspend`, `resolve_review_state`, `set_business_verification`, `change_config`, …), `reason text not null`, `report_id null`, `reverses_action_id null` (reversals, PRD §9.4), `metadata jsonb` (no secrets or tokens), `created_at`.
+
+### 3.10 Infrastructure
+
+**`rate_limits`** (`private` schema): PK `(bucket, subject, window_start)`, `count int`. Subject = profile id or hashed IP. The job prunes old windows.
+
+---
+
+## 4. Public read models (never expose private tables)
+
+| Object | Exposes | Excludes |
+|---|---|---|
+| `public_profiles` view (security barrier, `security_invoker = false` with an explicit column list) | id, account_type, display_name, bio, avatar_path, area_label, is_worker_enabled, contact-verified flag, business verification_state, completed_engagements_count, rating summary | owner_user_id, status details, any private table |
+| `public_listings` view | Listing public fields + owner public fields | Hidden, draft and archived listings; locations |
+| `search_public_listings()` RPC | Listings + `distance_band` relative to the **searcher's** chosen point | Exact distance, coordinates |
+| `search_eligible_workers()` RPC | Public profile fields + `distance_band` + reason codes | Coordinates, metres, `worker_locations` |
+
+Distance bands are proposed as `< 2 km`, `2–5 km`, `5–10 km`, `10–25 km`, `25–50 km`, `> 50 km`. Bands are coarse and the search point is the client's own, which limits trilateration attacks. Rate limits further reduce the risk (SECURITY_AND_PRIVACY §6).
+
+---
+
+## 5. Key integrity rules (summary)
+
+| Rule | Mechanism |
+|---|---|
+| No duplicate active invitation per worker per gig (GIG-08) | Partial unique index |
+| One pending invitation per auto run | Partial unique index |
+| One active match run per gig | Partial unique index |
+| One live engagement per gig | Partial unique index |
+| An engagement exists only after both confirm terms | Engagement insert only inside `confirm_terms`; no INSERT grant |
+| One review per reviewer per engagement (ENG-06) | Unique constraint + RPC guard |
+| Valid state edges | Transition RPCs + `before update` trigger that rejects any status change not made through a transition RPC (checked through a transaction-local setting) |
+| Money is integer IDR | `bigint` + currency check + Zod int schemas |
+| Physical gig has a location; remote gig has none | Deferred constraint trigger |
+| Self-invite impossible | Check `worker_profile_id <> client_profile_id` |
+| Scoring is auditable | `match_runs.scoring_version` + `match_candidates.score_components` |
+
+---
+
+## 6. Deletion and retention
+
+| Data | On account deactivation | On deletion request | Retention (proposed, OQ-12) |
+|---|---|---|---|
+| profiles | status `deactivated`, hidden from search, pending invitations closed | display name → "Deleted user", bio/avatar removed, `profile_private` and locations deleted | Shell row kept while references exist |
+| worker/gig locations | Kept until deletion | Deleted immediately | — |
+| listings / gigs | Paused / cancelled | Content wiped, rows archived | — |
+| messages | Kept for the counterparty | Body kept for safety/moderation for N days, then deleted (OQ-12) | Needs legal review (PRD §14 Privacy) |
+| engagements, reviews | Kept | Author anonymised | Counterparty history needs it |
+| reports, moderation_actions | Kept | Reporter anonymised. Audit kept | Legal review |
+| auth.users | Banned | Deleted through the admin API once anonymisation is done | — |
+
+Storage objects (avatars, portfolio) are deleted with the content. These workflows are built in M20, and the policy itself needs Indonesian legal review (UU 27/2022).

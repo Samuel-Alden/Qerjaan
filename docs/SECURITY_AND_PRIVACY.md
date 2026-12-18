@@ -1,0 +1,169 @@
+# Security and privacy
+
+- **Status:** Proposed
+- **Related:** [ARCHITECTURE.md](ARCHITECTURE.md) · [DATA_MODEL.md](DATA_MODEL.md) · [DECISIONS.md](DECISIONS.md)
+
+> This is an engineering design, not legal advice. Items that depend on Indonesian law (UU 27/2022 PDP, PSE registration, PP 17/2025, Permenkomdigi 9/2026) are flagged for specialist review (PRD §19).
+
+---
+
+## 1. Assets
+
+| Asset | Sensitivity |
+|---|---|
+| Exact task addresses and worker service-area points | **High**: physical safety |
+| Private contact data (email, phone) | High |
+| Messages | High |
+| Age attestation / DOB | High (child-safety compliance) |
+| Engagement terms, prices, payment self-reports | Medium |
+| Reports and moderation notes | High: reporter safety |
+| Staff roles and service-role key | **Critical**: full bypass |
+| Public profile, listings, reviews | Public by design, but integrity matters |
+
+## 2. Actors
+
+`anon` (signed out) · `authenticated` user (an owner, a counterparty on an invitation or engagement, or unrelated) · `moderator` / `admin` (from `staff_roles`) · `service` (job processor and moderation code path, using the service role) · external attacker with the anon key (assume the attacker has it: it ships to browsers).
+
+## 3. Threat model (abuse cases → mitigations)
+
+| # | Threat | Mitigation | Test |
+|---|---|---|---|
+| T1 | **IDOR**: reading or mutating another user's gig, invitation, engagement or conversation by changing an id | RPCs derive the caller from `auth.uid()`; RLS on every table; services never accept a profile id from the client as the actor | pgTAP RLS matrix + integration tests with foreign ids |
+| T2 | **Location leak** through public queries, embedded joins or error messages | Private location tables (DATA_MODEL §3.3/§3.5); public views have explicit column lists; search returns distance bands only | pgTAP: column lists of public objects have no geography/address; e2e response inspection |
+| T3 | **Trilateration**: repeated searches from different points to locate a worker | Coarse bands, searches anchored to the client's own gig location, search rate limits, minimum band of 2 km | Unit test of banding; rate-limit integration test |
+| T4 | **Forced or ghost hiring**: an engagement created without the worker's consent | Engagement insert only in `confirm_terms` with both confirmations on the same version; no INSERT grant | pgTAP: direct insert denied; auto run cannot create an engagement |
+| T5 | **Invitation spam / harassment** | Rate limit per client; GIG-08 index; blocks close invitations and lock conversations; contact verification required | Integration tests |
+| T6 | **Privilege escalation to moderator** | Roles only in `staff_roles` (no self-insert); `is_moderator()` reads the table, never JWT `user_metadata` | pgTAP: authenticated cannot insert into staff_roles; metadata spoof has no effect |
+| T7 | **Service-role key exposure** | Only in `lib/supabase/admin.ts` with `import 'server-only'`; never `NEXT_PUBLIC_*`; ESLint import restriction; CI secret scan (P1) | Build fails if imported client-side |
+| T8 | **SECURITY DEFINER abuse** (search_path hijack, unchecked caller) | `set search_path = ''`, fully qualified names, functions in the `private` schema, `REVOKE EXECUTE FROM public`, explicit grants, caller check as the first statement | pgTAP: anon cannot execute; review checklist |
+| T9 | **Malicious uploads** | Private buckets, MIME + extension + size allowlist, paths prefixed with the owner's profile id, signed short-lived URLs, no SVG/HTML, `Content-Disposition: attachment` for non-images | Storage policy tests |
+| T10 | **Stored XSS** in bios, messages, listings | React escaping; no `dangerouslySetInnerHTML`; plain text only (no markdown in the MVP); CSP header | Lint rule + component test |
+| T11 | **Misleading trust badges** ("verified") | Separate fields: `contact_verified_at` vs `business_details.verification_state`; badge text fixed in i18n and reviewed; no "identity verified" in the MVP (PRD §9.1) | Component tests on badge text |
+| T12 | **Payment misrepresentation** | No "paid" state unless both reports agree; a disclaimer is shown wherever terms or payments appear (ENG-05) | Component + e2e tests |
+| T13 | **Underage users** | 18+ attestation at onboarding (policy version recorded); no child accounts. **Attestation alone may not satisfy legal age-assurance duties** (PRD §3.3, OQ-11) | e2e: onboarding blocked without attestation |
+| T14 | **Prohibited services** | Category `policy_status`; publishing denied for non-`allowed` categories; reports + hide | pgTAP |
+| T15 | **Scraping of profiles** | Pagination caps, rate limits on search RPCs, anon search limited to listings (worker search requires a signed-in client with a gig) | Integration |
+| T16 | **Logging personal data** | Structured logs with ids only; no message bodies, addresses, tokens or passwords; moderation metadata reviewed | Code review checklist |
+| T17 | **Account takeover** | Supabase Auth (hashed passwords, email/OTP verification, its built-in rate limits); session cookies `httpOnly`, `secure`, `sameSite=lax` | — |
+| T18 | **Race conditions** (double accept, accept after expiry, two engagements per gig) | `SELECT … FOR UPDATE`, partial unique indexes, lazy expiry check inside the transaction | pgTAP concurrency-style tests (two sessions) |
+
+---
+
+## 4. RLS matrix
+
+Legend: **✓** allowed by an RLS policy · **RPC** only through a `SECURITY DEFINER` function (no direct grant) · **–** denied · **own** only rows the caller owns · **party** only rows where the caller is the client or worker · **pub** only public, non-hidden, active rows · **svc** service role (bypasses RLS; used only by jobs/moderation code).
+
+RLS is **enabled on every table in `public`**. Default privileges revoke everything from `anon` and `authenticated`. Grants are added per table.
+
+| Table | anon SELECT | auth SELECT | INSERT | UPDATE | DELETE | Moderator |
+|---|---|---|---|---|---|---|
+| profiles | via `public_profiles` view | own (full); others via view | RPC (onboarding) | own: content columns only (column grant); status/flags RPC | – | SELECT all; status via `moderate` |
+| profile_private | – | own | RPC (onboarding) | own (contact_phone) | – | – (break-glass via svc, audited) |
+| business_details | via view | own; others via view | own (if business) | own except verification_* | – | SELECT; verification via RPC |
+| staff_roles | – | own row only | – | – | – | admin via svc |
+| categories, skills, skill_aliases | ✓ active | ✓ active | – | – | – | admin via svc |
+| profile_skills | ✓ for active worker profiles | ✓ | own | own | own | SELECT |
+| worker_settings | ✓ (public columns) | ✓ | own | own | – | SELECT |
+| **worker_locations** | – | **own only** | own | own | own | – (svc for investigation, audited) |
+| availability_windows | – | own; eligibility RPC reads it | own | own | own | SELECT |
+| service_listings | pub | pub + own (any status) | own (worker-enabled, verified) | own (content); status via own update with check; `is_hidden` – | – (archive instead) | SELECT all; hide via RPC |
+| service_listing_skills | pub | pub + own | own | own | own | SELECT |
+| listing_media (P1) | metadata of pub listings; files via signed URL | pub + own | own | own | own | SELECT; hide via RPC |
+| gig_requests | – | own; party (invited worker sees the gig they're invited to) | own (draft) | own content in `draft`/`open`; status RPC | own draft only | SELECT; hide via RPC |
+| **gig_locations** | – | **own**; invited worker **only after the release point (OQ-2)** via RPC returning address | own | own (draft/open) | own | SELECT (audited) |
+| gig_request_skills | – | as gig_requests | own | own | own | SELECT |
+| app_config | – | ✓ (non-secret keys) | – | – | – | admin via RPC (audited) |
+| match_runs | – | own (gig owner) | RPC | RPC | – | SELECT |
+| match_candidates | – | own (gig owner) | svc/RPC | svc/RPC | – | SELECT |
+| invitations | – | party | RPC | RPC | – | SELECT |
+| invitation_events | – | party | RPC | – | – | SELECT |
+| agreement_terms | – | party | RPC | RPC | – | SELECT |
+| engagements | – | party | RPC | RPC | – | SELECT; state via RPC |
+| engagement_events | – | party | RPC | – | – | SELECT |
+| conversations | – | participant | RPC | – | – | SELECT when linked to a report (audited) |
+| conversation_participants | – | participant | RPC | own `last_read_at` | – | SELECT |
+| messages | – | participant, not hidden | RPC (`send_message`) | – | – | SELECT when linked to a report; hide via RPC |
+| notifications | – | own | RPC/trigger | own `read_at` only | own | – |
+| reviews | published, not hidden | published + own | RPC | – | – | SELECT; hide via RPC |
+| blocks | – | own (as blocker only; blocked user cannot see who blocked them) | RPC | – | RPC | SELECT |
+| reports | – | own (as reporter; limited columns) | RPC | – | – | ✓ all; status via RPC |
+| moderation_notes | – | – | staff | – | – | ✓ |
+| moderation_actions | – | – | RPC (staff) | – | – | SELECT (append-only for all) |
+| rate_limits (`private`) | not exposed | not exposed | RPC | RPC | svc job | – |
+
+**Storage buckets:**
+
+| Bucket | Public? | Read | Write |
+|---|---|---|---|
+| `avatars` | read-public objects (images only, re-encoded or validated) | anyone | owner, path `/{profile_id}/…`, ≤ 2 MB, jpeg/png/webp |
+| `listing-media` (P1) | private | signed URL from server for active listings | owner path, size/MIME allowlist |
+| `message-attachments` (P1) | private | participants via signed URL | participants, RPC-registered |
+
+**Moderator access** to private content (messages, locations) is limited to targets linked to an open report. Every such read is logged through a `moderation_access_log` entry in `moderation_actions` (action `view_private`). Whether moderators may read messages at all needs privacy review (OQ-20).
+
+---
+
+## 5. Server-side authorization rules (first layer)
+
+Every service function, before calling the DB:
+1. Resolves the session (`supabase.auth.getUser()`, which verifies the JWT; `getSession()` alone is not trusted on the server).
+2. Loads the caller's profile and checks `status = 'active'`.
+3. Checks the capability (`is_client_enabled` for gig and invitation actions, `is_worker_enabled` for listing and response actions).
+4. Checks contact verification for publishing and inviting (ID-02).
+5. Checks the rate limit for spam-prone actions.
+6. Calls the RPC, which repeats the ownership and participation checks (second layer).
+
+Error responses never reveal whether a resource exists when the caller is not entitled to see it (return `NOT_FOUND` rather than `FORBIDDEN`).
+
+## 6. Location privacy rules (MAT-07/09, PRD §8)
+
+1. Location is optional for remote use. GPS permission is never required. A manual pin or area pick is always available.
+2. The browser geolocation API is used only on an explicit button press, never in the background, and is never stored without a user action.
+3. Workers set a **service-area centre** (UI copy encourages choosing a public point or neighbourhood, not home).
+4. Public surfaces show `area_label` and a distance band only.
+5. The exact task address is stored in `gig_locations.address_text` and released to the counterparty only at the release point (**OQ-2**; the proposal is after the worker accepts). Before that, the worker sees `area_label` + distance band.
+6. Users can change or delete their location at any time. Deleting it disables physical matching.
+7. Coordinates are never written to logs, analytics, notifications or `match_candidates`.
+8. The in-person safety reminder (PRD §9.1) is shown on physical gig invitations and terms confirmation.
+
+## 7. Rate limits (initial proposals, all configurable)
+
+| Action | Limit (proposal) |
+|---|---|
+| Invitations created | 20 / hour / client profile |
+| Messages sent | 60 / 10 min / profile |
+| Reports filed | 10 / day / profile |
+| Worker search RPC | 60 / 10 min / profile |
+| Public listing search | 120 / 10 min / IP hash |
+| Sign-up / OTP / recovery | Supabase Auth built-in limits |
+
+## 8. Secrets and environment
+
+- `.env*` is git-ignored. `.env.example` holds names and fake values only.
+- `NEXT_PUBLIC_*` may hold only the Supabase URL and anon key.
+- The service-role key, `JOBS_SECRET` and the geocoding key are server-only. They are rotated if they are ever exposed.
+- Local, staging and production use separate Supabase projects. No production data is copied to lower environments.
+
+## 9. Security headers
+
+CSP (no `unsafe-inline` scripts once the nonce setup is in place), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: geolocation=(self)`, `frame-ancestors 'none'`, HSTS on the production domain.
+
+## 10. Privacy-by-design checklist (UU 27/2022, needs legal review)
+
+- [ ] Purpose list per data category (profile, contact, location, messages, reviews, reports).
+- [ ] Privacy notice in Bahasa Indonesia before sign-up completes (MOD-06, PRD §15.16).
+- [ ] Data minimisation: no DOB unless OQ-11 requires it, no ID documents in the MVP.
+- [ ] User rights: access/export, correction (profile edit), deletion workflow (DATA_MODEL §6), withdrawal of location.
+- [ ] Processor list (Supabase, hosting, email/SMS, geocoding) and international-transfer assessment, depending on the region choice (OQ-14).
+- [ ] Retention schedule (OQ-12).
+- [ ] Breach-response contact and procedure before beta.
+- [ ] PSE registration assessment (PRD §19).
+
+## 11. Wording rules (product-policy controlled)
+
+- Contact verification badge: "Email terverifikasi" / "Nomor terverifikasi". **Never** "Identitas terverifikasi" in the MVP.
+- Business badge: only shown for `verified`. The wording depends on PRD open decision #5.
+- Payment disclaimer (ENG-05): the final text needs product-owner approval (ADR wording is listed under OQ-21). It must say that the platform does not process, hold or guarantee payment and is not an escrow service.
+- Ratings are never described as proof of safety or identity (PRD §9.3).
+
+Any change to these rules needs explicit product-owner approval (CLAUDE.md).
