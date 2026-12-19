@@ -79,9 +79,9 @@ Deliver the five `docs/` files. **Exit:** the product owner approves ADR-1…ADR
 - **Acceptance:** PRD §15.6, §15.7.
 - **Tests:** unit: scoring determinism, new worker neutral, remote re-normalisation, tie-break; pgTAP: 4 999 / 5 000 / 5 001 m boundary, worker radius < client radius excludes, remote ignores distance, blocked/suspended/unavailable/self excluded, no coordinates in output.
 
-### M11: Invitations, manual (GIG-04, GIG-05, GIG-08)
-- `invitations`, `invitation_events`, `create_invitation`, `respond_invitation`, `withdraw_invitation`, lazy expiry. Worker invitation inbox, client sent-invitations view. Invite from a listing (pre-filled gig).
-- **Decided:** OQ-2 address after acceptance; OQ-3 up to 3 active invitations; OQ-9 via prefilled gig; PRD-7 2 h expiry.
+### M11: Invitations, manual (GIG-04, GIG-05, GIG-08) (implemented)
+- `invitations`, `invitation_events` (append-only, trigger-written), `create_invitation`, `respond_invitation`, `withdraw_invitation`, `release_invitation`, `get_gig_invitations`, `get_my_invitations`, `get_invitation`, lazy expiry; eligibility shared with the M10 search (`private.eligible_workers`). Worker inbox ("Undangan untuk saya"), invitations section on each gig, "Undang" in Cari pekerja, "Undang dengan layanan ini" (prefilled gig, invite on publish). OQ-17 lock wired.
+- **Decided:** OQ-2 address after acceptance; OQ-3 up to 3 active invitations; OQ-9 via prefilled gig; PRD-7 2 h expiry (automatic matching). **M11-INVITATIONS (2026-12-19):** manual invitations expire after **24 h** until notifications (M15); optional note (≤ 500) and proposed price; optional decline reason shown to the client; invite from results and listings (not from profiles).
 - **Acceptance:** PRD §15.8.
 - **Tests:** pgTAP: worker B cannot accept worker A's invitation; duplicate active invite rejected; accept after `expires_at` rejected; blocked pair cannot invite; client cannot accept their own invite.
 

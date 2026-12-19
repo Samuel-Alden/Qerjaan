@@ -76,8 +76,8 @@ RLS is **enabled on every table in `public`**. Default privileges revoke everyth
 | app_config | – | ✓ (non-secret keys) | – | – | – | admin via RPC (audited) |
 | match_runs | – | own (gig owner) | RPC | RPC | – | SELECT |
 | match_candidates | – | own (gig owner) | svc/RPC | svc/RPC | – | SELECT |
-| invitations | – | party | RPC | RPC | – | SELECT |
-| invitation_events | – | party | RPC | – | – | SELECT |
+| invitations (M11) | – | RPC only (no table grant; blocked pairs, close reasons and hidden gigs filtered) | RPC | RPC | – | – (M18) |
+| invitation_events (M11) | – | – (audit; moderation in M18) | trigger | – | – | – |
 | agreement_terms | – | party | RPC | RPC | – | SELECT |
 | engagements | – | party | RPC | RPC | – | SELECT; state via RPC |
 | engagement_events | – | party | RPC | – | – | SELECT |
@@ -200,6 +200,29 @@ No critical or high findings. Fixed in M10: paging no longer re-runs the rate-li
 | A per-day cap on distinct gig areas searched would slow location probing further | Inference speed | Revisit with the edge rate limits before beta (M20) |
 | The rate limiter refunds attempts that fail later in the same call (M2 gap) | Unlimited failing calls, which write nothing | M11 limiter fix |
 
+### 4.10 Invitations (M11): follow-ups from the security review
+
+No critical findings. Fixed in M11:
+- **(high) Block leak:** no direct table reads of `invitations`. A participant could otherwise read `closed_reason = 'blocked'`. All reads go through RPCs that leave out blocked pairs.
+- **(high) Probing:** an ineligible invite returns `null` instead of raising, so the attempt is counted and committed (`invitation_ineligible_per_hour` 10). This stops probing one worker's area or dates through repeated invites despite the M2 limiter gap.
+- **Exact address:** shown only while an accepted invitation is live (gig open, not hidden, not past its date) or converted.
+- **Suspended accounts:** read nothing.
+- **Hidden gigs:** moderation-hidden gigs drop out of the worker's views.
+- **Release:** either party can release an accepted invitation (`release_invitation` → `abandoned`), so slots and the OQ-17 lock cannot be held hostage.
+- **Re-invite spam:** a 24 h cooldown (`invitation_cooldown_hours`) after a decline or withdrawal.
+- **Client's list:** invitations with a blocked worker are left out of it.
+- **Event log:** events record the acting profile only for that party's own actions; expiry, gig close and block are logged as system changes.
+- **Locking:** accept locks the gig before the invitation, the same order as the cancel trigger.
+- **Worker controls:** the invitation page links to the client's profile to block them.
+
+| Finding | Risk | Planned in |
+|---|---|---|
+| Free-text notes can carry links or phone numbers | Spam/phishing to workers | Reports (M18); consider link/phone filtering with messaging (M12) |
+| No "Laporkan" (report) on invitations | Harassment handling | M18 |
+| Moderators cannot read invitations or their events yet | Investigations | M18 (audited reads) |
+| A gig that expires lazily keeps `accepted` invitations until the M16 job | Stale status (address is already hidden) | M16 |
+| The M2 limiter still refunds other failed calls (only ineligible invites are counted separately) | Unlimited failing calls that write nothing | Revisit with the edge rate limits (M20) |
+
 ---
 
 ## 5. Server-side authorization rules (first layer)
@@ -230,7 +253,8 @@ Error responses never reveal whether a resource exists when the caller is not en
 
 | Action | Limit (proposal) |
 |---|---|
-| Invitations created | 20 / hour / client profile |
+| Invitations created or withdrawn | 20 / hour / client (`invitation_writes_per_hour`), 3 active per gig (`manual_max_active_invitations`) (M11) |
+| Invitation responses | 60 / hour / worker (`invitation_responses_per_hour`) (M11) |
 | Messages sent | 60 / 10 min / profile |
 | Reports filed | 10 / day / profile |
 | Worker search RPC | 60 / hour / client (`match_searches_per_hour`); results are paged in the browser so paging costs nothing (M10) |

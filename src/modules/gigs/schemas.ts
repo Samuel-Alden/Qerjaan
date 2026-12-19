@@ -36,7 +36,7 @@ export const GIG_MAX_SKILLS = 5;
 // may contain line breaks and tabs.
 const SINGLE_LINE_FORBIDDEN =
   /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/;
-const MULTI_LINE_FORBIDDEN =
+export const MULTI_LINE_FORBIDDEN =
   /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/;
 
 const text = (

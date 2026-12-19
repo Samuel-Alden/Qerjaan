@@ -96,7 +96,15 @@ select set_eq(
     -- M10: worker unavailability and eligible-worker search
     'add_my_unavailability(date,date)',
     'remove_my_unavailability(uuid)',
-    'search_eligible_workers(uuid)'
+    'search_eligible_workers(uuid)',
+    -- M11: manual invitations
+    'create_invitation(uuid,uuid,text,bigint,uuid)',
+    'withdraw_invitation(uuid)',
+    'release_invitation(uuid)',
+    'respond_invitation(uuid,boolean,invitation_decline_reason)',
+    'get_gig_invitations(uuid)',
+    'get_my_invitations()',
+    'get_invitation(uuid)'
   ],
   'authenticated can execute exactly the allowlisted functions'
 );

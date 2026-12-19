@@ -55,6 +55,8 @@ export function gigDoneMessage(done: unknown): string | undefined {
       return m.updated;
     case "published":
       return m.published;
+    case "publishedInvited":
+      return m.publishedInvited;
     case "deleted":
       return m.deleted;
     default:

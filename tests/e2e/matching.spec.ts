@@ -1,5 +1,6 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { newWorker, setServiceArea } from "./helpers/listings";
+import { findCandidate } from "./helpers/matching";
 import { confirmEmail, signUp, uniqueEmail } from "./helpers/users";
 
 const rand = () => Math.random().toString(36).slice(2, 7);
@@ -95,16 +96,14 @@ test("a client finds nearby workers with reasons; unavailable dates hide a worke
 
   await page.getByRole("link", { name: "Cari pekerja" }).click();
   await expect(page).toHaveURL(/\/workers$/);
-  const card = page.getByTestId("candidate").filter({ hasText: near });
+  const card = await findCandidate(page, near);
   await expect(card).toBeVisible();
   await expect(card).toContainText("Cocok 1 dari 1 keahlian yang Anda minta");
   await expect(card).toContainText("Dalam radius 10 km Anda");
   await expect(card).toContainText("Tersedia pada waktu Anda");
   await expect(card).toContainText("Sekitar ≤ 5 km");
   // Out of range (own 5 km radius) and the client themselves never appear.
-  await expect(
-    page.getByTestId("candidate").filter({ hasText: far }),
-  ).toHaveCount(0);
+  await expect(await findCandidate(page, far)).toHaveCount(0);
   // No exact figures: only bands.
   await expect(page.getByText(/\d+[.,]\d+\s?km/)).toHaveCount(0);
   const workersUrl = page.url();
@@ -124,9 +123,7 @@ test("a client finds nearby workers with reasons; unavailable dates hide a worke
   ).toBeVisible();
 
   await page.goto(workersUrl);
-  await expect(
-    page.getByTestId("candidate").filter({ hasText: near }),
-  ).toHaveCount(0);
+  await expect(await findCandidate(page, near)).toHaveCount(0);
 
   // Removing the range brings them back.
   await worker
@@ -139,8 +136,6 @@ test("a client finds nearby workers with reasons; unavailable dates hide a worke
       .filter({ hasText: "Tanggal tidak tersedia dihapus." }),
   ).toBeVisible();
   await page.goto(workersUrl);
-  await expect(
-    page.getByTestId("candidate").filter({ hasText: near }),
-  ).toBeVisible();
+  await expect(await findCandidate(page, near)).toBeVisible();
   await workerContext.close();
 });

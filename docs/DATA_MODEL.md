@@ -269,7 +269,8 @@ Readable by the gig owner (components and reasons only) and by staff. Workers ca
 
 ### 3.7 Invitations, terms, engagements
 
-**`invitations`**
+**`invitations`** (as built, M11: `note` ≤ 500, `proposed_price_idr` within the gig budget bounds, `currency` 'IDR', `closed_reason` `gig_closed` | `blocked`, `decline_reason` enum `too_far` | `not_available` | `price_too_low` | `not_my_skill` | `other`, `updated_at`; no `match_run_id` until M16. No direct API access (security review): parties read through `get_gig_invitations`, `get_my_invitations` and `get_invitation`; written only by the RPCs (`create_invitation`, which returns null for an ineligible worker, `withdraw_invitation`, `release_invitation` accepted → `abandoned`, `respond_invitation`) and the closing triggers. Re-invite cooldown `invitation_cooldown_hours` 24; ineligible attempts `invitation_ineligible_per_hour` 10. `invitation_events` (`from_status`, `to_status`, `actor_profile_id`, `created_at`) is written by a trigger on every status change and has no API access. Manual expiry `manual_invitation_expiry_hours` 24; limits `invitation_writes_per_hour` 20, `invitation_responses_per_hour` 60. Lazy expiry: `private.invitation_effective_status()`; stale rows are rewritten to `expired` when the gig is next used. Planned shape below.)
+
 
 | Column | Type | Notes |
 |---|---|---|
