@@ -92,7 +92,8 @@ Deliver the five `docs/` files. **Exit:** the product owner approves ADR-1…ADR
 
 ## Phase 4: Agreement, engagement, automatic matching
 
-### M13: Terms confirmation + engagement creation (ENG-01, ENG-02, ENG-05)
+### M13: Terms confirmation + engagement creation (ENG-01, ENG-02, ENG-05) (implemented)
+- **As built:** `agreement_terms` (versions), `engagements` (frozen terms), `engagement_events`; `propose_terms`, `confirm_terms`, `get_agreement`, `get_my_engagements` (RPC only); agreement page with disclaimers, engagement list and detail. Abandoning terms is `release_invitation` (M11). **M13-ENGAGEMENTS (recommended overnight, please confirm):** a proposal counts as the proposer's confirmation; OQ-24: a block cancels the pair's active engagements; the due date is required.
 - `agreement_terms` versions, `propose_terms`, `confirm_terms` (creates the engagement), `abandon_terms`; payment disclaimer; in-person safety reminder; gig → `filled`; other pending invitations handled per OQ-3.
 - **Decided:** OQ-6 24 h timeout then pause; OQ-19 fixed or hourly + estimated hours; OQ-21 draft wording in DECISIONS B.3 (needs final approval).
 - **Acceptance:** PRD §15.10.

@@ -292,7 +292,7 @@ Indexes and constraints:
 - `unique (match_run_id) where status = 'pending'` → one pending invite at a time per auto run (PRD §7.4).
 - `(worker_profile_id, status)` for the inbox. `(status, expires_at) where status = 'pending'` for the job.
 
-**`agreement_terms`**: versioned negotiation (ADR-7).
+**`agreement_terms`**: versioned negotiation (ADR-7). **As built (M13):** `id` PK plus `unique (invitation_id, version)`; `scope` 20–4 000; `deliverables` ≤ 2 000; `price_type` `fixed` | `hourly` (`agreement_price_type`); `price_idr` (total, or rate per hour) and `estimated_hours` (hourly only, ≤ `terms_max_estimated_hours` 1 000; estimated total within the budget bounds); `due_at` required and in the future; `delivery_mode` copied from the gig; `payment_arrangement` ≤ 500 (a note, never processed). The proposer's own confirmation is set on insert. No API access (RPCs `propose_terms`, `confirm_terms`, `get_agreement`; `terms_writes_per_hour` 30). **`engagements`** as built: the frozen terms as columns (no jsonb snapshot), `status` `engagement_status`, `confirmed_at`, `cancelled_at`, `cancel_reason` (`blocked` so far); lifecycle columns and payment self-reports arrive with M14 and P1. **`engagement_events`**: trigger-written, no API access.
 
 | Column | Type | Notes |
 |---|---|---|

@@ -5,7 +5,39 @@ export type Database = {
   
   "public": {
           Tables: {
-            "app_config": {
+            "agreement_terms": {
+                  Row: {
+                    "client_confirmed_at": string | null,"created_at": string,"currency": string,"deliverables": string | null,"delivery_mode": Database["public"]['Enums']["gig_delivery_mode"],"due_at": string,"estimated_hours": number | null,"id": string,"invitation_id": string,"payment_arrangement": string | null,"price_idr": number,"price_type": Database["public"]['Enums']["agreement_price_type"],"proposed_by_profile_id": string,"scope": string,"version": number,"worker_confirmed_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_confirmed_at"?: string | null,"created_at"?: string,"currency"?: string,"deliverables"?: string | null,"delivery_mode": Database["public"]['Enums']["gig_delivery_mode"],"due_at": string,"estimated_hours"?: number | null,"id"?: string,"invitation_id": string,"payment_arrangement"?: string | null,"price_idr": number,"price_type": Database["public"]['Enums']["agreement_price_type"],"proposed_by_profile_id": string,"scope": string,"version": number,"worker_confirmed_at"?: string | null
+                  }
+                  Update: {
+                    "client_confirmed_at"?: string | null,"created_at"?: string,"currency"?: string,"deliverables"?: string | null,"delivery_mode"?: Database["public"]['Enums']["gig_delivery_mode"],"due_at"?: string,"estimated_hours"?: number | null,"id"?: string,"invitation_id"?: string,"payment_arrangement"?: string | null,"price_idr"?: number,"price_type"?: Database["public"]['Enums']["agreement_price_type"],"proposed_by_profile_id"?: string,"scope"?: string,"version"?: number,"worker_confirmed_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "agreement_terms_invitation_id_fkey"
+      columns: ["invitation_id"]
+isOneToOne: false
+      referencedRelation: "invitations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "agreement_terms_proposed_by_profile_id_fkey"
+      columns: ["proposed_by_profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "agreement_terms_proposed_by_profile_id_fkey"
+      columns: ["proposed_by_profile_id"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"app_config": {
                   Row: {
                     "created_at": string,"description": string,"key": string,"updated_at": string,"value": NonNullable<Json>
                   }
@@ -135,6 +167,94 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "conversations_worker_profile_id_fkey"
+      columns: ["worker_profile_id"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"engagement_events": {
+                  Row: {
+                    "actor_profile_id": string | null,"created_at": string,"engagement_id": string,"from_status": Database["public"]['Enums']["engagement_status"] | null,"id": number,"reason": string | null,"to_status": Database["public"]['Enums']["engagement_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_profile_id"?: string | null,"created_at"?: string,"engagement_id": string,"from_status"?: Database["public"]['Enums']["engagement_status"] | null,"id"?: never,"reason"?: string | null,"to_status": Database["public"]['Enums']["engagement_status"]
+                  }
+                  Update: {
+                    "actor_profile_id"?: string | null,"created_at"?: string,"engagement_id"?: string,"from_status"?: Database["public"]['Enums']["engagement_status"] | null,"id"?: never,"reason"?: string | null,"to_status"?: Database["public"]['Enums']["engagement_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "engagement_events_actor_profile_id_fkey"
+      columns: ["actor_profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "engagement_events_actor_profile_id_fkey"
+      columns: ["actor_profile_id"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "engagement_events_engagement_id_fkey"
+      columns: ["engagement_id"]
+isOneToOne: false
+      referencedRelation: "engagements"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"engagements": {
+                  Row: {
+                    "cancel_reason": string | null,"cancelled_at": string | null,"client_profile_id": string,"confirmed_at": string,"created_at": string,"currency": string,"deliverables": string | null,"delivery_mode": Database["public"]['Enums']["gig_delivery_mode"],"due_at": string,"estimated_hours": number | null,"gig_id": string,"id": string,"invitation_id": string,"payment_arrangement": string | null,"price_idr": number,"price_type": Database["public"]['Enums']["agreement_price_type"],"scope": string,"status": Database["public"]['Enums']["engagement_status"],"terms_id": string,"terms_version": number,"updated_at": string,"worker_profile_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cancel_reason"?: string | null,"cancelled_at"?: string | null,"client_profile_id": string,"confirmed_at"?: string,"created_at"?: string,"currency"?: string,"deliverables"?: string | null,"delivery_mode": Database["public"]['Enums']["gig_delivery_mode"],"due_at": string,"estimated_hours"?: number | null,"gig_id": string,"id"?: string,"invitation_id": string,"payment_arrangement"?: string | null,"price_idr": number,"price_type": Database["public"]['Enums']["agreement_price_type"],"scope": string,"status"?: Database["public"]['Enums']["engagement_status"],"terms_id": string,"terms_version": number,"updated_at"?: string,"worker_profile_id": string
+                  }
+                  Update: {
+                    "cancel_reason"?: string | null,"cancelled_at"?: string | null,"client_profile_id"?: string,"confirmed_at"?: string,"created_at"?: string,"currency"?: string,"deliverables"?: string | null,"delivery_mode"?: Database["public"]['Enums']["gig_delivery_mode"],"due_at"?: string,"estimated_hours"?: number | null,"gig_id"?: string,"id"?: string,"invitation_id"?: string,"payment_arrangement"?: string | null,"price_idr"?: number,"price_type"?: Database["public"]['Enums']["agreement_price_type"],"scope"?: string,"status"?: Database["public"]['Enums']["engagement_status"],"terms_id"?: string,"terms_version"?: number,"updated_at"?: string,"worker_profile_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "engagements_client_profile_id_fkey"
+      columns: ["client_profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "engagements_client_profile_id_fkey"
+      columns: ["client_profile_id"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "engagements_gig_id_fkey"
+      columns: ["gig_id"]
+isOneToOne: false
+      referencedRelation: "gig_requests"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "engagements_invitation_id_fkey"
+      columns: ["invitation_id"]
+isOneToOne: true
+      referencedRelation: "invitations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "engagements_terms_id_fkey"
+      columns: ["terms_id"]
+isOneToOne: false
+      referencedRelation: "agreement_terms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "engagements_worker_profile_id_fkey"
+      columns: ["worker_profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "engagements_worker_profile_id_fkey"
       columns: ["worker_profile_id"]
 isOneToOne: false
       referencedRelation: "public_profiles"
@@ -644,6 +764,9 @@ isOneToOne: false
 "complete_onboarding":
 { Args: { "p_account_type": Database["public"]['Enums']["account_type"],"p_age_attested": boolean,"p_display_name": string,"p_is_client_enabled": boolean,"p_is_worker_enabled": boolean,"p_timezone": string }; Returns: string
                            },
+"confirm_terms":
+{ Args: { "p_invitation_id": string,"p_version": number }; Returns: string
+                           },
 "create_invitation":
 { Args: { "p_gig_id": string,"p_listing_id"?: string,"p_note"?: string,"p_proposed_price_idr"?: number,"p_worker_profile_id": string }; Returns: string
                            },
@@ -659,6 +782,11 @@ isOneToOne: false
 "find_nearest_service_area":
 { Args: { "p_lat": number,"p_lng": number }; Returns: {
               "district": string,"id": string,"name": string
+            }[]
+                           },
+"get_agreement":
+{ Args: { "p_invitation_id": string }; Returns: {
+              "engagement_id": string,"gig_budget_max_idr": number,"gig_budget_min_idr": number,"gig_budget_type": Database["public"]['Enums']["gig_budget_type"],"gig_deadline_at": string,"gig_deliverables": string,"gig_delivery_mode": Database["public"]['Enums']["gig_delivery_mode"],"gig_description": string,"gig_ends_at": string,"gig_id": string,"gig_schedule_type": Database["public"]['Enums']["gig_schedule_type"],"gig_starts_at": string,"gig_title": string,"invitation_id": string,"invitation_status": Database["public"]['Enums']["invitation_status"],"my_role": string,"other_display_name": string,"other_profile_id": string,"proposed_price_idr": number,"terms": Json,"terms_deadline": string
             }[]
                            },
 "get_gig_invitations":
@@ -681,6 +809,11 @@ isOneToOne: false
               "gig_id": string,"gig_title": string,"id": string,"invitation_id": string,"invitation_status": Database["public"]['Enums']["invitation_status"],"is_open": boolean,"is_unread": boolean,"last_message_at": string,"last_message_preview": string,"my_role": string,"other_avatar_path": string,"other_display_name": string,"other_profile_id": string
             }[]
                            },
+"get_my_engagements":
+{ Args: { "p_engagement_id"?: string }; Returns: {
+              "address_text": string,"area_label": string,"area_name": string,"cancel_reason": string,"cancelled_at": string,"confirmed_at": string,"deliverables": string,"delivery_mode": Database["public"]['Enums']["gig_delivery_mode"],"due_at": string,"estimated_hours": number,"gig_id": string,"gig_title": string,"id": string,"invitation_id": string,"my_role": string,"other_avatar_path": string,"other_display_name": string,"other_profile_id": string,"payment_arrangement": string,"price_idr": number,"price_type": Database["public"]['Enums']["agreement_price_type"],"scope": string,"status": Database["public"]['Enums']["engagement_status"]
+            }[]
+                           },
 "get_my_gigs":
 { Args: { "p_gig_id"?: string }; Returns: {
               "area_label": string,"budget_max_idr": number,"budget_min_idr": number,"budget_type": Database["public"]['Enums']["gig_budget_type"],"deadline_at": string,"delivery_mode": Database["public"]['Enums']["gig_delivery_mode"],"effective_status": Database["public"]['Enums']["gig_status"],"ends_at": string,"id": string,"published_at": string,"schedule_type": Database["public"]['Enums']["gig_schedule_type"],"starts_at": string,"status": Database["public"]['Enums']["gig_status"],"title": string,"updated_at": string
@@ -698,6 +831,9 @@ isOneToOne: false
                            },
 "mark_conversation_read":
 { Args: { "p_conversation_id": string }; Returns: undefined
+                           },
+"propose_terms":
+{ Args: { "p_deliverables": string,"p_due_at": string,"p_estimated_hours": number,"p_invitation_id": string,"p_payment_arrangement": string,"p_price_idr": number,"p_price_type": Database["public"]['Enums']["agreement_price_type"],"p_scope": string }; Returns: number
                            },
 "release_invitation":
 { Args: { "p_invitation_id": string }; Returns: undefined
@@ -760,7 +896,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "account_type": "individual"|"business","business_verification_state": "unverified"|"pending"|"verified"|"rejected","gig_budget_type": "fixed"|"range"|"negotiable","gig_delivery_mode": "physical"|"remote","gig_matching_mode": "manual"|"auto","gig_schedule_type": "at"|"window"|"deadline"|"flexible","gig_status": "draft"|"open"|"filled"|"cancelled"|"expired","invitation_decline_reason": "too_far"|"not_available"|"price_too_low"|"not_my_skill"|"other","invitation_status": "pending"|"accepted"|"declined"|"expired"|"withdrawn"|"closed"|"converted"|"abandoned","listing_delivery_mode": "physical"|"remote"|"either","listing_price_type": "fixed"|"starting"|"hourly"|"quote","listing_status": "draft"|"active"|"paused"|"archived","policy_status": "allowed"|"restricted"|"prohibited","profile_status": "active"|"deactivated"|"suspended","staff_role": "moderator"|"admin"
+            "account_type": "individual"|"business","agreement_price_type": "fixed"|"hourly","business_verification_state": "unverified"|"pending"|"verified"|"rejected","engagement_status": "confirmed"|"in_progress"|"completion_submitted"|"completed"|"cancelled"|"under_review","gig_budget_type": "fixed"|"range"|"negotiable","gig_delivery_mode": "physical"|"remote","gig_matching_mode": "manual"|"auto","gig_schedule_type": "at"|"window"|"deadline"|"flexible","gig_status": "draft"|"open"|"filled"|"cancelled"|"expired","invitation_decline_reason": "too_far"|"not_available"|"price_too_low"|"not_my_skill"|"other","invitation_status": "pending"|"accepted"|"declined"|"expired"|"withdrawn"|"closed"|"converted"|"abandoned","listing_delivery_mode": "physical"|"remote"|"either","listing_price_type": "fixed"|"starting"|"hourly"|"quote","listing_status": "draft"|"active"|"paused"|"archived","policy_status": "allowed"|"restricted"|"prohibited","profile_status": "active"|"deactivated"|"suspended","staff_role": "moderator"|"admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -876,7 +1012,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "account_type": ["individual", "business"],"business_verification_state": ["unverified", "pending", "verified", "rejected"],"gig_budget_type": ["fixed", "range", "negotiable"],"gig_delivery_mode": ["physical", "remote"],"gig_matching_mode": ["manual", "auto"],"gig_schedule_type": ["at", "window", "deadline", "flexible"],"gig_status": ["draft", "open", "filled", "cancelled", "expired"],"invitation_decline_reason": ["too_far", "not_available", "price_too_low", "not_my_skill", "other"],"invitation_status": ["pending", "accepted", "declined", "expired", "withdrawn", "closed", "converted", "abandoned"],"listing_delivery_mode": ["physical", "remote", "either"],"listing_price_type": ["fixed", "starting", "hourly", "quote"],"listing_status": ["draft", "active", "paused", "archived"],"policy_status": ["allowed", "restricted", "prohibited"],"profile_status": ["active", "deactivated", "suspended"],"staff_role": ["moderator", "admin"]
+            "account_type": ["individual", "business"],"agreement_price_type": ["fixed", "hourly"],"business_verification_state": ["unverified", "pending", "verified", "rejected"],"engagement_status": ["confirmed", "in_progress", "completion_submitted", "completed", "cancelled", "under_review"],"gig_budget_type": ["fixed", "range", "negotiable"],"gig_delivery_mode": ["physical", "remote"],"gig_matching_mode": ["manual", "auto"],"gig_schedule_type": ["at", "window", "deadline", "flexible"],"gig_status": ["draft", "open", "filled", "cancelled", "expired"],"invitation_decline_reason": ["too_far", "not_available", "price_too_low", "not_my_skill", "other"],"invitation_status": ["pending", "accepted", "declined", "expired", "withdrawn", "closed", "converted", "abandoned"],"listing_delivery_mode": ["physical", "remote", "either"],"listing_price_type": ["fixed", "starting", "hourly", "quote"],"listing_status": ["draft", "active", "paused", "archived"],"policy_status": ["allowed", "restricted", "prohibited"],"profile_status": ["active", "deactivated", "suspended"],"staff_role": ["moderator", "admin"]
           }
         }
 } as const

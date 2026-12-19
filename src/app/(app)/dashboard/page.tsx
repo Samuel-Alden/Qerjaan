@@ -96,6 +96,12 @@ async function DashboardContent() {
             </Link>
           ) : null}
           <Link
+            href="/dashboard/engagements"
+            className="underline underline-offset-4"
+          >
+            {dict.engagements.listTitle}
+          </Link>
+          <Link
             href="/dashboard/conversations"
             className="underline underline-offset-4"
           >
