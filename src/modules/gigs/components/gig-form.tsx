@@ -105,17 +105,30 @@ function TextArea({
   );
 }
 
+/** Defaults for "Undang dengan layanan ini" (OQ-9): a new gig from a listing. */
+export type GigPrefill = {
+  listingId: string;
+  workerProfileId: string;
+  title: string;
+  categoryId: string;
+  skillIds: string[];
+  deliveryMode: GigDeliveryMode | null;
+  budgetAmountIdr: number | null;
+};
+
 export function GigForm({
   categories,
   areas,
   timezone,
   gig,
+  prefill,
   errorMessage,
 }: {
   categories: CategoryWithSkills[];
   areas: ServiceArea[];
   timezone: IndonesianTimezone;
   gig?: GigDetail;
+  prefill?: GigPrefill;
   /** A publish error carried over from a redirect (already a known message). */
   errorMessage?: string | null;
 }) {
@@ -128,18 +141,24 @@ export function GigForm({
     iso ? utcToLocalInput(iso, timezone) : "";
 
   const [categoryId, setCategoryId] = useState(
-    str("categoryId", gig?.categoryId ?? ""),
+    str("categoryId", gig?.categoryId ?? prefill?.categoryId ?? ""),
   );
   const [skillIds, setSkillIds] = useState<string[]>(
     Array.isArray(v?.skillIds)
       ? (v.skillIds as string[])
-      : (gig?.skills.map((s) => s.id) ?? []),
+      : (gig?.skills.map((s) => s.id) ?? prefill?.skillIds ?? []),
   );
   const [mode, setMode] = useState<GigDeliveryMode | "">(
-    (str("deliveryMode", gig?.deliveryMode ?? "") as GigDeliveryMode) || "",
+    (str(
+      "deliveryMode",
+      gig?.deliveryMode ?? prefill?.deliveryMode ?? "",
+    ) as GigDeliveryMode) || "",
   );
   const [budgetType, setBudgetType] = useState<BudgetType | "">(
-    (str("budgetType", gig?.budgetType ?? "") as BudgetType) || "",
+    (str(
+      "budgetType",
+      gig?.budgetType ?? (prefill?.budgetAmountIdr ? "fixed" : ""),
+    ) as BudgetType) || "",
   );
   const [scheduleType, setScheduleType] = useState<ScheduleType | "">(
     (str("scheduleType", gig?.scheduleType ?? "") as ScheduleType) || "",
@@ -205,6 +224,16 @@ export function GigForm({
   return (
     <form action={action} className="grid gap-5" noValidate>
       {gig ? <input type="hidden" name="gigId" value={gig.id} /> : null}
+      {prefill ? (
+        <>
+          <input type="hidden" name="fromListingId" value={prefill.listingId} />
+          <input
+            type="hidden"
+            name="inviteWorkerId"
+            value={prefill.workerProfileId}
+          />
+        </>
+      ) : null}
       <FormMessage
         status={
           state.status === "idle" && errorMessage ? "error" : state.status
@@ -221,7 +250,7 @@ export function GigForm({
         hint={t.fields.titleHint}
         required
         maxLength={100}
-        defaultValue={str("title", gig?.title ?? "")}
+        defaultValue={str("title", gig?.title ?? prefill?.title ?? "")}
         error={errors.title}
       />
       <TextArea
@@ -431,7 +460,11 @@ export function GigForm({
           autoComplete="off"
           defaultValue={str(
             "budgetAmount",
-            gig?.budgetMinIdr ? String(gig.budgetMinIdr) : "",
+            gig?.budgetMinIdr
+              ? String(gig.budgetMinIdr)
+              : prefill?.budgetAmountIdr
+                ? String(prefill.budgetAmountIdr)
+                : "",
           )}
           error={errors.budgetAmount}
         />

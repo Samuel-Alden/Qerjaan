@@ -10,6 +10,8 @@ import { formatListingPrice } from "@/modules/listings/format";
 import { PAGE_SIZE, type Reason } from "@/modules/matching/domain/score";
 import { PagedList } from "@/modules/matching/components/paged-list";
 import { getEligibleWorkers } from "@/modules/matching/queries";
+import { InviteForm } from "@/modules/invitations/components/invite-form";
+import { getGigInvitations } from "@/modules/invitations/queries";
 import { ProfileAvatar } from "@/modules/profiles/components/profile-avatar";
 import { getMyProfile } from "@/modules/profiles/queries";
 
@@ -88,7 +90,16 @@ async function Workers({
     );
   }
 
-  const result = await getEligibleWorkers(gig);
+  const [result, invitations] = await Promise.all([
+    getEligibleWorkers(gig),
+    getGigInvitations(gig.id),
+  ]);
+  // Statuses already have lazy expiry applied by the database.
+  const activeInvites = new Set(
+    invitations
+      .filter((i) => i.status === "pending" || i.status === "accepted")
+      .map((i) => i.workerProfileId),
+  );
   if (!result.ok) {
     if (result.code === "GIG_NOT_FOUND") notFound();
     return (
@@ -162,7 +173,18 @@ async function Workers({
                     : null}
                 </p>
               ) : null}
-              <p className="text-xs text-muted-foreground">{t.inviteSoon}</p>
+              {activeInvites.has(c.workerProfileId) ? (
+                <p className="text-sm font-medium">
+                  {dict.invitations.invited}
+                </p>
+              ) : (
+                <InviteForm
+                  gigId={gig.id}
+                  workerProfileId={c.workerProfileId}
+                  workerName={c.displayName}
+                  listingId={c.listingId}
+                />
+              )}
             </li>
           ))}
         />

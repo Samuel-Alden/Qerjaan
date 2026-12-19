@@ -5,10 +5,23 @@ import { Suspense } from "react";
 import { FormMessage } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { getDictionary, interpolate } from "@/lib/i18n";
-import { isIndonesianTimezone, PILOT_TIMEZONE } from "@/lib/time";
+import {
+  formatDateTime,
+  isIndonesianTimezone,
+  PILOT_TIMEZONE,
+} from "@/lib/time";
 import { GigActions } from "@/modules/gigs/components/gig-actions";
 import { formatGigBudget, formatGigSchedule } from "@/modules/gigs/format";
 import { gigDoneMessage } from "@/modules/gigs/messages";
+import { ReleaseButton } from "@/modules/invitations/components/release-button";
+import { WithdrawButton } from "@/modules/invitations/components/withdraw-button";
+import {
+  invitationErrorMessage,
+  MAX_ACTIVE_INVITATIONS,
+} from "@/modules/invitations/messages";
+import { getGigInvitations } from "@/modules/invitations/queries";
+import { formatIdr } from "@/lib/money";
+import { ProfileAvatar } from "@/modules/profiles/components/profile-avatar";
 import { getMyGig } from "@/modules/gigs/queries";
 import { gigIdSchema } from "@/modules/gigs/schemas";
 import { requireUser } from "@/modules/identity/queries";
@@ -75,11 +88,22 @@ async function Gig({
   const tz = isIndonesianTimezone(profile.timezone)
     ? profile.timezone
     : PILOT_TIMEZONE;
-  const { done } = await searchParams;
+  const { done, invite } = await searchParams;
+  const invitations =
+    gig.status === "draft" ? [] : await getGigInvitations(gig.id);
+  const inviteError =
+    typeof invite === "string"
+      ? interpolate(dict.invitations.errors.inviteAfterPublish, {
+          reason: invitationErrorMessage(invite),
+        })
+      : null;
 
   return (
     <article className="grid gap-5">
       <FormMessage status="success" message={gigDoneMessage(done)} />
+      {inviteError ? (
+        <FormMessage status="error" message={inviteError} />
+      ) : null}
       <div className="grid gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-semibold tracking-tight">{gig.title}</h1>
@@ -138,6 +162,93 @@ async function Gig({
               {dict.matching.find}
             </Link>
           </Button>
+        </div>
+      ) : null}
+
+      {gig.status !== "draft" ? (
+        <div className="grid gap-3">
+          <h2 className="text-lg font-semibold">
+            {dict.invitations.gigSectionTitle}
+          </h2>
+          {invitations.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {interpolate(dict.invitations.gigSectionEmpty, {
+                max: MAX_ACTIVE_INVITATIONS,
+              })}
+            </p>
+          ) : (
+            <ul
+              className="grid gap-3"
+              aria-label={dict.invitations.gigSectionTitle}
+            >
+              {invitations.map((i) => {
+                const name = i.workerName ?? dict.invitations.unavailableName;
+                return (
+                  <li
+                    key={i.id}
+                    className="grid gap-2 rounded-lg border p-3"
+                    data-testid="gig-invitation"
+                  >
+                    <div className="flex flex-wrap items-center gap-3">
+                      <ProfileAvatar
+                        path={i.workerAvatarPath}
+                        name={name}
+                        size={32}
+                      />
+                      {i.workerName ? (
+                        <Link
+                          href={`/profiles/${i.workerProfileId}`}
+                          className="font-medium underline-offset-4 hover:underline"
+                        >
+                          {name}
+                        </Link>
+                      ) : (
+                        <span className="font-medium">{name}</span>
+                      )}
+                      <span className="rounded-full border px-2 py-0.5 text-xs">
+                        {dict.invitations.status[i.status]}
+                      </span>
+                    </div>
+                    {i.status === "declined" && i.declineReason ? (
+                      <p className="text-sm">
+                        {interpolate(dict.invitations.declinedBecause, {
+                          reason:
+                            dict.invitations.declineReasons[i.declineReason],
+                        })}
+                      </p>
+                    ) : null}
+                    {i.status === "pending" ? (
+                      <p className="text-sm text-muted-foreground">
+                        {interpolate(dict.invitations.expiresAt, {
+                          time: formatDateTime(i.expiresAt, tz),
+                        })}
+                      </p>
+                    ) : null}
+                    {i.proposedPriceIdr ? (
+                      <p className="text-sm">
+                        {interpolate(dict.invitations.proposedPrice, {
+                          amount: formatIdr(i.proposedPriceIdr),
+                        })}
+                      </p>
+                    ) : null}
+                    {i.status === "accepted" ? (
+                      <ReleaseButton
+                        invitationId={i.id}
+                        label={dict.invitations.releaseClient}
+                      />
+                    ) : null}
+                    {i.status === "pending" ? (
+                      <WithdrawButton
+                        invitationId={i.id}
+                        gigId={gig.id}
+                        workerName={name}
+                      />
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
       ) : null}
 

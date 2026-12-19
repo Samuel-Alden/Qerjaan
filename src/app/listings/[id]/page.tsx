@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Button } from "@/components/ui/button";
 import { getDictionary, interpolate } from "@/lib/i18n";
 import { formatListingPrice } from "@/modules/listings/format";
 import { getListing } from "@/modules/listings/queries";
@@ -114,6 +115,16 @@ async function Listing({
         <p className="text-sm text-muted-foreground">
           {t.public.notTakingWork}
         </p>
+      ) : null}
+      {listing.status === "active" ? (
+        <div>
+          {/* OQ-9: hiring always goes through a gig request, prefilled here. */}
+          <Button asChild>
+            <Link href={`/dashboard/gigs/new?fromListing=${listing.id}`}>
+              {dict.invitations.fromListing}
+            </Link>
+          </Button>
+        </div>
       ) : null}
     </article>
   );

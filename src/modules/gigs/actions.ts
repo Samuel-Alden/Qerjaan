@@ -7,8 +7,11 @@ import { createClient } from "@/lib/supabase/server";
 import { isIndonesianTimezone, PILOT_TIMEZONE } from "@/lib/time";
 import { getCurrentUser } from "@/modules/identity/queries";
 import { getMyProfile } from "@/modules/profiles/queries";
+import { knownInviteErrorCode } from "@/modules/invitations/messages";
 import { gigErrorMessage, knownGigErrorCode } from "./messages";
 import { cancelReasonSchema, gigFormSchema, gigIdSchema } from "./schemas";
+
+const idSchema = gigIdSchema;
 
 export type GigFormState = {
   status: "idle" | "error" | "success";
@@ -138,6 +141,32 @@ export async function saveGig(
       );
     }
     done = "published";
+
+    // "Undang dengan layanan ini" (OQ-9): invite the listing's worker now.
+    // A failure keeps the gig open and explains with a neutral message.
+    const listingId = idSchema.safeParse(str("fromListingId"));
+    const workerId = idSchema.safeParse(str("inviteWorkerId"));
+    if (!d.gigId && listingId.success && workerId.success) {
+      const { data: invitationId, error: inviteError } = await supabase.rpc(
+        "create_invitation",
+        {
+          p_gig_id: id,
+          p_worker_profile_id: workerId.data,
+          p_listing_id: listingId.data,
+        },
+      );
+      revalidate(id);
+      const inviteCode = inviteError
+        ? knownInviteErrorCode(inviteError.message)
+        : invitationId
+          ? null
+          : "WORKER_NOT_ELIGIBLE";
+      redirect(
+        inviteCode
+          ? `/dashboard/gigs/${id}?done=published&invite=${inviteCode}`
+          : `/dashboard/gigs/${id}?done=publishedInvited`,
+      );
+    }
   }
 
   revalidate(id);
