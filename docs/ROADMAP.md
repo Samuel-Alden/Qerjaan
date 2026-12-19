@@ -106,7 +106,8 @@ Deliver the five `docs/` files. **Exit:** the product owner approves ADR-1…ADR
 - **Acceptance:** PRD §15.11, §15.12.
 - **Tests:** full TS ↔ SQL edge-table parity test; a worker cannot confirm completion; an unrelated user cannot read the engagement.
 
-### M15: Notifications (MSG-04, MSG-05)
+### M15: Notifications (MSG-04, MSG-05) (implemented)
+- **As built:** `notifications` (ids and a type only) written by triggers on invitations, terms and engagements; `get_my_notifications`, `count_my_unread_notifications`, `mark_notifications_read`; a live bell in the header (Realtime) and a "Notifikasi" page. **M15-NOTIFICATIONS (recommended overnight, please confirm):** in-app only; no notifications for chat messages or system cancellations; expiry notifications with the M16 job.
 - `notifications` written inside transition RPCs; bell + history page; Realtime.
 - **Tests:** each transition notifies the right party; notification payloads contain no private location or contact data.
 

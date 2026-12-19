@@ -884,6 +884,31 @@ export const id = {
     inPerson:
       "Untuk pekerjaan tatap muka, sebisa mungkin bertemu di tempat umum atau profesional, dan beri tahu orang yang Anda percaya tentang rencana Anda (waktu, lokasi, dan dengan siapa Anda bertemu). Jika Anda merasa tidak aman, batalkan dan laporkan melalui aplikasi.",
   },
+  notifications: {
+    title: "Notifikasi",
+    bell: "Notifikasi",
+    bellUnread: "Notifikasi, {count} belum dibaca",
+    empty: "Belum ada notifikasi.",
+    markAll: "Tandai semua sudah dibaca",
+    unread: "Baru",
+    types: {
+      invitation_received: '{name} mengundang Anda untuk "{title}".',
+      invitation_accepted: '{name} menerima undangan Anda untuk "{title}".',
+      invitation_declined: '{name} menolak undangan Anda untuk "{title}".',
+      invitation_withdrawn: 'Undangan untuk "{title}" ditarik oleh klien.',
+      invitation_closed:
+        'Undangan untuk "{title}" ditutup karena kebutuhannya sudah terisi atau dibatalkan.',
+      terms_proposed: '{name} mengusulkan syarat untuk "{title}".',
+      engagement_confirmed: 'Syarat "{title}" telah disepakati dengan {name}.',
+      engagement_started: '{name} menandai "{title}" mulai dikerjakan.',
+      completion_submitted:
+        '{name} menandai "{title}" selesai. Mohon konfirmasi.',
+      changes_requested: '{name} meminta perbaikan untuk "{title}".',
+      engagement_completed: '{name} mengonfirmasi "{title}" selesai.',
+      engagement_cancelled: '{name} membatalkan "{title}".',
+    },
+    someone: "Seseorang",
+  },
   unavailability: {
     title: "Tanggal tidak tersedia",
     intro:

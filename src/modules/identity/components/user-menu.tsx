@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { getDictionary } from "@/lib/i18n";
+import { NotificationBell } from "@/modules/notifications/components/notification-bell";
+import { countMyUnreadNotifications } from "@/modules/notifications/queries";
+import { getMyProfile } from "@/modules/profiles/queries";
 import { signOut } from "../actions";
 import { getCurrentUser } from "../queries";
 
@@ -23,8 +26,20 @@ export async function UserMenu() {
     );
   }
 
+  // The bell is optional: a failure here must not break the header.
+  const profile = await getMyProfile().catch(() => null);
+  const unread = profile ? await countMyUnreadNotifications() : 0;
+
   return (
     <nav aria-label="Akun" className="flex items-center gap-2">
+      {profile ? (
+        // Remounts when the server count changes (e.g. after marking read).
+        <NotificationBell
+          key={unread}
+          profileId={profile.id}
+          initialCount={unread}
+        />
+      ) : null}
       <Button asChild variant="ghost" size="sm">
         <Link href="/dashboard">{t.dashboard}</Link>
       </Button>
