@@ -437,6 +437,32 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"worker_unavailability": {
+                  Row: {
+                    "created_at": string,"ends_on": string,"id": string,"profile_id": string,"starts_on": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"ends_on": string,"id"?: string,"profile_id": string,"starts_on": string
+                  }
+                  Update: {
+                    "created_at"?: string,"ends_on"?: string,"id"?: string,"profile_id"?: string,"starts_on"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "worker_unavailability_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "worker_unavailability_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -451,7 +477,10 @@ isOneToOne: true
                 }
           }
           Functions: {
-            "block_profile":
+            "add_my_unavailability":
+{ Args: { "p_ends_on": string,"p_starts_on": string }; Returns: string
+                           },
+"block_profile":
 { Args: { "p_profile_id": string }; Returns: undefined
                            },
 "complete_onboarding":
@@ -486,11 +515,19 @@ isOneToOne: true
               "account_type": Database["public"]['Enums']["account_type"],"age_attested_at": string,"area_label": string,"avatar_path": string,"bio": string,"business_verification_state": Database["public"]['Enums']["business_verification_state"],"contact_verified_at": string,"created_at": string,"display_name": string,"id": string,"is_client_enabled": boolean,"is_worker_enabled": boolean,"status": Database["public"]['Enums']["profile_status"],"timezone": string
             }[]
                            },
+"remove_my_unavailability":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "save_gig":
 { Args: { "p_address_text": string,"p_area_id": string,"p_budget_is_strict": boolean,"p_budget_max_idr": number,"p_budget_min_idr": number,"p_budget_type": Database["public"]['Enums']["gig_budget_type"],"p_category_id": string,"p_deadline_at": string,"p_deliverables": string,"p_delivery_mode": Database["public"]['Enums']["gig_delivery_mode"],"p_description": string,"p_ends_at": string,"p_gig_id": string,"p_schedule_type": Database["public"]['Enums']["gig_schedule_type"],"p_search_radius_m": number,"p_skill_ids": (string)[],"p_starts_at": string,"p_title": string }; Returns: string
                            },
 "save_listing":
 { Args: { "p_category_id": string,"p_delivery_mode": Database["public"]['Enums']["listing_delivery_mode"],"p_description": string,"p_lead_time_text": string,"p_listing_id": string,"p_price_idr": number,"p_price_type": Database["public"]['Enums']["listing_price_type"],"p_skill_ids": (string)[],"p_title": string }; Returns: string
+                           },
+"search_eligible_workers":
+{ Args: { "p_gig_id": string }; Returns: {
+              "area_label": string,"availability": string,"avatar_path": string,"display_name": string,"distance_band": string,"listing_id": string,"listing_title": string,"price_idr": number,"price_type": Database["public"]['Enums']["listing_price_type"],"skills_matched": number,"skills_required": number,"worker_profile_id": string
+            }[]
                            },
 "search_public_listings":
 { Args: { "p_area_id"?: string,"p_category_id"?: string,"p_cursor"?: string,"p_limit"?: number,"p_max_distance_m"?: number,"p_price_type"?: Database["public"]['Enums']["listing_price_type"],"p_skill_id"?: string,"p_sort"?: string,"p_work_mode"?: string }; Returns: {

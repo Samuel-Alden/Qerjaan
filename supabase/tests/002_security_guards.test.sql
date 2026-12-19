@@ -92,7 +92,11 @@ select set_eq(
     'save_gig(uuid,uuid,text,text,text,gig_delivery_mode,gig_budget_type,bigint,bigint,boolean,gig_schedule_type,timestamp with time zone,timestamp with time zone,timestamp with time zone,uuid,integer,text,uuid[])',
     'set_gig_status(uuid,gig_status,text)',
     'delete_gig_draft(uuid)',
-    'get_my_gigs(uuid)'
+    'get_my_gigs(uuid)',
+    -- M10: worker unavailability and eligible-worker search
+    'add_my_unavailability(date,date)',
+    'remove_my_unavailability(uuid)',
+    'search_eligible_workers(uuid)'
   ],
   'authenticated can execute exactly the allowlisted functions'
 );
@@ -233,6 +237,12 @@ select set_eq(
     'authenticated:public.gig_requests.status:SELECT',
     'authenticated:public.gig_requests.title:SELECT',
     'authenticated:public.gig_requests.updated_at:SELECT',
+    -- M10: unavailable ranges are owner-only (RLS)
+    'authenticated:public.worker_unavailability.created_at:SELECT',
+    'authenticated:public.worker_unavailability.ends_on:SELECT',
+    'authenticated:public.worker_unavailability.id:SELECT',
+    'authenticated:public.worker_unavailability.profile_id:SELECT',
+    'authenticated:public.worker_unavailability.starts_on:SELECT',
     -- M8: the blocker reads their own blocks (RLS: blocker only)
     'authenticated:public.blocks.blocked_profile_id:SELECT',
     'authenticated:public.blocks.blocker_profile_id:SELECT',

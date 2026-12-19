@@ -23,9 +23,14 @@ select results_eq(
        ('listing_price_min_idr', '1000'::jsonb),
        ('listing_writes_per_hour', '60'::jsonb),
        ('manual_max_active_invitations', '3'::jsonb),
+       ('match_max_candidates', '200'::jsonb),
+       ('match_searches_per_hour', '60'::jsonb),
        ('review_reveal_days', '14'::jsonb),
        ('scoring_version', '"v1"'::jsonb),
        ('terms_confirmation_timeout_hours', '24'::jsonb),
+       ('unavailability_max_days_ahead', '365'::jsonb),
+       ('unavailability_max_per_worker', '20'::jsonb),
+       ('unavailability_writes_per_hour', '30'::jsonb),
        ('undated_gig_expiry_days', '30'::jsonb)
   $$,
   'signed-in users read exactly the approved configuration defaults'

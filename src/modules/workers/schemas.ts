@@ -37,3 +37,19 @@ export const positionSchema = z.object({
 export function coarsen(value: number): number {
   return Math.round(value * 100) / 100;
 }
+
+/** A calendar date as sent by `<input type="date">` (YYYY-MM-DD). */
+const isoDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine((v) => {
+    const d = new Date(`${v}T00:00:00Z`);
+    return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v);
+  });
+
+/** An unavailable range (M10). Both ends inclusive; the server checks the rest. */
+export const unavailabilitySchema = z
+  .object({ startsOn: isoDate, endsOn: isoDate })
+  .refine((v) => v.endsOn >= v.startsOn, { path: ["endsOn"] });
+
+export const unavailabilityIdSchema = z.uuid();

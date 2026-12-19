@@ -73,9 +73,9 @@ Deliver the five `docs/` files. **Exit:** the product owner approves ADR-1…ADR
 - **Acceptance:** PRD §15.4, §15.5.
 - **Tests:** remote gig needs no location; physical gig cannot publish without one; another user cannot read `gig_locations`; budget checks; state edges draft → open → cancelled.
 
-### M10: Eligibility + scoring + manual discovery (GIG-03, MAT-01…05, MAT-09)
-- `eligible_workers` SQL function, `scoring v1` TS module, reason codes, `search_eligible_workers` RPC, results UI with explanations.
-- **Decided:** OQ-1 within both radii; OQ-15 at least one skill; OQ-16 strict budget. The v1 weights (PRD §7.2) still need product-owner sign-off before the M10 merge.
+### M10: Eligibility + scoring + manual discovery (GIG-03, MAT-01…05, MAT-09) (implemented)
+- `search_eligible_workers` RPC (hard filters in SQL, distance bands only), `scoring v1` TS module (`modules/matching/domain/score.ts`), reason codes, "Cari pekerja" results page; private `worker_unavailability` ranges with `add_my_unavailability` / `remove_my_unavailability`.
+- **Decided:** OQ-1 within both radii; OQ-15 at least one skill; OQ-16 strict budget. **M10-MATCHING (2026-12-19):** v1 weights 40/20/15/15/10 approved; unavailable date ranges added now; budget uses the cheapest matching listing with a fixed or starting price; 200 ranked, best 50 shown, 10 per page.
 - **Acceptance:** PRD §15.6, §15.7.
 - **Tests:** unit: scoring determinism, new worker neutral, remote re-normalisation, tie-break; pgTAP: 4 999 / 5 000 / 5 001 m boundary, worker radius < client radius excludes, remote ignores distance, blocked/suspended/unavailable/self excluded, no coordinates in output.
 

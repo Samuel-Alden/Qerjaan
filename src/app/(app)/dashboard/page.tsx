@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { getDictionary, interpolate } from "@/lib/i18n";
 import { requireUser } from "@/modules/identity/queries";
@@ -11,10 +12,13 @@ import { ProfileEditForm } from "@/modules/profiles/components/profile-edit-form
 import { getMyProfile } from "@/modules/profiles/queries";
 import { SkillPicker } from "@/modules/skills/components/skill-picker";
 import { getProfileSkills } from "@/modules/skills/queries";
+import { isIndonesianTimezone, localDate, PILOT_TIMEZONE } from "@/lib/time";
 import { LocationForm } from "@/modules/workers/components/location-form";
+import { UnavailabilityForm } from "@/modules/workers/components/unavailability-form";
 import { WorkerSettingsForm } from "@/modules/workers/components/worker-settings-form";
 import {
   getMyLocation,
+  getMyUnavailability,
   getServiceAreas,
   getWorkerSettings,
 } from "@/modules/workers/queries";
@@ -119,7 +123,7 @@ async function DashboardContent() {
         )}
       </div>
       {profile.is_worker_enabled ? (
-        <WorkerSections profileId={profile.id} />
+        <WorkerSections profileId={profile.id} timezone={profile.timezone} />
       ) : null}
       <div className="grid gap-4">
         <h2 className="text-lg font-semibold">{dict.profiles.edit.title}</h2>
@@ -129,11 +133,23 @@ async function DashboardContent() {
   );
 }
 
-async function WorkerSections({ profileId }: { profileId: string }) {
-  const [settings, location, areas] = await Promise.all([
+async function WorkerSections({
+  profileId,
+  timezone,
+}: {
+  profileId: string;
+  timezone: string;
+}) {
+  const tz = isIndonesianTimezone(timezone) ? timezone : PILOT_TIMEZONE;
+  await connection(); // reads the clock after request data
+  const now = new Date();
+  const today = localDate(now, tz);
+  const maxDate = localDate(new Date(now.getTime() + 365 * 86_400_000), tz);
+  const [settings, location, areas, ranges] = await Promise.all([
     getWorkerSettings(profileId),
     getMyLocation(profileId),
     getServiceAreas(),
+    getMyUnavailability(profileId, today),
   ]);
   return (
     <>
@@ -147,6 +163,10 @@ async function WorkerSections({ profileId }: { profileId: string }) {
       <div className="grid gap-4">
         <h2 className="text-lg font-semibold">{dict.workers.locationTitle}</h2>
         <LocationForm areas={areas} location={location} />
+      </div>
+      <div className="grid gap-4">
+        <h2 className="text-lg font-semibold">{dict.unavailability.title}</h2>
+        <UnavailabilityForm ranges={ranges} today={today} maxDate={maxDate} />
       </div>
     </>
   );

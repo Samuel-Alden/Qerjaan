@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { FormMessage } from "@/components/form-field";
+import { Button } from "@/components/ui/button";
 import { getDictionary, interpolate } from "@/lib/i18n";
 import { isIndonesianTimezone, PILOT_TIMEZONE } from "@/lib/time";
 import { GigActions } from "@/modules/gigs/components/gig-actions";
@@ -129,6 +130,16 @@ async function Gig({
           </>
         ) : null}
       </dl>
+
+      {gig.effectiveStatus === "open" ? (
+        <div>
+          <Button asChild>
+            <Link href={`/dashboard/gigs/${gig.id}/workers`}>
+              {dict.matching.find}
+            </Link>
+          </Button>
+        </div>
+      ) : null}
 
       <GigActions gigId={gig.id} effectiveStatus={gig.effectiveStatus} />
     </article>

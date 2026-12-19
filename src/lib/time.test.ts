@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatDateRange,
+  localDate,
   formatMonthYear,
   INDONESIAN_TIMEZONES,
   PILOT_TIMEZONE,
@@ -72,5 +74,23 @@ describe("formatDateTime", () => {
     expect(text).toContain("2026");
     expect(text).toMatch(/09[.:]30/);
     expect(text.endsWith("WITA")).toBe(true);
+  });
+});
+
+describe("localDate / formatDateRange", () => {
+  it("gives today's date in the zone, across midnight", () => {
+    const t = new Date("2026-12-19T17:30:00Z");
+    expect(localDate(t, "Asia/Jakarta")).toBe("2026-12-20");
+    expect(localDate(new Date("2026-12-19T15:30:00Z"), "Asia/Makassar")).toBe(
+      "2026-12-19",
+    );
+  });
+
+  it("formats single days and ranges in Indonesian", () => {
+    expect(formatDateRange("2026-12-24", "2026-12-24")).toMatch(/24 Des 2026/);
+    const range = formatDateRange("2026-12-24", "2026-12-28");
+    expect(range).toMatch(/24/);
+    expect(range).toMatch(/28/);
+    expect(() => formatDateRange("x", "2026-12-28")).toThrow(RangeError);
   });
 });

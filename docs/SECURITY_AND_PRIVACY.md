@@ -66,7 +66,7 @@ RLS is **enabled on every table in `public`**. Default privileges revoke everyth
 | service_areas (M5) | names of active areas (no `centre`) | same | – (migrations) | – | – | – |
 | worker_settings | active, worker-enabled profiles | same + own | RPC only | RPC only | – | – (M18) |
 | **worker_locations** | – (no grant) | **own only, without `service_point`** | RPC only | RPC only | RPC only (`delete_my_location`) | – (svc for investigation, audited) |
-| availability_windows (M10) | – | own; eligibility RPC reads it | own | own | own | SELECT |
+| worker_unavailability (M10) | – | own; eligibility RPC reads it as yes/no | RPC | – | RPC | SELECT (own) |
 | service_listings | active, not hidden, owner active + worker-enabled, category usable | same + own (any status) | RPC only (`save_listing`, `duplicate_listing`) | RPC only (`save_listing`, `set_listing_status`); `is_hidden` – | – (archive instead) | SELECT all; hide via RPC (M18) |
 | service_listing_skills | with a visible listing, usable skills only | same | RPC only | RPC only | RPC only | SELECT |
 | listing_media (P1) | metadata of pub listings; files via signed URL | pub + own | own | own | own | SELECT; hide via RPC |
@@ -187,6 +187,19 @@ No critical or high findings. Fixed in M9: open window gigs stay editable after 
 | Cancelling a gig that is already past its date stores `cancelled`, not `expired` | Analytics consistency | Intended: the client's explicit action wins; the M16 job only touches gigs still `open` |
 | Concurrent publishes against the open-gig cap are serialised by the profile row lock, but pgTAP cannot test concurrency | Cap bypass if the lock were removed | Integration tests (when added) |
 
+### 4.9 Manual discovery (M10): accepted risk and follow-ups
+
+No critical or high findings. Fixed in M10: paging no longer re-runs the rate-limited search (results are paged in the browser); a partial overlap with an unavailable range is not distinguishable from "free" (it would reveal single days off); skills in disabled categories count neither as required nor as matched; the search reads the caller's profile without a row lock.
+
+**Accepted risk (extends M7-RISK):** a client can open gigs at chosen kelurahan and radii and see which **named** workers appear in which distance band, and so infer a worker's kelurahan and, from when they stop appearing, their travel radius. Never an address or a precise point (stored points are kelurahan centres). Mitigations: owner-only, open gigs only, 10 open gigs and 60 gig changes per hour, 60 searches per hour, OQ-17 locks once invitations exist.
+
+| Finding | Risk | Planned in |
+|---|---|---|
+| Workers are discoverable by name, photo and kecamatan once they offer services, even without a published listing | Wider exposure than listing browse | **Product question for the owner** (keep, or require a listing / an explicit "can be found" opt-in) |
+| Unavailable dates are stored as dates in the worker's timezone; changing the timezone later shifts them | Off by up to two hours | Accepted for the pilot (WITA by default) |
+| A per-day cap on distinct gig areas searched would slow location probing further | Inference speed | Revisit with the edge rate limits before beta (M20) |
+| The rate limiter refunds attempts that fail later in the same call (M2 gap) | Unlimited failing calls, which write nothing | M11 limiter fix |
+
 ---
 
 ## 5. Server-side authorization rules (first layer)
@@ -220,7 +233,8 @@ Error responses never reveal whether a resource exists when the caller is not en
 | Invitations created | 20 / hour / client profile |
 | Messages sent | 60 / 10 min / profile |
 | Reports filed | 10 / day / profile |
-| Worker search RPC | 60 / 10 min / profile |
+| Worker search RPC | 60 / hour / client (`match_searches_per_hour`); results are paged in the browser so paging costs nothing (M10) |
+| Unavailable ranges | 30 / hour / worker (`unavailability_writes_per_hour`), 20 current ranges max (M10) |
 | Gig changes | 60 / hour / client (`gig_writes_per_hour`), 10 open gigs max (`gig_max_open_per_client`) (M9) |
 | Block / unblock | 30 / hour / profile (`block_writes_per_hour`), 500 blocks max (`block_max_per_profile`) (M8) |
 | Public listing search | 120 / 10 min per visitor IP, **at the hosting edge** (Vercel firewall or equivalent), before beta: the database only sees the app server's IP (§4.6) |

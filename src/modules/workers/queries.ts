@@ -74,3 +74,30 @@ export async function getMyLocation(
     travelRadiusM: data.travel_radius_m,
   };
 }
+
+export type UnavailableRange = { id: string; startsOn: string; endsOn: string };
+
+/**
+ * The signed-in worker's current and future unavailable ranges (RLS: owner
+ * only). `today` is the worker's local date (YYYY-MM-DD).
+ */
+export async function getMyUnavailability(
+  profileId: string,
+  today: string,
+): Promise<UnavailableRange[]> {
+  await connection();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("worker_unavailability")
+    .select("id, starts_on, ends_on")
+    .eq("profile_id", profileId)
+    .gte("ends_on", today)
+    .order("starts_on")
+    .order("ends_on");
+  if (error) throw new Error(`worker_unavailability failed: ${error.code}`);
+  return (data ?? []).map((r) => ({
+    id: r.id,
+    startsOn: r.starts_on,
+    endsOn: r.ends_on,
+  }));
+}
