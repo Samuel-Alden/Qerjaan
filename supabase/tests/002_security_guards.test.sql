@@ -82,7 +82,12 @@ select set_eq(
     'set_listing_status(uuid,listing_status)',
     'duplicate_listing(uuid)',
     -- M7: listing search
-    'search_public_listings(uuid,uuid,text,listing_price_type,uuid,integer,text,text,integer)'
+    'search_public_listings(uuid,uuid,text,listing_price_type,uuid,integer,text,text,integer)',
+    -- M8: blocks (block_peer_ids is used by the profiles RLS policy)
+    'private.block_peer_ids()',
+    'block_profile(uuid)',
+    'unblock_profile(uuid)',
+    'get_my_blocks()'
   ],
   'authenticated can execute exactly the allowlisted functions'
 );
@@ -190,6 +195,10 @@ select set_eq(
     'anon:public.public_profiles.is_contact_verified:SELECT',
     'anon:public.public_profiles.is_worker_enabled:SELECT',
     'anon:public.public_profiles.member_since:SELECT',
+    -- M8: the blocker reads their own blocks (RLS: blocker only)
+    'authenticated:public.blocks.blocked_profile_id:SELECT',
+    'authenticated:public.blocks.blocker_profile_id:SELECT',
+    'authenticated:public.blocks.created_at:SELECT',
     'authenticated:public.app_config.created_at:SELECT',
     'authenticated:public.app_config.description:SELECT',
     'authenticated:public.app_config.key:SELECT',

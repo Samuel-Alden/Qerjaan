@@ -19,6 +19,44 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"blocks": {
+                  Row: {
+                    "blocked_profile_id": string,"blocker_profile_id": string,"created_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "blocked_profile_id": string,"blocker_profile_id": string,"created_at"?: string
+                  }
+                  Update: {
+                    "blocked_profile_id"?: string,"blocker_profile_id"?: string,"created_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "blocks_blocked_profile_id_fkey"
+      columns: ["blocked_profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "blocks_blocked_profile_id_fkey"
+      columns: ["blocked_profile_id"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "blocks_blocker_profile_id_fkey"
+      columns: ["blocker_profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "blocks_blocker_profile_id_fkey"
+      columns: ["blocker_profile_id"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"business_details": {
                   Row: {
                     "created_at": string,"profile_id": string,"updated_at": string,"verification_method": string | null,"verification_state": Database["public"]['Enums']["business_verification_state"],"verified_at": string | null
@@ -329,7 +367,10 @@ isOneToOne: true
                 }
           }
           Functions: {
-            "complete_onboarding":
+            "block_profile":
+{ Args: { "p_profile_id": string }; Returns: undefined
+                           },
+"complete_onboarding":
 { Args: { "p_account_type": Database["public"]['Enums']["account_type"],"p_age_attested": boolean,"p_display_name": string,"p_is_client_enabled": boolean,"p_is_worker_enabled": boolean,"p_timezone": string }; Returns: string
                            },
 "delete_my_location":
@@ -341,6 +382,11 @@ isOneToOne: true
 "find_nearest_service_area":
 { Args: { "p_lat": number,"p_lng": number }; Returns: {
               "district": string,"id": string,"name": string
+            }[]
+                           },
+"get_my_blocks":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "avatar_path": string,"blocked_at": string,"display_name": string,"profile_id": string
             }[]
                            },
 "get_my_profile":
@@ -375,6 +421,9 @@ isOneToOne: true
                            },
 "set_my_worker_settings":
 { Args: { "p_accepts_physical": boolean,"p_accepts_remote": boolean,"p_is_available": boolean }; Returns: undefined
+                           },
+"unblock_profile":
+{ Args: { "p_profile_id": string }; Returns: undefined
                            }
           }
           Enums: {

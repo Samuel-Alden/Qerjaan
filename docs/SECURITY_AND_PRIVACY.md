@@ -86,7 +86,7 @@ RLS is **enabled on every table in `public`**. Default privileges revoke everyth
 | messages | – | participant, not hidden | RPC (`send_message`) | – | – | SELECT when linked to a report; hide via RPC |
 | notifications | – | own | RPC/trigger | own `read_at` only | own | – |
 | reviews | published, not hidden | published + own | RPC | – | – | SELECT; hide via RPC |
-| blocks | – | own (as blocker only; blocked user cannot see who blocked them) | RPC | – | RPC | SELECT |
+| blocks | – | own (as blocker only; blocked user cannot see who blocked them) | RPC (`block_profile`, `unblock_profile`, `get_my_blocks`) | – | RPC | SELECT |
 | reports | – | own (as reporter; limited columns) | RPC | – | – | ✓ all; status via RPC |
 | moderation_notes | – | – | staff | – | – | ✓ |
 | moderation_actions | – | – | RPC (staff) | – | – | SELECT (append-only for all) |
@@ -162,6 +162,19 @@ RLS is **enabled on every table in `public`**. Default privileges revoke everyth
 | Visibility rules are repeated by hand in the definer function | Future drift from RLS | Guarded by the parity test in `012_listing_search` (results ⊆ RLS-visible); extend it when rules change |
 | Direct callers of `find_nearest_service_area` send unrounded coordinates (rounding happens in the database) | Approximate position in request logs | Same log settings as §4.4 |
 
+### 4.7 Blocks (M8): accepted risk and follow-ups
+
+**Accepted (product owner, 2026-12-19):** a blocked person can infer the block, because the blocker's profile is "not found" while signed in but visible signed out (and to anyone else). Inherent to hiding both ways.
+
+Fixed in M8 after the security review: only **active** profiles can be blocked (a non-active one gets the same `PROFILE_NOT_FOUND` as an unknown id), and `get_my_blocks` drops the name and avatar of blocked profiles that are no longer active. `private` is not an exposed API schema (`supabase/config.jsonc` `api.schemas`), so `private.block_peer_ids()` is reachable only through RLS policies.
+
+| Finding | Risk | Planned in |
+|---|---|---|
+| The 500 cap limits how many people one profile blocks, not how many block one profile. Many (sybil) accounts blocking one person grow that person's `block_peer_ids()` array, slowing their profile and search queries | Targeted slowdown; needs mass account creation | With the sign-up abuse controls before beta (§8.1, CAPTCHA and per-IP limits); revisit the array approach in the M20 load test |
+| Avatars are in a public bucket: a blocked person who kept an avatar URL can still load the image | Minor; the URL is no longer shown to them | Accepted; revisit if avatars become private (signed URLs) |
+| A suspended blocker cannot unblock (RPCs need an active profile); their blocks stay in force | Design choice, no leak | Revisit with moderation (M18) |
+| Failed block attempts (unknown id, cap reached, self) roll back the rate-limit counter (the M2 limiter gap) | Unlimited failed attempts; with the fix above they reveal nothing | Fixed with the limiter redesign (M11) |
+
 ---
 
 ## 5. Server-side authorization rules (first layer)
@@ -196,6 +209,7 @@ Error responses never reveal whether a resource exists when the caller is not en
 | Messages sent | 60 / 10 min / profile |
 | Reports filed | 10 / day / profile |
 | Worker search RPC | 60 / 10 min / profile |
+| Block / unblock | 30 / hour / profile (`block_writes_per_hour`), 500 blocks max (`block_max_per_profile`) (M8) |
 | Public listing search | 120 / 10 min per visitor IP, **at the hosting edge** (Vercel firewall or equivalent), before beta: the database only sees the app server's IP (§4.6) |
 | Sign-up / OTP / recovery | Supabase Auth built-in limits |
 

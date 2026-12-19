@@ -5,7 +5,9 @@ import { getDictionary, interpolate } from "@/lib/i18n";
 import { formatMonthYear } from "@/lib/time";
 import { ProfileAvatar } from "@/modules/profiles/components/profile-avatar";
 import { ProfileBadges } from "@/modules/profiles/components/profile-badges";
-import { getPublicProfile } from "@/modules/profiles/queries";
+import { getCurrentUser } from "@/modules/identity/queries";
+import { getMyProfile, getPublicProfile } from "@/modules/profiles/queries";
+import { BlockButton } from "@/modules/safety/components/block-button";
 import { SkillList } from "@/modules/skills/components/skill-list";
 import { getProfileSkills } from "@/modules/skills/queries";
 import { ListingCard } from "@/modules/listings/components/listing-card";
@@ -74,6 +76,7 @@ async function PublicProfile({
       <PublicWorkerStatus profileId={profile.id} />
       <SkillList skills={await getProfileSkills(profile.id)} />
       <PublicListings profileId={profile.id} />
+      <BlockControl profileId={profile.id} name={profile.display_name} />
       {profile.member_since ? (
         <p className="text-sm text-muted-foreground">
           {interpolate(t.memberSince, {
@@ -83,6 +86,21 @@ async function PublicProfile({
       ) : null}
     </article>
   );
+}
+
+/** "Blokir" for signed-in users with a profile, on profiles other than their own. */
+async function BlockControl({
+  profileId,
+  name,
+}: {
+  profileId: string;
+  name: string;
+}) {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const me = await getMyProfile();
+  if (!me || me.id === profileId) return null;
+  return <BlockButton profileId={profileId} name={name} />;
 }
 
 async function PublicWorkerStatus({ profileId }: { profileId: string }) {
