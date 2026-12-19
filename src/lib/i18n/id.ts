@@ -575,6 +575,54 @@ export const id = {
       rateLimited: "Terlalu banyak perubahan. Silakan coba lagi nanti.",
     },
   },
+  matching: {
+    title: "Pekerja yang cocok",
+    find: "Cari pekerja",
+    intro:
+      "Daftar ini berisi pekerja yang memenuhi kebutuhan Anda, diurutkan menurut kecocokan keahlian, ketersediaan, jarak, dan anggaran. Urutan bukan jaminan kualitas: periksa profil dan layanan mereka.",
+    none: "Belum ada pekerja yang cocok. Coba perluas jarak pencarian, kurangi keahlian yang diminta, atau periksa anggaran ketat.",
+    notOpen:
+      "Pencarian pekerja hanya tersedia untuk kebutuhan yang sedang dibuka.",
+    inviteSoon: "Undangan akan tersedia segera.",
+    viewProfile: "Lihat profil",
+    viewListing: "Lihat layanan: {title}",
+    page: "Halaman {page} dari {pages}",
+    next: "Berikutnya",
+    previous: "Sebelumnya",
+    back: "Kembali ke kebutuhan",
+    reasons: {
+      skills: "Cocok {matched} dari {required} keahlian yang Anda minta",
+      radius: "Dalam radius {km} km Anda",
+      available: "Tersedia pada waktu Anda",
+      price: "Harga layanan sesuai anggaran Anda",
+    },
+    errors: {
+      rateLimited: "Terlalu banyak pencarian. Silakan coba lagi nanti.",
+      notFound: "Kebutuhan tidak ditemukan.",
+    },
+  },
+  unavailability: {
+    title: "Tanggal tidak tersedia",
+    intro:
+      "Tambahkan tanggal saat Anda tidak dapat menerima pekerjaan. Tanggal ini tidak ditampilkan kepada siapa pun; kami hanya tidak menampilkan Anda untuk kebutuhan yang seluruh waktunya jatuh pada tanggal tersebut.",
+    from: "Dari tanggal",
+    to: "Sampai tanggal",
+    add: "Tambah tanggal",
+    remove: "Hapus",
+    removeLabel: "Hapus {range}",
+    empty: "Belum ada tanggal tidak tersedia.",
+    added: "Tanggal tidak tersedia ditambahkan.",
+    removed: "Tanggal tidak tersedia dihapus.",
+    errors: {
+      invalidDates: "Tanggal akhir tidak boleh sebelum tanggal mulai.",
+      inPast: "Tanggal sudah lewat.",
+      tooFar: "Tanggal maksimal satu tahun dari sekarang.",
+      limitReached:
+        "Anda sudah memiliki jumlah maksimal rentang tanggal. Hapus salah satunya terlebih dahulu.",
+      notFound: "Rentang tanggal tidak ditemukan.",
+      rateLimited: "Terlalu banyak perubahan. Silakan coba lagi nanti.",
+    },
+  },
   safety: {
     block: {
       button: "Blokir",

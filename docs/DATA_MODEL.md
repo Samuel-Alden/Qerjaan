@@ -29,7 +29,7 @@ erDiagram
   profiles ||--o| business_details : "if business"
   profiles ||--o| worker_settings : "if worker"
   profiles ||--o| worker_locations : "private"
-  profiles ||--o{ availability_windows : has
+  profiles ||--o{ worker_unavailability : has
   profiles ||--o{ profile_skills : has
   skills ||--o{ profile_skills : ""
   categories ||--o{ skills : groups
@@ -160,7 +160,9 @@ Implemented in M5 with the product owner's location decisions (2026-12-18): work
 
 `set_my_service_area()` also sets `profiles.area_label` to the district. `delete_my_location()` (PRD §8) deletes the row, switches off `accepts_physical`, sets `is_available = false` if no kind of work remains, and clears `area_label`; it works for any own profile, including suspended ones. `find_nearest_service_area(lat, lng)` (active worker profiles only) rounds the position to 2 decimals and returns the nearest active area within 15 km, or nothing. A trigger deletes the location, switches off in-person work and clears `area_label` when a profile turns off `is_worker_enabled`.
 
-**`availability_windows`**: deferred to M10 (product owner decision), when matching first checks schedules. Planned shape: `id`, `profile_id`, `starts_at`, `ends_at` (check `ends_at > starts_at`), `kind` enum `available` | `unavailable`. A recurring weekly calendar (SK-08) is P1.
+**`worker_unavailability`** (as built, M10; replaces the planned `availability_windows`): `id`, `profile_id` → profiles (cascade), `starts_on date`, `ends_on date` (inclusive, check `ends_on >= starts_on`), `created_at`. Dates are in the worker's own `profiles.timezone`; a later timezone change shifts them (accepted, §4.9 of SECURITY_AND_PRIVACY). Owner-readable only; writes via `add_my_unavailability` (past starts trimmed to today; ends at most `unavailability_max_days_ahead` 365 days ahead; at most `unavailability_max_per_worker` 20 current ranges; `unavailability_writes_per_hour` 30) and `remove_my_unavailability`. Deleted when the profile stops offering services. Matching only uses them as a yes/no check: a range covering the gig's whole period excludes the worker. A recurring weekly calendar (SK-08) is P1.
+
+**`search_eligible_workers(p_gig_id)`** (M10): the gig owner's open gig only; returns at most `match_max_candidates` (200) rows of public profile fields, `skills_matched` / `skills_required`, `distance_band`, `availability` (`free` | `unknown`), and the cheapest matching listing (`listing_id`, `listing_title`, `price_type`, `price_idr`). Never metres or coordinates. Rate limited by `match_searches_per_hour` (60). Workers without a `worker_settings` row count as the table defaults (available, remote only).
 
 ### 3.4 Service listings
 

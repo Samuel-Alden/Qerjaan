@@ -91,3 +91,27 @@ export function formatDateTime(iso: string, tz: IndonesianTimezone): string {
   }).format(date);
   return `${text} ${timezoneAbbreviation(tz)}`;
 }
+
+/** Today's date in `tz` as YYYY-MM-DD (for `<input type="date">` bounds). */
+export function localDate(now: Date, tz: IndonesianTimezone): string {
+  if (Number.isNaN(now.getTime())) throw new RangeError("Invalid date");
+  return new Date(now.getTime() + OFFSET_MINUTES[tz] * 60_000)
+    .toISOString()
+    .slice(0, 10);
+}
+
+/** "24–28 Des 2026" style range of calendar dates (YYYY-MM-DD, inclusive). */
+export function formatDateRange(startsOn: string, endsOn: string): string {
+  const start = new Date(`${startsOn}T00:00:00Z`);
+  const end = new Date(`${endsOn}T00:00:00Z`);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    throw new RangeError("Invalid date");
+  }
+  const fmt = new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  return startsOn === endsOn ? fmt.format(start) : fmt.formatRange(start, end);
+}

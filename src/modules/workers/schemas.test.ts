@@ -3,6 +3,7 @@ import {
   coarsen,
   positionSchema,
   serviceAreaSchema,
+  unavailabilitySchema,
   workerSettingsSchema,
 } from "./schemas";
 
@@ -50,5 +51,33 @@ describe("positionSchema", () => {
     expect(positionSchema.safeParse({ lat: Number.NaN, lng: 0 }).success).toBe(
       false,
     );
+  });
+});
+
+describe("unavailabilitySchema", () => {
+  it("accepts a single day and a range", () => {
+    expect(
+      unavailabilitySchema.safeParse({
+        startsOn: "2026-12-24",
+        endsOn: "2026-12-24",
+      }).success,
+    ).toBe(true);
+    expect(
+      unavailabilitySchema.safeParse({
+        startsOn: "2026-12-24",
+        endsOn: "2027-01-02",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects reversed, impossible and malformed dates", () => {
+    for (const v of [
+      { startsOn: "2026-12-28", endsOn: "2026-12-24" },
+      { startsOn: "2026-02-30", endsOn: "2026-03-01" },
+      { startsOn: "24-12-2026", endsOn: "2026-12-28" },
+      { startsOn: "", endsOn: "2026-12-28" },
+    ]) {
+      expect(unavailabilitySchema.safeParse(v).success).toBe(false);
+    }
   });
 });

@@ -10,6 +10,8 @@ import {
   coarsen,
   positionSchema,
   serviceAreaSchema,
+  unavailabilityIdSchema,
+  unavailabilitySchema,
   workerSettingsSchema,
 } from "./schemas";
 
@@ -132,4 +134,74 @@ export async function findNearestArea(
   if (error) return { ok: false, reason: "error" };
   const area = data?.[0];
   return area ? { ok: true, area } : { ok: false, reason: "outside" };
+}
+
+function unavailabilityMessage(code: string | undefined): string {
+  const dict = getDictionary();
+  const e = dict.unavailability.errors;
+  switch (code) {
+    case "INVALID_DATES":
+      return e.invalidDates;
+    case "DATES_IN_PAST":
+      return e.inPast;
+    case "DATES_TOO_FAR":
+      return e.tooFar;
+    case "UNAVAILABILITY_LIMIT_REACHED":
+      return e.limitReached;
+    case "UNAVAILABILITY_NOT_FOUND":
+      return e.notFound;
+    case "RATE_LIMITED":
+      return e.rateLimited;
+    default:
+      return messageFor(code);
+  }
+}
+
+/** Adds an unavailable date range (M10). Private to the worker. */
+export async function addUnavailability(
+  _prev: WorkerFormState,
+  formData: FormData,
+): Promise<WorkerFormState> {
+  await requireProfileId();
+  const parsed = unavailabilitySchema.safeParse({
+    startsOn: formData.get("startsOn"),
+    endsOn: formData.get("endsOn"),
+  });
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: getDictionary().unavailability.errors.invalidDates,
+    };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("add_my_unavailability", {
+    p_starts_on: parsed.data.startsOn,
+    p_ends_on: parsed.data.endsOn,
+  });
+  if (error)
+    return { status: "error", message: unavailabilityMessage(error.message) };
+  revalidatePath("/dashboard");
+  return { status: "success", message: getDictionary().unavailability.added };
+}
+
+export async function removeUnavailability(
+  _prev: WorkerFormState,
+  formData: FormData,
+): Promise<WorkerFormState> {
+  await requireProfileId();
+  const parsed = unavailabilityIdSchema.safeParse(formData.get("id"));
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: getDictionary().unavailability.errors.notFound,
+    };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("remove_my_unavailability", {
+    p_id: parsed.data,
+  });
+  if (error)
+    return { status: "error", message: unavailabilityMessage(error.message) };
+  revalidatePath("/dashboard");
+  return { status: "success", message: getDictionary().unavailability.removed };
 }
