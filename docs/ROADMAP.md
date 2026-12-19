@@ -61,9 +61,11 @@ Deliver the five `docs/` files. **Exit:** the product owner approves ADR-1…ADR
 
 ## Phase 3: Gig requests and manual discovery
 
-### M8: Blocks, data layer (MOD-02, part)
-- `blocks` table + `create_block`/`remove_block` RPCs + `is_blocked(a,b)` helper. UI: "Block" on profiles. It comes early because it is a hard matching filter.
-- **Tests:** block in either direction is detected; the blocked user cannot see who blocked them.
+### M8: Blocks, data layer (MOD-02, part) (implemented)
+- **Decided (2026-12-19):** a block hides both people from each other while signed in (profiles, listings, search); signed-out visitors are unaffected; the blocked person is never told; "Blokir" on profiles, unblock from `/dashboard/blocks`; 30 actions/hour, 500 blocks max.
+- `blocks` table + `block_profile`/`unblock_profile`/`get_my_blocks` RPCs + `private.is_blocked(a,b)` (for M10–M12) and `private.block_peer_ids()` (used by the profiles RLS policy; listings, skills, settings and `public_profiles` follow through RLS). It comes early because it is a hard matching filter.
+- **Later milestones must:** close pending invitations and lock conversations on block (M11/M12), skip blocked pairs in eligibility (M10), and decide what a block does to a confirmed engagement (OQ-24, M13/M14).
+- **Tests:** block in either direction hides both ways; the blocked user cannot see who blocked them; anon and moderators unaffected; caps and rate limit; e2e block → hidden both ways → unblock.
 
 ### M9: Gig requests (GIG-01, GIG-02)
 - `gig_requests`, `gig_locations`, `gig_request_skills`; create/edit wizard; physical vs remote validation; radius choices 5/10/25/50 km (+ custom if approved); publish/cancel RPCs; client dashboard list.

@@ -420,6 +420,33 @@ export const id = {
     notTakingWork: "Tidak menerima pekerjaan",
     invalid: "Saringan tidak valid. Menampilkan semua layanan.",
   },
+  safety: {
+    block: {
+      button: "Blokir",
+      confirm:
+        "Blokir {name}? Saat masuk, Anda dan {name} tidak akan saling melihat profil dan layanan, dan nantinya tidak dapat saling mengundang atau mengirim pesan. {name} tidak diberi tahu.",
+    },
+    blocks: {
+      title: "Pengguna yang diblokir",
+      intro:
+        "Orang yang Anda blokir tidak diberi tahu. Selama pemblokiran berlaku, Anda dan mereka tidak saling melihat profil dan layanan saat masuk. Pengunjung yang tidak masuk tetap dapat melihat keduanya.",
+      empty: "Anda belum memblokir siapa pun.",
+      unblock: "Buka blokir",
+      unblockConfirm: "Buka blokir {name}?",
+      unavailable: "Profil tidak tersedia",
+    },
+    messages: {
+      blocked: "Pengguna telah diblokir.",
+      unblocked: "Blokir telah dibuka.",
+    },
+    errors: {
+      cannotBlockSelf: "Anda tidak dapat memblokir diri sendiri.",
+      notFound: "Profil tidak ditemukan.",
+      limitReached:
+        "Anda telah mencapai batas jumlah pengguna yang dapat diblokir.",
+      rateLimited: "Terlalu banyak tindakan. Silakan coba lagi nanti.",
+    },
+  },
   dashboard: {
     title: "Dasbor",
     signedInAs: "Masuk sebagai {email}",

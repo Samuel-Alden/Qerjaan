@@ -3,6 +3,10 @@
 begin;
 select plan(36);
 
+-- Isolate the tests from whatever else the local database holds (e.g. e2e
+-- listings): hide every existing listing. Rolled back with the transaction.
+update public.service_listings set is_hidden = true where not is_hidden;
+
 -- Test neighbourhoods: the searcher's area and worker areas at known distances.
 insert into public.service_areas (slug, city, district, name, centre)
 select v.slug, 'Kota Uji', 'Kecamatan Uji', v.name,

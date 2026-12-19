@@ -76,6 +76,12 @@ async function DashboardContent() {
             </Link>
           ) : null}
           <Link
+            href="/dashboard/blocks"
+            className="underline underline-offset-4"
+          >
+            {dict.safety.blocks.title}
+          </Link>
+          <Link
             href="/account/update-password"
             className="underline underline-offset-4"
           >
