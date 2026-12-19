@@ -240,6 +240,23 @@ No critical or high findings. Realtime delivery is filtered per subscriber by th
 | An open Realtime channel keeps its token until it expires (about 1 h) | Policies are still checked per event (block and suspension apply) | The ban flow must also suspend the profile (M18) |
 | `mark_conversation_read` is not rate limited | Writes only the caller's own row | Accepted |
 
+### 4.13 Engagement lifecycle (M14): follow-ups from the security review
+
+No critical or high findings. Fixed in M14:
+- **Block reason:** a block-cancelled engagement reads as a neutral "cancelled by the system" (`cancel_reason` and timeline `system`), so an unblock does not reveal who blocked whom.
+- **Re-invite cooldown:** it also applies after a cancelled engagement with the same worker on the same gig.
+- **Page crash:** `?done=` values are looked up with `Object.hasOwn`; prototype keys previously crashed the page.
+- **Oversized notes:** an oversized cancel note is rejected before any processing.
+- **No ranking boost:** reopening keeps a dated gig's original publish time.
+
+| Finding | Risk | Planned in |
+|---|---|---|
+| After a cancel and reopen, the previous worker's old invitation still shows the live gig text, kecamatan and a distance band (not the address), like a declined invitation | Small, approximate location hints if the client moves the gig | Consider a frozen summary for ended invitations (M18) |
+| `completion_submitted` has no exit if the client never responds (OQ-7: no auto-complete) | A stuck engagement | Reports (M18) |
+| `no_show` and `safety` reasons are shown to the other party without a dispute path | Reputation | Reports and moderation (M18) |
+| An active party can advance an engagement with a suspended counterpart | Intended for now | Revisit with moderation (M18) |
+| The reopen expiry check duplicates `gig_is_expired` logic (which needs `status = 'open'`) | Drift | Refactor when the M16 expiry job lands |
+
 ---
 
 ## 5. Server-side authorization rules (first layer)
@@ -274,6 +291,7 @@ Error responses never reveal whether a resource exists when the caller is not en
 | Invitation responses | 60 / hour / worker (`invitation_responses_per_hour`) (M11) |
 | Messages sent | 60 / 10 min / profile (`messages_per_10_minutes`) (M12) |
 | Terms proposals and confirmations | 30 / hour / profile (`terms_writes_per_hour`) (M13) |
+| Engagement status changes | 60 / hour / profile (`engagement_writes_per_hour`) (M14) |
 | Reports filed | 10 / day / profile |
 | Worker search RPC | 60 / hour / client (`match_searches_per_hour`); results are paged in the browser so paging costs nothing (M10) |
 | Unavailable ranges | 30 / hour / worker (`unavailability_writes_per_hour`), 20 current ranges max (M10) |

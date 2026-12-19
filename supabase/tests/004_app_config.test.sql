@@ -11,6 +11,7 @@ select results_eq(
        ('auto_match_max_attempts', '5'::jsonb),
        ('block_max_per_profile', '500'::jsonb),
        ('block_writes_per_hour', '30'::jsonb),
+       ('engagement_writes_per_hour', '60'::jsonb),
        ('gig_budget_max_idr', '100000000'::jsonb),
        ('gig_budget_min_idr', '1000'::jsonb),
        ('gig_max_drafts_per_client', '20'::jsonb),

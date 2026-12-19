@@ -99,7 +99,8 @@ Deliver the five `docs/` files. **Exit:** the product owner approves ADR-1…ADR
 - **Acceptance:** PRD §15.10.
 - **Tests:** confirming a stale version fails; one confirmation never creates an engagement; a direct insert into `engagements` is denied; a second engagement for the same gig is rejected.
 
-### M14: Engagement lifecycle (ENG-03, ENG-08)
+### M14: Engagement lifecycle (ENG-03, ENG-08) (implemented)
+- **As built:** `transition_engagement` (start, submit completion, confirm completion, request changes, cancel with reason), `resolve_cancelled_gig` (reopen or close, PRD-8), `get_engagement_timeline`; the transition table lives in SQL (`private.engagement_transitions()`) and TS (`domain/transitions.ts`) with parity tests. **M14-LIFECYCLE (recommended overnight, please confirm):** who does what, the cancellation reasons, reopening only before the gig's date, chat open after completion and closed after cancellation.
 - `transition_engagement`: start, submit completion, confirm completion, cancel with a structured reason; timeline UI from `engagement_events`.
 - **Decided:** OQ-7 request changes, no auto-complete; PRD-8 client chooses reopen or close.
 - **Acceptance:** PRD §15.11, §15.12.

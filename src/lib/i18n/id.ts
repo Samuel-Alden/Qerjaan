@@ -805,9 +805,67 @@ export const id = {
       cancelled: "Dibatalkan",
       under_review: "Sedang ditinjau",
     },
-    cancelledBlocked:
-      "Dibatalkan karena salah satu pihak memblokir pihak lain.",
-    nextSteps: "Langkah berikutnya (segera hadir): menandai mulai dan selesai.",
+    cancelledSystem: "Dibatalkan oleh sistem.",
+    actions: {
+      start: "Tandai mulai dikerjakan",
+      submit_completion: "Tandai selesai",
+      confirm_completion: "Konfirmasi selesai",
+      request_changes: "Minta perbaikan",
+      cancel: "Batalkan pekerjaan",
+    },
+    confirmPrompts: {
+      start: "Tandai pekerjaan ini mulai dikerjakan?",
+      submit_completion:
+        "Tandai pekerjaan ini selesai? Klien akan diminta mengonfirmasi.",
+      confirm_completion:
+        "Konfirmasi bahwa pekerjaan sudah selesai sesuai syarat?",
+      request_changes:
+        "Minta pekerja memperbaiki? Status kembali menjadi sedang dikerjakan.",
+      cancel: "Batalkan pekerjaan ini? Tindakan ini tidak dapat dibatalkan.",
+    },
+    done: {
+      in_progress: "Status diperbarui: sedang dikerjakan.",
+      completion_submitted: "Ditandai selesai. Menunggu konfirmasi klien.",
+      completed: "Pekerjaan selesai.",
+      cancelled: "Pekerjaan dibatalkan.",
+      reopened:
+        "Kebutuhan dibuka kembali. Anda dapat mencari dan mengundang pekerja lagi.",
+      closed: "Kebutuhan ditutup.",
+    },
+    cancelReason: "Alasan pembatalan",
+    cancelNote: "Catatan (opsional)",
+    cancelReasons: {
+      schedule_conflict: "Jadwal bentrok",
+      price_disagreement: "Tidak sepakat soal harga",
+      no_show: "Pihak lain tidak datang",
+      other_party_request: "Permintaan pihak lain",
+      safety: "Masalah keamanan",
+      other: "Lainnya",
+      system: "Dibatalkan oleh sistem",
+    },
+    cancelledBy: "Dibatalkan oleh {who}: {reason}",
+    you: "Anda",
+    other: "pihak lain",
+    waitingClient:
+      "Menunggu klien mengonfirmasi selesai atau meminta perbaikan.",
+    resolveTitle: "Lanjutkan kebutuhan ini?",
+    resolveHint:
+      "Pekerjaan ini dibatalkan. Buka kembali kebutuhan untuk mencari pekerja lain, atau tutup kebutuhannya.",
+    reopen: "Buka kembali kebutuhan",
+    close: "Tutup kebutuhan",
+    timeline: "Riwayat status",
+    roles: { client: "Klien", worker: "Pekerja", system: "Sistem" },
+    changesRequested: "perbaikan diminta",
+    errors: {
+      invalidTransition: "Tindakan ini tidak tersedia untuk status saat ini.",
+      invalidReason: "Pilih alasan pembatalan.",
+      invalidNote: "Catatan maksimal 500 karakter tanpa karakter khusus.",
+      notFound: "Pekerjaan tidak ditemukan.",
+      gigExpired:
+        "Waktu kebutuhan ini sudah lewat, jadi tidak dapat dibuka kembali. Tutup kebutuhan ini dan buat yang baru.",
+      gigLimit: "Anda sudah memiliki jumlah maksimal kebutuhan yang dibuka.",
+      rateLimited: "Terlalu banyak tindakan. Silakan coba lagi nanti.",
+    },
     fields: {
       scope: "Lingkup pekerjaan",
       deliverables: "Hasil yang diharapkan",

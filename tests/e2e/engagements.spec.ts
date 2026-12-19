@@ -120,5 +120,49 @@ test("worker proposes terms, client confirms the same version, and both see the 
   await expect(
     worker.getByRole("list", { name: "Pekerjaan saya" }),
   ).toContainText(title);
+
+  // Lifecycle (M14): start, submit, request changes, submit, confirm.
+  page.on("dialog", (d) => d.accept());
+  worker.on("dialog", (d) => d.accept());
+  await page.goto(gigUrl);
+  const engagementUrl = await page
+    .getByRole("link", { name: "Lihat pekerjaan" })
+    .first()
+    .getAttribute("href");
+  expect(engagementUrl).toBeTruthy();
+  await page.goto(engagementUrl!);
+  await page.getByRole("button", { name: "Tandai mulai dikerjakan" }).click();
+  await expect(
+    page.getByText("Status diperbarui: sedang dikerjakan."),
+  ).toBeVisible();
+
+  await worker.goto(engagementUrl!);
+  await worker.getByRole("button", { name: "Tandai selesai" }).click();
+  await expect(
+    worker.getByText("Ditandai selesai. Menunggu konfirmasi klien."),
+  ).toBeVisible();
+
+  await page.goto(engagementUrl!);
+  await page.getByRole("button", { name: "Minta perbaikan" }).click();
+  await expect(
+    page.getByText("Status diperbarui: sedang dikerjakan."),
+  ).toBeVisible();
+  await worker.goto(engagementUrl!);
+  await worker.getByRole("button", { name: "Tandai selesai" }).click();
+  await expect(
+    worker.getByText("Ditandai selesai. Menunggu konfirmasi klien."),
+  ).toBeVisible();
+  await expect(
+    worker.getByRole("button", { name: "Konfirmasi selesai" }),
+  ).toHaveCount(0);
+
+  await page.goto(engagementUrl!);
+  await page.getByRole("button", { name: "Konfirmasi selesai" }).click();
+  await expect(page.getByText("Pekerjaan selesai.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Selesai", { exact: true })).toBeVisible();
+  const timeline = page.getByRole("region", { name: "Riwayat status" });
+  await expect(timeline).toContainText("perbaikan diminta");
+  await expect(page.getByRole("button", { name: /Batalkan/ })).toHaveCount(0);
   await workerContext.close();
 });

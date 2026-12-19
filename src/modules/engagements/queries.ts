@@ -63,6 +63,7 @@ export type Engagement = {
   invitationId: string;
   gigId: string;
   gigTitle: string;
+  gigStatus: string;
   myRole: "client" | "worker";
   otherProfileId: string;
   otherName: string | null;
@@ -80,8 +81,21 @@ export type Engagement = {
   areaName: string | null;
   address: string | null;
   confirmedAt: string;
+  startedAt: string | null;
+  completionSubmittedAt: string | null;
+  completedAt: string | null;
   cancelledAt: string | null;
   cancelReason: string | null;
+  cancelNote: string | null;
+  cancelledByMe: boolean;
+};
+
+export type TimelineEntry = {
+  fromStatus: EngagementStatus | null;
+  toStatus: EngagementStatus;
+  actorRole: "client" | "worker" | "system";
+  reason: string | null;
+  createdAt: string;
 };
 
 type RawTerms = {
@@ -157,6 +171,7 @@ type EngagementRow = {
   invitation_id: string;
   gig_id: string;
   gig_title: string;
+  gig_status: string;
   my_role: string;
   other_profile_id: string;
   other_display_name: string | null;
@@ -174,8 +189,13 @@ type EngagementRow = {
   area_name: string | null;
   address_text: string | null;
   confirmed_at: string;
+  started_at: string | null;
+  completion_submitted_at: string | null;
+  completed_at: string | null;
   cancelled_at: string | null;
   cancel_reason: string | null;
+  cancel_note: string | null;
+  cancelled_by_me: boolean | null;
 };
 
 function toEngagement(r: EngagementRow): Engagement {
@@ -184,6 +204,7 @@ function toEngagement(r: EngagementRow): Engagement {
     invitationId: r.invitation_id,
     gigId: r.gig_id,
     gigTitle: r.gig_title,
+    gigStatus: r.gig_status,
     myRole: r.my_role === "client" ? "client" : "worker",
     otherProfileId: r.other_profile_id,
     otherName: r.other_display_name ?? null,
@@ -201,8 +222,13 @@ function toEngagement(r: EngagementRow): Engagement {
     areaName: r.area_name ?? null,
     address: r.address_text ?? null,
     confirmedAt: r.confirmed_at,
+    startedAt: r.started_at ?? null,
+    completionSubmittedAt: r.completion_submitted_at ?? null,
+    completedAt: r.completed_at ?? null,
     cancelledAt: r.cancelled_at ?? null,
     cancelReason: r.cancel_reason ?? null,
+    cancelNote: r.cancel_note ?? null,
+    cancelledByMe: r.cancelled_by_me === true,
   };
 }
 
@@ -223,4 +249,26 @@ export async function getEngagement(id: string): Promise<Engagement | null> {
   if (error) throw new Error(`get_my_engagements failed: ${error.code}`);
   const r = (data as EngagementRow[] | null)?.[0];
   return r ? toEngagement(r) : null;
+}
+
+/** The status timeline of one engagement (both parties; actors as roles). */
+export async function getEngagementTimeline(
+  id: string,
+): Promise<TimelineEntry[]> {
+  await connection();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_engagement_timeline", {
+    p_engagement_id: id,
+  });
+  if (error) throw new Error(`get_engagement_timeline failed: ${error.code}`);
+  return (data ?? []).map((r) => ({
+    fromStatus: r.from_status ?? null,
+    toStatus: r.to_status,
+    actorRole:
+      r.actor_role === "client" || r.actor_role === "worker"
+        ? r.actor_role
+        : "system",
+    reason: r.reason ?? null,
+    createdAt: r.created_at,
+  }));
 }

@@ -6,8 +6,14 @@ import { createClient } from "@/lib/supabase/server";
 import { isIndonesianTimezone, PILOT_TIMEZONE } from "@/lib/time";
 import { getCurrentUser } from "@/modules/identity/queries";
 import { getMyProfile } from "@/modules/profiles/queries";
+import { getDictionary } from "@/lib/i18n";
 import { agreementErrorMessage } from "./messages";
-import { confirmTermsSchema, termsFormSchema } from "./schemas";
+import {
+  confirmTermsSchema,
+  engagementIdSchema,
+  termsFormSchema,
+  transitionSchema,
+} from "./schemas";
 
 export type TermsFormState = {
   status: "idle" | "error";
@@ -98,5 +104,101 @@ export async function confirmTerms(
     engagementId
       ? `/dashboard/engagements/${engagementId}?done=created`
       : `/dashboard/agreements/${parsed.data.invitationId}?done=confirmed`,
+  );
+}
+
+export type LifecycleState = { status: "idle" | "error"; message?: string };
+
+function lifecycleError(code: string | null | undefined): string {
+  const dict = getDictionary();
+  const e = dict.engagements.errors;
+  switch (code) {
+    case "INVALID_TRANSITION":
+      return e.invalidTransition;
+    case "INVALID_CANCEL_REASON":
+      return e.invalidReason;
+    case "INVALID_NOTE":
+      return e.invalidNote;
+    case "ENGAGEMENT_NOT_FOUND":
+    case "GIG_NOT_FOUND":
+      return e.notFound;
+    case "GIG_EXPIRED":
+      return e.gigExpired;
+    case "GIG_LIMIT_REACHED":
+      return e.gigLimit;
+    case "RATE_LIMITED":
+      return e.rateLimited;
+    case "PROFILE_NOT_ACTIVE":
+      return dict.profiles.errors.suspended;
+    default:
+      return dict.auth.errors.generic;
+  }
+}
+
+export async function transitionEngagement(
+  _prev: LifecycleState,
+  formData: FormData,
+): Promise<LifecycleState> {
+  await requireProfile();
+  const parsed = transitionSchema.safeParse({
+    engagementId: formData.get("engagementId"),
+    action: formData.get("action"),
+    reason: formData.get("reason") || undefined,
+    note: formData.get("note") ?? "",
+  });
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: lifecycleError(
+        parsed.error.issues[0]?.path[0] === "reason"
+          ? "INVALID_CANCEL_REASON"
+          : parsed.error.issues[0]?.path[0] === "note"
+            ? "INVALID_NOTE"
+            : null,
+      ),
+    };
+  }
+  const d = parsed.data;
+  const supabase = await createClient();
+  const { data: status, error } = await supabase.rpc("transition_engagement", {
+    p_engagement_id: d.engagementId,
+    p_action: d.action,
+    p_cancel_reason: nullable(
+      d.action === "cancel" ? (d.reason ?? null) : null,
+    ) as string,
+    p_cancel_note: nullable(d.action === "cancel" ? d.note : null) as string,
+  });
+  if (error || !status)
+    return { status: "error", message: lifecycleError(error?.message) };
+  revalidatePath("/dashboard/engagements");
+  redirect(`/dashboard/engagements/${d.engagementId}?done=${status}`);
+}
+
+export async function resolveCancelledGig(
+  _prev: LifecycleState,
+  formData: FormData,
+): Promise<LifecycleState> {
+  await requireProfile();
+  const engagementId = engagementIdSchema.safeParse(
+    formData.get("engagementId"),
+  );
+  const gigId = engagementIdSchema.safeParse(formData.get("gigId"));
+  const reopen = formData.get("reopen");
+  if (
+    !engagementId.success ||
+    !gigId.success ||
+    (reopen !== "yes" && reopen !== "no")
+  ) {
+    return { status: "error", message: lifecycleError(null) };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("resolve_cancelled_gig", {
+    p_gig_id: gigId.data,
+    p_reopen: reopen === "yes",
+  });
+  if (error) return { status: "error", message: lifecycleError(error.message) };
+  revalidatePath(`/dashboard/gigs/${gigId.data}`);
+  redirect(
+    `/dashboard/engagements/${engagementId.data}?done=${reopen === "yes" ? "reopened" : "closed"}`,
   );
 }

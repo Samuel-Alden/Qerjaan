@@ -6,6 +6,7 @@ import {
 } from "@/modules/gigs/schemas";
 import { parseRupiah } from "@/modules/listings/schemas";
 import { type IndonesianTimezone, localInputToUtc } from "@/lib/time";
+import { CANCEL_REASONS } from "./domain/transitions";
 
 export const AGREEMENT_PRICE_TYPES = ["fixed", "hourly"] as const;
 export type AgreementPriceType = (typeof AGREEMENT_PRICE_TYPES)[number];
@@ -103,3 +104,25 @@ export const confirmTermsSchema = z.object({
 });
 
 export const engagementIdSchema = z.uuid();
+
+export const transitionSchema = z
+  .object({
+    engagementId: z.uuid(),
+    action: z.enum([
+      "start",
+      "submit_completion",
+      "confirm_completion",
+      "request_changes",
+      "cancel",
+    ]),
+    reason: z.enum(CANCEL_REASONS).optional(),
+    note: z
+      .string()
+      .trim()
+      .max(500)
+      .refine((v) => !MULTI_LINE_FORBIDDEN.test(v))
+      .transform((v) => (v === "" ? null : v)),
+  })
+  .refine((v) => v.action !== "cancel" || v.reason !== undefined, {
+    path: ["reason"],
+  });
