@@ -74,8 +74,8 @@ RLS is **enabled on every table in `public`**. Default privileges revoke everyth
 | **gig_locations** | – | **own** (never the point); invited worker **only after the release point (OQ-2)** via RPC returning address (M11) | RPC | RPC | RPC | none in M9; audited tool later (M18) |
 | gig_request_skills | – | as gig_requests | own | own | own | SELECT |
 | app_config | – | ✓ (non-secret keys) | – | – | – | admin via RPC (audited) |
-| match_runs | – | own (gig owner) | RPC | RPC | – | SELECT |
-| match_candidates | – | own (gig owner) | svc/RPC | svc/RPC | – | SELECT |
+| match_runs (M16) | – | RPC only (`get_match_run`, gig owner) | RPC (`start_match_run`) | RPC; triggers | – | – (M18) |
+| match_candidates (M16) | – | – (no read path yet) | RPC (snapshot) | triggers | – | – (M18) |
 | invitations (M11) | – | RPC only (no table grant; blocked pairs, close reasons and hidden gigs filtered) | RPC | RPC | – | – (M18) |
 | invitation_events (M11) | – | – (audit; moderation in M18) | trigger | – | – | – |
 | agreement_terms (M13) | – | RPC only (`get_agreement`, both parties, not blocked) | RPC | RPC (confirmations) | – | – (M18) |

@@ -111,7 +111,8 @@ Deliver the five `docs/` files. **Exit:** the product owner approves ADR-1…ADR
 - `notifications` written inside transition RPCs; bell + history page; Realtime.
 - **Tests:** each transition notifies the right party; notification payloads contain no private location or contact data.
 
-### M16: Automatic matching + jobs (GIG-06, GIG-07, PRD §7.4)
+### M16: Automatic matching + jobs (GIG-06, GIG-07, PRD §7.4) (implemented)
+- **As built:** `match_runs`, `match_candidates`, `invitations.match_run_id`; `start_match_run` (app-ranked snapshot), `stop_match_run`, `resume_match_run`, `get_match_run`; run advancement by triggers; `private.process_due_work()` on `pg_cron` every minute; "Cari otomatis" panel on the gig page. **M16-AUTO (recommended overnight, please confirm):** due work inside the database (ADR-5 amended), runs start only without manual invitations, the client is notified of expiries.
 - `match_runs`, `match_candidates` snapshot, `start_match_run`, `stop_match_run`, `process_due_work`, `/api/jobs/tick`, pg_cron trigger, match status view; gig expiry job.
 - **Decided:** OQ-4 one mode at a time; OQ-5 withdraw on stop; OQ-6 pause after 24 h; PRD-7 2 h / 5 attempts; OQ-12 gig expiry.
 - **Acceptance:** PRD §15.9, §15.10.

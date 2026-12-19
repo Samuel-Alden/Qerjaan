@@ -9,6 +9,7 @@ select results_eq(
   $$ select key, value from public.app_config order by key $$,
   $$ values
        ('auto_match_max_attempts', '5'::jsonb),
+       ('auto_match_max_candidates', '50'::jsonb),
        ('block_max_per_profile', '500'::jsonb),
        ('block_writes_per_hour', '30'::jsonb),
        ('engagement_writes_per_hour', '60'::jsonb),

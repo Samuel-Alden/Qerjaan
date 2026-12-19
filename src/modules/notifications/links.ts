@@ -4,6 +4,7 @@ export type NotificationType =
   | "invitation_declined"
   | "invitation_withdrawn"
   | "invitation_closed"
+  | "invitation_expired"
   | "terms_proposed"
   | "engagement_confirmed"
   | "engagement_started"
@@ -25,6 +26,7 @@ export function notificationHref(n: {
     case "terms_proposed":
       return `/dashboard/agreements/${n.invitationId}`;
     case "invitation_declined":
+    case "invitation_expired":
       return n.gigId ? `/dashboard/gigs/${n.gigId}` : "/dashboard/gigs";
     default:
       return n.invitationId

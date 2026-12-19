@@ -80,3 +80,41 @@ export async function getEligibleWorkers(
     }),
   };
 }
+
+export type MatchRun = {
+  id: string;
+  status:
+    | "running"
+    | "awaiting_terms"
+    | "paused"
+    | "succeeded"
+    | "exhausted"
+    | "stopped"
+    | "cancelled";
+  attempts: number;
+  maxAttempts: number;
+  currentWorkerName: string | null;
+  currentStatus: string | null;
+  currentExpiresAt: string | null;
+};
+
+/** The gig's latest automatic run, for its owner, or null. */
+export async function getMatchRun(gigId: string): Promise<MatchRun | null> {
+  await connection();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_match_run", {
+    p_gig_id: gigId,
+  });
+  if (error) throw new Error(`get_match_run failed: ${error.code}`);
+  const r = data?.[0];
+  if (!r) return null;
+  return {
+    id: r.id,
+    status: r.status,
+    attempts: r.attempts,
+    maxAttempts: r.max_attempts,
+    currentWorkerName: r.current_worker_name ?? null,
+    currentStatus: r.current_status ?? null,
+    currentExpiresAt: r.current_expires_at ?? null,
+  };
+}

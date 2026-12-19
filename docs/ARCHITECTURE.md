@@ -219,8 +219,8 @@ The function returns **raw features only**: skill coverage, distance in metres (
 
 **Design:**
 - **Lazy correctness.** Every transition RPC treats `status = 'pending' AND expires_at ≤ now()` as expired: it cannot be accepted, and it is shown as expired. A late or missed scheduler run can only delay notifications and auto-advance. It can never allow an invalid acceptance.
-- **One idempotent processor.** `modules/jobs` exposes `processDueWork(now)`, which calls the `process_due_work` RPC (service role) in batches with `FOR UPDATE SKIP LOCKED`. Running it twice is harmless.
-- **Trigger.** Supabase `pg_cron` runs every minute and calls `POST /api/jobs/tick` through `pg_net` with the shared secret. This works on any host. As a fallback, the client's match-status page also calls the processor for that single gig when it loads.
+- **One idempotent processor (as built, M16).** `private.process_due_work()` handles each item in bounded batches with `FOR UPDATE SKIP LOCKED`. Running it twice is harmless. Run advancement also happens synchronously: declines advance the run inside the same transaction (trigger).
+- **Trigger (as built, M16).** `pg_cron` calls `private.process_due_work()` directly inside the database every minute (job `qerjaan-process-due-work`). There is no web route and no shared secret, so it works on any host. The planned `pg_net` → `/api/jobs/tick` design was dropped because all work is SQL.
 - **Clock injection.** `now` is a parameter, which makes expiry deterministic in tests.
 
 ---
