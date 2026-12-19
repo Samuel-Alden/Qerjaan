@@ -1,0 +1,136 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
+import { FormMessage } from "@/components/form-field";
+import { getDictionary, interpolate } from "@/lib/i18n";
+import { isIndonesianTimezone, PILOT_TIMEZONE } from "@/lib/time";
+import { GigActions } from "@/modules/gigs/components/gig-actions";
+import { formatGigBudget, formatGigSchedule } from "@/modules/gigs/format";
+import { gigDoneMessage } from "@/modules/gigs/messages";
+import { getMyGig } from "@/modules/gigs/queries";
+import { gigIdSchema } from "@/modules/gigs/schemas";
+import { requireUser } from "@/modules/identity/queries";
+import { getMyProfile } from "@/modules/profiles/queries";
+
+const dict = getDictionary();
+const t = dict.gigs;
+
+export const metadata: Metadata = { title: t.myTitle };
+
+export default function GigPage({
+  params,
+  searchParams,
+}: PageProps<"/dashboard/gigs/[id]">) {
+  return (
+    <section className="mx-auto grid w-full max-w-2xl gap-6 px-4 py-10 sm:px-6">
+      <Link
+        href="/dashboard/gigs"
+        className="text-sm underline underline-offset-4"
+      >
+        {t.actions.back}
+      </Link>
+      <Suspense
+        fallback={<p className="text-muted-foreground">{dict.nav.loading}</p>}
+      >
+        <Gig params={params} searchParams={searchParams} />
+      </Suspense>
+    </section>
+  );
+}
+
+function Row({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="grid gap-0.5">
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="whitespace-pre-line">{children}</dd>
+    </div>
+  );
+}
+
+async function Gig({
+  params,
+  searchParams,
+}: {
+  params: PageProps<"/dashboard/gigs/[id]">["params"];
+  searchParams: PageProps<"/dashboard/gigs/[id]">["searchParams"];
+}) {
+  const { id } = await params;
+  await requireUser(`/dashboard/gigs/${encodeURIComponent(id)}`);
+  const profile = await getMyProfile();
+  if (!profile) redirect("/onboarding");
+  const parsedId = gigIdSchema.safeParse(id);
+  if (!parsedId.success) notFound();
+  // Owner only in M9: anyone else gets "not found".
+  const gig = await getMyGig(parsedId.data);
+  if (!gig) notFound();
+
+  const tz = isIndonesianTimezone(profile.timezone)
+    ? profile.timezone
+    : PILOT_TIMEZONE;
+  const { done } = await searchParams;
+
+  return (
+    <article className="grid gap-5">
+      <FormMessage status="success" message={gigDoneMessage(done)} />
+      <div className="grid gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-2xl font-semibold tracking-tight">{gig.title}</h1>
+          <span className="rounded-full border px-2 py-0.5 text-xs">
+            {t.status[gig.effectiveStatus]}
+          </span>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          {gig.categoryName} · {t.deliveryMode[gig.deliveryMode]}
+        </p>
+        {gig.status === "open" && gig.effectiveStatus === "expired" ? (
+          <p className="text-sm">{t.detail.expiredNote}</p>
+        ) : null}
+        {gig.status === "cancelled" && gig.cancelReason ? (
+          <p className="text-sm">
+            {interpolate(t.detail.cancelledBecause, {
+              reason: t.cancelReason[gig.cancelReason],
+            })}
+          </p>
+        ) : null}
+      </div>
+
+      <p className="whitespace-pre-line">{gig.description}</p>
+
+      <dl className="grid gap-3">
+        {gig.deliverables ? (
+          <Row label={t.detail.deliverables}>{gig.deliverables}</Row>
+        ) : null}
+        <Row label={t.detail.skills}>
+          {gig.skills.map((s) => s.name).join(", ")}
+        </Row>
+        <Row label={t.detail.budget}>
+          {formatGigBudget(gig)}
+          {gig.budgetIsStrict ? ` (${t.detail.strict})` : ""}
+        </Row>
+        <Row label={t.detail.schedule}>{formatGigSchedule(gig, tz)}</Row>
+        {gig.location ? (
+          <>
+            <Row label={t.detail.location}>
+              {gig.location.areaName}, {gig.location.district} ·{" "}
+              {interpolate(t.detail.radius, {
+                km: gig.location.searchRadiusM / 1000,
+              })}
+            </Row>
+            {gig.location.address ? (
+              <Row label={t.detail.address}>{gig.location.address}</Row>
+            ) : null}
+          </>
+        ) : null}
+      </dl>
+
+      <GigActions gigId={gig.id} effectiveStatus={gig.effectiveStatus} />
+    </article>
+  );
+}

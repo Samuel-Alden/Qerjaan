@@ -70,8 +70,8 @@ RLS is **enabled on every table in `public`**. Default privileges revoke everyth
 | service_listings | active, not hidden, owner active + worker-enabled, category usable | same + own (any status) | RPC only (`save_listing`, `duplicate_listing`) | RPC only (`save_listing`, `set_listing_status`); `is_hidden` – | – (archive instead) | SELECT all; hide via RPC (M18) |
 | service_listing_skills | with a visible listing, usable skills only | same | RPC only | RPC only | RPC only | SELECT |
 | listing_media (P1) | metadata of pub listings; files via signed URL | pub + own | own | own | own | SELECT; hide via RPC |
-| gig_requests | – | own; party (invited worker sees the gig they're invited to) | own (draft) | own content in `draft`/`open`; status RPC | own draft only | SELECT; hide via RPC |
-| **gig_locations** | – | **own**; invited worker **only after the release point (OQ-2)** via RPC returning address | own | own (draft/open) | own | SELECT (audited) |
+| gig_requests | – | own; party (invited worker sees the gig they're invited to, from M11) | RPC (`save_gig`) | RPC (`save_gig`, `set_gig_status`) | RPC (`delete_gig_draft`, drafts only) | SELECT; hide via RPC |
+| **gig_locations** | – | **own** (never the point); invited worker **only after the release point (OQ-2)** via RPC returning address (M11) | RPC | RPC | RPC | none in M9; audited tool later (M18) |
 | gig_request_skills | – | as gig_requests | own | own | own | SELECT |
 | app_config | – | ✓ (non-secret keys) | – | – | – | admin via RPC (audited) |
 | match_runs | – | own (gig owner) | RPC | RPC | – | SELECT |
@@ -175,6 +175,18 @@ Fixed in M8 after the security review: only **active** profiles can be blocked (
 | A suspended blocker cannot unblock (RPCs need an active profile); their blocks stay in force | Design choice, no leak | Revisit with moderation (M18) |
 | Failed block attempts (unknown id, cap reached, self) roll back the rate-limit counter (the M2 limiter gap) | Unlimited failed attempts; with the fix above they reveal nothing | Fixed with the limiter redesign (M11) |
 
+### 4.8 Gig requests (M9): follow-ups from the security review
+
+No critical or high findings. Fixed in M9: open window gigs stay editable after they start (until they end); dates more than `gig_max_schedule_days` (365) ahead cannot be published; drafts are capped (`gig_max_drafts_per_client` 20); the form rejects the same control, zero-width and direction characters as the database; status and delete RPCs rate-limit before looking up the gig; more OQ-17 lock tests; the description hint tells clients not to type the exact address there.
+
+| Finding | Risk | Planned in |
+|---|---|---|
+| Moderators can read every gig's free text (`description`, `deliverables`), where a client might still type an address | Address exposure to staff | Moderator reads audited with the moderation tools (M18); the form hint discourages it |
+| `area_label` (kecamatan) of a gig will be visible to invited workers | Approximate area, by design (OQ-2) | M11 |
+| A suspended client can still read their own gigs (`get_my_gigs` checks sign-in, not status), like `get_my_profile` | None beyond their own data | Intended; revisit with account deletion (M20) |
+| Cancelling a gig that is already past its date stores `cancelled`, not `expired` | Analytics consistency | Intended: the client's explicit action wins; the M16 job only touches gigs still `open` |
+| Concurrent publishes against the open-gig cap are serialised by the profile row lock, but pgTAP cannot test concurrency | Cap bypass if the lock were removed | Integration tests (when added) |
+
 ---
 
 ## 5. Server-side authorization rules (first layer)
@@ -209,6 +221,7 @@ Error responses never reveal whether a resource exists when the caller is not en
 | Messages sent | 60 / 10 min / profile |
 | Reports filed | 10 / day / profile |
 | Worker search RPC | 60 / 10 min / profile |
+| Gig changes | 60 / hour / client (`gig_writes_per_hour`), 10 open gigs max (`gig_max_open_per_client`) (M9) |
 | Block / unblock | 30 / hour / profile (`block_writes_per_hour`), 500 blocks max (`block_max_per_profile`) (M8) |
 | Public listing search | 120 / 10 min per visitor IP, **at the hosting edge** (Vercel firewall or equivalent), before beta: the database only sees the app server's IP (§4.6) |
 | Sign-up / OTP / recovery | Supabase Auth built-in limits |

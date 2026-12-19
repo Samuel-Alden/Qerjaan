@@ -97,6 +97,90 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"gig_locations": {
+                  Row: {
+                    "address_text": string | null,"created_at": string,"gig_id": string,"search_radius_m": number,"service_area_id": string,"task_point": unknown,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address_text"?: string | null,"created_at"?: string,"gig_id": string,"search_radius_m": number,"service_area_id": string,"task_point": unknown,"updated_at"?: string
+                  }
+                  Update: {
+                    "address_text"?: string | null,"created_at"?: string,"gig_id"?: string,"search_radius_m"?: number,"service_area_id"?: string,"task_point"?: unknown,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gig_locations_gig_id_fkey"
+      columns: ["gig_id"]
+isOneToOne: true
+      referencedRelation: "gig_requests"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gig_locations_service_area_id_fkey"
+      columns: ["service_area_id"]
+isOneToOne: false
+      referencedRelation: "service_areas"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"gig_request_skills": {
+                  Row: {
+                    "gig_id": string,"skill_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "gig_id": string,"skill_id": string
+                  }
+                  Update: {
+                    "gig_id"?: string,"skill_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gig_request_skills_gig_id_fkey"
+      columns: ["gig_id"]
+isOneToOne: false
+      referencedRelation: "gig_requests"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gig_request_skills_skill_id_fkey"
+      columns: ["skill_id"]
+isOneToOne: false
+      referencedRelation: "skills"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"gig_requests": {
+                  Row: {
+                    "area_label": string | null,"budget_is_strict": boolean,"budget_max_idr": number | null,"budget_min_idr": number | null,"budget_type": Database["public"]['Enums']["gig_budget_type"],"cancel_reason": string | null,"category_id": string,"client_profile_id": string,"closed_at": string | null,"created_at": string,"currency": string,"deadline_at": string | null,"deliverables": string | null,"delivery_mode": Database["public"]['Enums']["gig_delivery_mode"],"description": string,"ends_at": string | null,"id": string,"is_hidden": boolean,"matching_mode": Database["public"]['Enums']["gig_matching_mode"],"published_at": string | null,"schedule_type": Database["public"]['Enums']["gig_schedule_type"],"starts_at": string | null,"status": Database["public"]['Enums']["gig_status"],"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "area_label"?: string | null,"budget_is_strict"?: boolean,"budget_max_idr"?: number | null,"budget_min_idr"?: number | null,"budget_type": Database["public"]['Enums']["gig_budget_type"],"cancel_reason"?: string | null,"category_id": string,"client_profile_id": string,"closed_at"?: string | null,"created_at"?: string,"currency"?: string,"deadline_at"?: string | null,"deliverables"?: string | null,"delivery_mode": Database["public"]['Enums']["gig_delivery_mode"],"description": string,"ends_at"?: string | null,"id"?: string,"is_hidden"?: boolean,"matching_mode"?: Database["public"]['Enums']["gig_matching_mode"],"published_at"?: string | null,"schedule_type": Database["public"]['Enums']["gig_schedule_type"],"starts_at"?: string | null,"status"?: Database["public"]['Enums']["gig_status"],"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "area_label"?: string | null,"budget_is_strict"?: boolean,"budget_max_idr"?: number | null,"budget_min_idr"?: number | null,"budget_type"?: Database["public"]['Enums']["gig_budget_type"],"cancel_reason"?: string | null,"category_id"?: string,"client_profile_id"?: string,"closed_at"?: string | null,"created_at"?: string,"currency"?: string,"deadline_at"?: string | null,"deliverables"?: string | null,"delivery_mode"?: Database["public"]['Enums']["gig_delivery_mode"],"description"?: string,"ends_at"?: string | null,"id"?: string,"is_hidden"?: boolean,"matching_mode"?: Database["public"]['Enums']["gig_matching_mode"],"published_at"?: string | null,"schedule_type"?: Database["public"]['Enums']["gig_schedule_type"],"starts_at"?: string | null,"status"?: Database["public"]['Enums']["gig_status"],"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gig_requests_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gig_requests_client_profile_id_fkey"
+      columns: ["client_profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gig_requests_client_profile_id_fkey"
+      columns: ["client_profile_id"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profile_private": {
                   Row: {
                     "age_attested_at": string,"age_policy_version": string,"created_at": string,"profile_id": string,"terms_accepted_at": string | null,"terms_accepted_version": string | null,"updated_at": string
@@ -373,6 +457,9 @@ isOneToOne: true
 "complete_onboarding":
 { Args: { "p_account_type": Database["public"]['Enums']["account_type"],"p_age_attested": boolean,"p_display_name": string,"p_is_client_enabled": boolean,"p_is_worker_enabled": boolean,"p_timezone": string }; Returns: string
                            },
+"delete_gig_draft":
+{ Args: { "p_gig_id": string }; Returns: undefined
+                           },
 "delete_my_location":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -389,10 +476,18 @@ isOneToOne: true
               "avatar_path": string,"blocked_at": string,"display_name": string,"profile_id": string
             }[]
                            },
+"get_my_gigs":
+{ Args: { "p_gig_id"?: string }; Returns: {
+              "area_label": string,"budget_max_idr": number,"budget_min_idr": number,"budget_type": Database["public"]['Enums']["gig_budget_type"],"deadline_at": string,"delivery_mode": Database["public"]['Enums']["gig_delivery_mode"],"effective_status": Database["public"]['Enums']["gig_status"],"ends_at": string,"id": string,"published_at": string,"schedule_type": Database["public"]['Enums']["gig_schedule_type"],"starts_at": string,"status": Database["public"]['Enums']["gig_status"],"title": string,"updated_at": string
+            }[]
+                           },
 "get_my_profile":
 { Args: Record<PropertyKey, never>; Returns: {
               "account_type": Database["public"]['Enums']["account_type"],"age_attested_at": string,"area_label": string,"avatar_path": string,"bio": string,"business_verification_state": Database["public"]['Enums']["business_verification_state"],"contact_verified_at": string,"created_at": string,"display_name": string,"id": string,"is_client_enabled": boolean,"is_worker_enabled": boolean,"status": Database["public"]['Enums']["profile_status"],"timezone": string
             }[]
+                           },
+"save_gig":
+{ Args: { "p_address_text": string,"p_area_id": string,"p_budget_is_strict": boolean,"p_budget_max_idr": number,"p_budget_min_idr": number,"p_budget_type": Database["public"]['Enums']["gig_budget_type"],"p_category_id": string,"p_deadline_at": string,"p_deliverables": string,"p_delivery_mode": Database["public"]['Enums']["gig_delivery_mode"],"p_description": string,"p_ends_at": string,"p_gig_id": string,"p_schedule_type": Database["public"]['Enums']["gig_schedule_type"],"p_search_radius_m": number,"p_skill_ids": (string)[],"p_starts_at": string,"p_title": string }; Returns: string
                            },
 "save_listing":
 { Args: { "p_category_id": string,"p_delivery_mode": Database["public"]['Enums']["listing_delivery_mode"],"p_description": string,"p_lead_time_text": string,"p_listing_id": string,"p_price_idr": number,"p_price_type": Database["public"]['Enums']["listing_price_type"],"p_skill_ids": (string)[],"p_title": string }; Returns: string
@@ -406,6 +501,9 @@ isOneToOne: true
 { Args: { "p_limit"?: number,"p_query": string }; Returns: {
               "category_id": string,"category_name_id": string,"id": string,"matched_alias": string,"name_en": string,"name_id": string,"score": number,"slug": string
             }[]
+                           },
+"set_gig_status":
+{ Args: { "p_cancel_reason"?: string,"p_gig_id": string,"p_status": Database["public"]['Enums']["gig_status"] }; Returns: undefined
                            },
 "set_listing_status":
 { Args: { "p_listing_id": string,"p_status": Database["public"]['Enums']["listing_status"] }; Returns: undefined
@@ -427,7 +525,7 @@ isOneToOne: true
                            }
           }
           Enums: {
-            "account_type": "individual"|"business","business_verification_state": "unverified"|"pending"|"verified"|"rejected","listing_delivery_mode": "physical"|"remote"|"either","listing_price_type": "fixed"|"starting"|"hourly"|"quote","listing_status": "draft"|"active"|"paused"|"archived","policy_status": "allowed"|"restricted"|"prohibited","profile_status": "active"|"deactivated"|"suspended","staff_role": "moderator"|"admin"
+            "account_type": "individual"|"business","business_verification_state": "unverified"|"pending"|"verified"|"rejected","gig_budget_type": "fixed"|"range"|"negotiable","gig_delivery_mode": "physical"|"remote","gig_matching_mode": "manual"|"auto","gig_schedule_type": "at"|"window"|"deadline"|"flexible","gig_status": "draft"|"open"|"filled"|"cancelled"|"expired","listing_delivery_mode": "physical"|"remote"|"either","listing_price_type": "fixed"|"starting"|"hourly"|"quote","listing_status": "draft"|"active"|"paused"|"archived","policy_status": "allowed"|"restricted"|"prohibited","profile_status": "active"|"deactivated"|"suspended","staff_role": "moderator"|"admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -543,7 +641,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "account_type": ["individual", "business"],"business_verification_state": ["unverified", "pending", "verified", "rejected"],"listing_delivery_mode": ["physical", "remote", "either"],"listing_price_type": ["fixed", "starting", "hourly", "quote"],"listing_status": ["draft", "active", "paused", "archived"],"policy_status": ["allowed", "restricted", "prohibited"],"profile_status": ["active", "deactivated", "suspended"],"staff_role": ["moderator", "admin"]
+            "account_type": ["individual", "business"],"business_verification_state": ["unverified", "pending", "verified", "rejected"],"gig_budget_type": ["fixed", "range", "negotiable"],"gig_delivery_mode": ["physical", "remote"],"gig_matching_mode": ["manual", "auto"],"gig_schedule_type": ["at", "window", "deadline", "flexible"],"gig_status": ["draft", "open", "filled", "cancelled", "expired"],"listing_delivery_mode": ["physical", "remote", "either"],"listing_price_type": ["fixed", "starting", "hourly", "quote"],"listing_status": ["draft", "active", "paused", "archived"],"policy_status": ["allowed", "restricted", "prohibited"],"profile_status": ["active", "deactivated", "suspended"],"staff_role": ["moderator", "admin"]
           }
         }
 } as const

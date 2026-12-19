@@ -206,8 +206,8 @@ At most `listing_max_per_worker` (20) non-archived listings per worker, and `lis
 | budget_min_idr / budget_max_idr | bigint null | Check: fixed → min = max not null; range → min ≤ max; negotiable → both null |
 | budget_is_strict | bool default false | OQ-16 (approved): excludes workers priced above max |
 | currency | 'IDR' | |
-| schedule_type | enum `at` \| `window` \| `deadline` | |
-| starts_at / ends_at / deadline_at | timestamptz null | Check per schedule_type |
+| schedule_type | enum `at` \| `window` \| `deadline` \| `flexible` | `flexible` = no date; expires 30 days after publishing (OQ-12) |
+| starts_at / ends_at / deadline_at | timestamptz null | Check per schedule_type; publishing needs the date in the future |
 | matching_mode | enum `manual` \| `auto` | |
 | status | enum `draft` \| `open` \| `filled` \| `cancelled` \| `expired` | ARCHITECTURE §8.1. RPC-only transitions |
 | is_hidden | bool | Moderation |
@@ -217,12 +217,15 @@ At most `listing_max_per_worker` (20) non-archived listings per worker, and `lis
 
 Indexes: `(client_profile_id, status)`, `(status, category_id) where not is_hidden`.
 
+**As built (M9):** `deliverables` text null (≤ 2 000); `matching_mode` checked to `manual` until M16; `cancel_reason` one of `no_longer_needed` / `found_someone` / `changed_plans` / `other`; `area_label` = the kecamatan of an in-person gig's area. Rows are readable by their client and moderators only (M9); writes only via `save_gig`, `set_gig_status` (draft → open, open → cancelled) and `delete_gig_draft`. `get_my_gigs(p_gig_id)` returns the caller's gigs with `effective_status`: `private.gig_is_expired()` applies lazy expiry until the M16 job. `private.gig_has_active_invitations()` (stub returning false) is where M11 enforces OQ-17. `app_config`: `gig_max_open_per_client` 10, `gig_max_drafts_per_client` 20, `gig_writes_per_hour` 60, `gig_budget_min_idr` 1 000, `gig_budget_max_idr` 100 000 000, `gig_max_schedule_days` 365 (dates further ahead cannot be published, so lazy expiry stays meaningful). An open gig being edited only has to be not over yet (a started window can still be edited until it ends).
+
 **`gig_locations`**: **private**. 1:1, only for physical gigs.
 
 | Column | Type | Notes |
 |---|---|---|
 | gig_id | uuid PK FK | |
-| task_point | geography(Point,4326) not null | GiST |
+| service_area_id | uuid FK → service_areas | The chosen kelurahan (M9: no geocoding provider) |
+| task_point | geography(Point,4326) not null | GiST. Always the kelurahan's centre (copied); not readable by any API role |
 | search_radius_m | int not null | 5 000 / 10 000 / 25 000 / 50 000, or custom (MAT-04) |
 | address_text | text null | Exact address. Readable by the owner, and by the counterparty only after the release point (OQ-2) |
 

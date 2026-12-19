@@ -75,6 +75,14 @@ async function DashboardContent() {
               {dict.listings.myTitle}
             </Link>
           ) : null}
+          {profile.is_client_enabled ? (
+            <Link
+              href="/dashboard/gigs"
+              className="underline underline-offset-4"
+            >
+              {dict.gigs.myTitle}
+            </Link>
+          ) : null}
           <Link
             href="/dashboard/blocks"
             className="underline underline-offset-4"

@@ -67,9 +67,9 @@ Deliver the five `docs/` files. **Exit:** the product owner approves ADR-1…ADR
 - **Later milestones must:** close pending invitations and lock conversations on block (M11/M12), skip blocked pairs in eligibility (M10), and decide what a block does to a confirmed engagement (OQ-24, M13/M14).
 - **Tests:** block in either direction hides both ways; the blocked user cannot see who blocked them; anon and moderators unaffected; caps and rate limit; e2e block → hidden both ways → unblock.
 
-### M9: Gig requests (GIG-01, GIG-02)
-- `gig_requests`, `gig_locations`, `gig_request_skills`; create/edit wizard; physical vs remote validation; radius choices 5/10/25/50 km (+ custom if approved); publish/cancel RPCs; client dashboard list.
-- **Decided:** OQ-16 strict-budget checkbox; OQ-17 text-only edits while invitations are active; OQ-12 expiry at deadline or 30 days.
+### M9: Gig requests (GIG-01, GIG-02) (implemented)
+- `gig_requests`, `gig_locations`, `gig_request_skills`; create/edit form; physical vs remote validation; radius choices 5/10/25/50 km; `save_gig` / `set_gig_status` / `delete_gig_draft` / `get_my_gigs` RPCs; "Kebutuhan saya" on the dashboard.
+- **Decided:** OQ-16 strict-budget checkbox; OQ-17 text-only edits while invitations are active (check in place, wired in M11); OQ-12 expiry at deadline or 30 days, applied lazily until the M16 job. **M9-GIGS (2026-12-19):** kelurahan (or GPS snap) + optional private address text, no geocoding provider; owner-only until M11; manual mode only until M16; no attachments; 10 open gigs, 60 changes/hour, budgets Rp1.000–Rp100 juta.
 - **Acceptance:** PRD §15.4, §15.5.
 - **Tests:** remote gig needs no location; physical gig cannot publish without one; another user cannot read `gig_locations`; budget checks; state edges draft → open → cancelled.
 

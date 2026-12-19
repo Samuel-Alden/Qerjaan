@@ -23,3 +23,71 @@ export function formatMonthYear(value: string | Date): string {
     timeZone: "UTC",
   }).format(date);
 }
+
+/** UTC offsets of the Indonesian zones; Indonesia has no daylight saving. */
+const OFFSET_MINUTES: Record<IndonesianTimezone, number> = {
+  "Asia/Jakarta": 7 * 60,
+  "Asia/Makassar": 8 * 60,
+  "Asia/Jayapura": 9 * 60,
+};
+
+/** "WIB" / "WITA" / "WIT". */
+export function timezoneAbbreviation(tz: IndonesianTimezone): string {
+  return {
+    "Asia/Jakarta": "WIB",
+    "Asia/Makassar": "WITA",
+    "Asia/Jayapura": "WIT",
+  }[tz];
+}
+
+export function isIndonesianTimezone(tz: string): tz is IndonesianTimezone {
+  return (INDONESIAN_TIMEZONES as readonly string[]).includes(tz);
+}
+
+/**
+ * A `<input type="datetime-local">` value ("2026-12-20T09:30") read as wall
+ * time in `tz`, as a UTC ISO string. Null if the value is not a real date.
+ */
+export function localInputToUtc(
+  value: string,
+  tz: IndonesianTimezone,
+): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
+  if (!m) return null;
+  const [y, mo, d, h, mi] = m.slice(1).map(Number);
+  const wall = Date.UTC(y, mo - 1, d, h, mi);
+  const check = new Date(wall);
+  if (
+    check.getUTCFullYear() !== y ||
+    check.getUTCMonth() !== mo - 1 ||
+    check.getUTCDate() !== d ||
+    h > 23 ||
+    mi > 59
+  ) {
+    return null;
+  }
+  return new Date(wall - OFFSET_MINUTES[tz] * 60_000).toISOString();
+}
+
+/** A UTC timestamp as a `datetime-local` value in `tz` ("2026-12-20T09:30"). */
+export function utcToLocalInput(iso: string, tz: IndonesianTimezone): string {
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) throw new RangeError("Invalid date");
+  return new Date(t + OFFSET_MINUTES[tz] * 60_000).toISOString().slice(0, 16);
+}
+
+/** "Sab, 20 Des 2026, 09.30 WITA" in `tz`. */
+export function formatDateTime(iso: string, tz: IndonesianTimezone): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) throw new RangeError("Invalid date");
+  const text = new Intl.DateTimeFormat("id-ID", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: tz,
+  }).format(date);
+  return `${text} ${timezoneAbbreviation(tz)}`;
+}

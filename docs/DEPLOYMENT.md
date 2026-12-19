@@ -8,7 +8,7 @@ Status: **staging only** (set up 2026-12-19). Production hosting is still open (
 |---|---|---|
 | App | Vercel, project `qerjaan`, <https://qerjaan.vercel.app> | Deploys `main` automatically; every PR gets a preview URL (Vercel login required). Function region Singapore (`sin1`), Node.js 24.x |
 | Database, Auth, Storage | Supabase Cloud, project `qerjaan-staging` (`ztiyosvlqhvvglpbpsqe`), Southeast Asia (Singapore) | Free plan: pauses after about a week without activity (resume in the dashboard) |
-| Email | Custom SMTP (Brevo), configured in the Supabase dashboard only | Sender is a verified address without a domain of our own, so emails may land in spam |
+| Email | Custom SMTP (Brevo, `smtp-relay.brevo.com` port **2525**), configured in the Supabase dashboard only | Sender is a verified address without a domain of our own, so emails may land in spam. Brevo's **Authorized IPs** blocking is **off**: Supabase sends from changing addresses (see troubleshooting below) |
 
 **Test data only.** No real users or personal data until the legal and privacy items are done (PRD §19, DECISIONS B.2). Anyone with the URL can sign up.
 
@@ -61,8 +61,12 @@ Checklist (SECURITY_AND_PRIVACY §8.1), staging status:
 
 ### Known differences from local
 
-- Supabase's hosted security advisor flags our user-callable `SECURITY DEFINER` RPCs as warnings (11 after M6: `complete_onboarding`, `get_my_profile`, `set_my_avatar`, `set_my_skills`, `set_my_worker_settings`, `set_my_service_area`, `delete_my_location`, `find_nearest_service_area`, `save_listing`, `set_listing_status`, `duplicate_listing`; M7 adds `search_public_listings`, also callable by anon, and makes `find_nearest_service_area` anon-callable; M8 adds `block_profile`, `unblock_profile` and `get_my_blocks`). They are intentional (ADR-3): each checks the caller or returns only public data, and they are allowlisted and tested in `002_security_guards` (guards 3 and 4). The local CLI does not have this rule yet; if it gains it, CI (`--fail-on warning`) will need an exception for exactly these functions.
+- Supabase's hosted security advisor flags our user-callable `SECURITY DEFINER` RPCs as warnings (11 after M6: `complete_onboarding`, `get_my_profile`, `set_my_avatar`, `set_my_skills`, `set_my_worker_settings`, `set_my_service_area`, `delete_my_location`, `find_nearest_service_area`, `save_listing`, `set_listing_status`, `duplicate_listing`; M7 adds `search_public_listings`, also callable by anon, and makes `find_nearest_service_area` anon-callable; M8 adds `block_profile`, `unblock_profile` and `get_my_blocks`; M9 adds `save_gig`, `set_gig_status`, `delete_gig_draft` and `get_my_gigs`). They are intentional (ADR-3): each checks the caller or returns only public data, and they are allowlisted and tested in `002_security_guards` (guards 3 and 4). The local CLI does not have this rule yet; if it gains it, CI (`--fail-on warning`) will need an exception for exactly these functions.
 - The hosted advisor also reports **leaked-password protection disabled** (already on the before-beta checklist; may require a paid plan).
+
+### Troubleshooting
+
+- **Sign-up fails or times out ("Terjadi kesalahan…") while sign-in works:** the confirmation email could not be sent, and Supabase undoes the sign-up. Read the auth logs: `pnpm exec supabase logs --remote=ztiyosvlqhvvglpbpsqe --service auth --since 1h`. `context deadline exceeded` on `/signup` means the SMTP connection hangs (try port 2525); `525 5.7.1 Unauthorized IP address` means Brevo's Authorized IPs blocking is on (turn it off in Brevo → Security → Authorized IPs). Each failed attempt still counts toward Supabase's sign-up limits. Seen and fixed on 2026-12-19.
 
 ### First setup (for reference)
 
