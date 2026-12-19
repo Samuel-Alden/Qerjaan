@@ -85,8 +85,9 @@ Deliver the five `docs/` files. **Exit:** the product owner approves ADR-1…ADR
 - **Acceptance:** PRD §15.8.
 - **Tests:** pgTAP: worker B cannot accept worker A's invitation; duplicate active invite rejected; accept after `expires_at` rejected; blocked pair cannot invite; client cannot accept their own invite.
 
-### M12: Conversations on invitations (MSG-01, MSG-02)
-- Conversation created with the invitation; `send_message` RPC; Realtime updates; lock on block.
+### M12: Conversations on invitations (MSG-01, MSG-02) (implemented)
+- Conversation created with each invitation (trigger, plus backfill); `send_message`, `mark_conversation_read`, `get_my_conversations` RPCs; participants read `messages` directly (RLS) for Realtime; "Pesan saya" list with unread marks and a chat page linked from invitations and gigs; read-only once the invitation ends; hidden for both after a block.
+- **M12-MESSAGES (2026-12-19):** chat from the invitation on; read-only but kept after it ends; live via Supabase Realtime; plain text with contact details allowed and a safety reminder (draft wording, B.3).
 - **Tests:** a non-participant cannot select messages or subscribe; a blocked pair cannot send; rate limit.
 
 ## Phase 4: Agreement, engagement, automatic matching

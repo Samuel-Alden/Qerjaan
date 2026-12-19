@@ -30,6 +30,7 @@ select results_eq(
        ('manual_max_active_invitations', '3'::jsonb),
        ('match_max_candidates', '200'::jsonb),
        ('match_searches_per_hour', '60'::jsonb),
+       ('messages_per_10_minutes', '60'::jsonb),
        ('review_reveal_days', '14'::jsonb),
        ('scoring_version', '"v1"'::jsonb),
        ('terms_confirmation_timeout_hours', '24'::jsonb),

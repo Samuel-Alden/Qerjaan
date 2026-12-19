@@ -81,9 +81,9 @@ RLS is **enabled on every table in `public`**. Default privileges revoke everyth
 | agreement_terms | – | party | RPC | RPC | – | SELECT |
 | engagements | – | party | RPC | RPC | – | SELECT; state via RPC |
 | engagement_events | – | party | RPC | – | – | SELECT |
-| conversations | – | participant | RPC | – | – | SELECT when linked to a report (audited) |
-| conversation_participants | – | participant | RPC | own `last_read_at` | – | SELECT |
-| messages | – | participant, not hidden | RPC (`send_message`) | – | – | SELECT when linked to a report; hide via RPC |
+| conversations (M12) | – | participant, active, not blocked (`private.can_read_conversation`) | trigger | RPC (`last_read_at`, `last_message_at`) | – | SELECT when linked to a report (audited, M18) |
+| conversation_participants | – | not built (participants are columns on `conversations`) | – | – | – | – |
+| messages (M12) | – | participant, not hidden, not blocked; also via Realtime under the same policy | RPC (`send_message`) | – | – | SELECT when linked to a report; hide via RPC (M18) |
 | notifications | – | own | RPC/trigger | own `read_at` only | own | – |
 | reviews | published, not hidden | published + own | RPC | – | – | SELECT; hide via RPC |
 | blocks | – | own (as blocker only; blocked user cannot see who blocked them) | RPC (`block_profile`, `unblock_profile`, `get_my_blocks`) | – | RPC | SELECT |
@@ -223,6 +223,23 @@ No critical findings. Fixed in M11:
 | A gig that expires lazily keeps `accepted` invitations until the M16 job | Stale status (address is already hidden) | M16 |
 | The M2 limiter still refunds other failed calls (only ineligible invites are counted separately) | Unlimited failing calls that write nothing | Revisit with the edge rate limits (M20) |
 
+### 4.11 Conversations (M12): follow-ups from the security review
+
+No critical or high findings. Realtime delivery is filtered per subscriber by the same row rules, so a tampered subscription filter receives nothing. Fixed in M12:
+- **Read times:** `*_last_read_at` is no longer readable by the other participant (it acted as a read receipt or presence signal).
+- **Hidden gigs:** workers cannot read chats of moderation-hidden gigs, directly or through Realtime.
+- **Unread marks:** sending no longer marks the other person's unseen messages as read.
+- **Message order:** the sender's own copy uses the database timestamp, so order matches the Realtime copy.
+- **Validation first:** malformed messages are rejected before the rate limiter.
+- **Realtime join:** the chat joins Realtime with the signed-in user's token. Before this fix it joined anonymously and received nothing.
+
+| Finding | Risk | Planned in |
+|---|---|---|
+| A message can land milliseconds after the invitation ends (no shared lock with invitation changes) | Negligible | Accepted |
+| The limiter is per sender, not per conversation; failed sends are not counted (M2 gap) | A client with several invitations can send 60 messages per 10 minutes to each worker | Revisit with notifications (M15) and the edge limits (M20) |
+| An open Realtime channel keeps its token until it expires (about 1 h) | Policies are still checked per event (block and suspension apply) | The ban flow must also suspend the profile (M18) |
+| `mark_conversation_read` is not rate limited | Writes only the caller's own row | Accepted |
+
 ---
 
 ## 5. Server-side authorization rules (first layer)
@@ -255,7 +272,7 @@ Error responses never reveal whether a resource exists when the caller is not en
 |---|---|
 | Invitations created or withdrawn | 20 / hour / client (`invitation_writes_per_hour`), 3 active per gig (`manual_max_active_invitations`) (M11) |
 | Invitation responses | 60 / hour / worker (`invitation_responses_per_hour`) (M11) |
-| Messages sent | 60 / 10 min / profile |
+| Messages sent | 60 / 10 min / profile (`messages_per_10_minutes`) (M12) |
 | Reports filed | 10 / day / profile |
 | Worker search RPC | 60 / hour / client (`match_searches_per_hour`); results are paged in the browser so paging costs nothing (M10) |
 | Unavailable ranges | 30 / hour / worker (`unavailability_writes_per_hour`), 20 current ranges max (M10) |

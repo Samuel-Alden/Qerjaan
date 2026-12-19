@@ -104,7 +104,12 @@ select set_eq(
     'respond_invitation(uuid,boolean,invitation_decline_reason)',
     'get_gig_invitations(uuid)',
     'get_my_invitations()',
-    'get_invitation(uuid)'
+    'get_invitation(uuid)',
+    -- M12: conversations (can_read_conversation is used by the RLS policies)
+    'private.can_read_conversation(uuid)',
+    'send_message(uuid,text)',
+    'mark_conversation_read(uuid)',
+    'get_my_conversations(uuid)'
   ],
   'authenticated can execute exactly the allowlisted functions'
 );
@@ -245,6 +250,18 @@ select set_eq(
     'authenticated:public.gig_requests.status:SELECT',
     'authenticated:public.gig_requests.title:SELECT',
     'authenticated:public.gig_requests.updated_at:SELECT',
+    -- M12: participants read conversations and messages (RLS; Realtime)
+    'authenticated:public.conversations.client_profile_id:SELECT',
+    'authenticated:public.conversations.created_at:SELECT',
+    'authenticated:public.conversations.id:SELECT',
+    'authenticated:public.conversations.invitation_id:SELECT',
+    'authenticated:public.conversations.last_message_at:SELECT',
+    'authenticated:public.conversations.worker_profile_id:SELECT',
+    'authenticated:public.messages.body:SELECT',
+    'authenticated:public.messages.conversation_id:SELECT',
+    'authenticated:public.messages.created_at:SELECT',
+    'authenticated:public.messages.id:SELECT',
+    'authenticated:public.messages.sender_profile_id:SELECT',
     -- M10: unavailable ranges are owner-only (RLS)
     'authenticated:public.worker_unavailability.created_at:SELECT',
     'authenticated:public.worker_unavailability.ends_on:SELECT',
