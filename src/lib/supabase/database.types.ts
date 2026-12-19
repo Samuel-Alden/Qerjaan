@@ -351,6 +351,11 @@ isOneToOne: true
 "save_listing":
 { Args: { "p_category_id": string,"p_delivery_mode": Database["public"]['Enums']["listing_delivery_mode"],"p_description": string,"p_lead_time_text": string,"p_listing_id": string,"p_price_idr": number,"p_price_type": Database["public"]['Enums']["listing_price_type"],"p_skill_ids": (string)[],"p_title": string }; Returns: string
                            },
+"search_public_listings":
+{ Args: { "p_area_id"?: string,"p_category_id"?: string,"p_cursor"?: string,"p_limit"?: number,"p_max_distance_m"?: number,"p_price_type"?: Database["public"]['Enums']["listing_price_type"],"p_skill_id"?: string,"p_sort"?: string,"p_work_mode"?: string }; Returns: {
+              "category_name": string,"delivery_mode": Database["public"]['Enums']["listing_delivery_mode"],"distance_band": string,"id": string,"lead_time_text": string,"owner_area_label": string,"owner_avatar_path": string,"owner_display_name": string,"owner_is_available": boolean,"owner_profile_id": string,"price_idr": number,"price_type": Database["public"]['Enums']["listing_price_type"],"published_at": string,"sort_k1": number,"sort_k2": number,"title": string
+            }[]
+                           },
 "search_skills":
 { Args: { "p_limit"?: number,"p_query": string }; Returns: {
               "category_id": string,"category_name_id": string,"id": string,"matched_alias": string,"name_en": string,"name_id": string,"score": number,"slug": string

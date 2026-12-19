@@ -32,8 +32,8 @@ select is_empty(
   'every table in private has row level security enabled'
 );
 
--- 3. No function in public/private is executable by anon (directly or via PUBLIC).
-select is_empty(
+-- 3. anon may execute only allowlisted functions (directly or via PUBLIC).
+select set_eq(
   $$
     select p.oid::regprocedure::text
     from pg_proc p
@@ -41,7 +41,13 @@ select is_empty(
     where n.nspname in ('public', 'private')
       and has_function_privilege('anon', p.oid, 'execute')
   $$,
-  'no public/private function is executable by anon'
+  array[
+    -- M7: public listing search and the GPS neighbourhood lookup (returns
+    -- only public neighbourhood names); both return no coordinates.
+    'search_public_listings(uuid,uuid,text,listing_price_type,uuid,integer,text,text,integer)',
+    'find_nearest_service_area(double precision,double precision)'
+  ],
+  'anon can execute exactly the allowlisted functions'
 );
 
 -- 4. authenticated may execute only allowlisted functions.
@@ -74,7 +80,9 @@ select set_eq(
     -- M6: service listings
     'save_listing(uuid,uuid,text,text,listing_delivery_mode,listing_price_type,bigint,text,uuid[])',
     'set_listing_status(uuid,listing_status)',
-    'duplicate_listing(uuid)'
+    'duplicate_listing(uuid)',
+    -- M7: listing search
+    'search_public_listings(uuid,uuid,text,listing_price_type,uuid,integer,text,text,integer)'
   ],
   'authenticated can execute exactly the allowlisted functions'
 );

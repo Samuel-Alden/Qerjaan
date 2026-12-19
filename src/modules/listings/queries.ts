@@ -172,3 +172,62 @@ export async function getListingLimit(): Promise<number> {
   const value = Number(data?.value);
   return Number.isSafeInteger(value) && value > 0 ? value : 20;
 }
+
+export type SearchResult = {
+  id: string;
+  title: string;
+  categoryName: string;
+  deliveryMode: DeliveryMode;
+  priceType: PriceType;
+  priceIdr: number | null;
+  ownerProfileId: string;
+  ownerName: string;
+  ownerAvatarPath: string | null;
+  ownerAreaLabel: string | null;
+  ownerIsAvailable: boolean | null;
+  distanceBand: string | null;
+  sortK1: number;
+  sortK2: number;
+};
+
+/** One page (≤ 20) of public listings for the browse page. */
+export async function searchListings(
+  filters: import("./browse").BrowseFilters,
+): Promise<SearchResult[]> {
+  await connection();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("search_public_listings", {
+    p_category_id: filters.category,
+    p_skill_id: filters.skill,
+    p_work_mode: filters.mode,
+    p_price_type: filters.price,
+    p_area_id: filters.area,
+    p_max_distance_m: filters.within ? filters.within * 1000 : undefined,
+    p_sort: filters.sort ?? "newest",
+    p_cursor: filters.cursor,
+    p_limit: 20,
+  });
+  if (error) {
+    // A stale or crafted page cursor: show the first page instead of an error.
+    if (error.message === "INVALID_CURSOR" && filters.cursor) {
+      return searchListings({ ...filters, cursor: undefined });
+    }
+    throw new Error(`search_public_listings failed: ${error.code}`);
+  }
+  return (data ?? []).map((r) => ({
+    id: r.id,
+    title: r.title,
+    categoryName: r.category_name,
+    deliveryMode: r.delivery_mode,
+    priceType: r.price_type,
+    priceIdr: r.price_idr,
+    ownerProfileId: r.owner_profile_id,
+    ownerName: r.owner_display_name,
+    ownerAvatarPath: r.owner_avatar_path,
+    ownerAreaLabel: r.owner_area_label,
+    ownerIsAvailable: r.owner_is_available,
+    distanceBand: r.distance_band,
+    sortK1: Number(r.sort_k1),
+    sortK2: Number(r.sort_k2),
+  }));
+}

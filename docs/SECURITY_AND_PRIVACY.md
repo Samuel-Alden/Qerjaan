@@ -42,7 +42,7 @@
 | T12 | **Payment misrepresentation** | No "paid" state unless both reports agree; a disclaimer is shown wherever terms or payments appear (ENG-05) | Component + e2e tests |
 | T13 | **Underage users** | 18+ attestation at onboarding (policy version recorded); no child accounts. **Attestation alone may not satisfy legal age-assurance duties** (PRD §3.3, OQ-11) | e2e: onboarding blocked without attestation |
 | T14 | **Prohibited services** | Category `policy_status`; publishing denied for non-`allowed` categories; reports + hide | pgTAP |
-| T15 | **Scraping of profiles** | Pagination caps, rate limits on search RPCs, anon search limited to listings (worker search requires a signed-in client with a gig) | Integration |
+| T15 | **Scraping of profiles** | Pagination caps (search: 20 per page), per-visitor rate limits at the hosting edge before beta (§4.6), anon search limited to listings (worker search requires a signed-in client with a gig) | Integration |
 | T16 | **Logging personal data** | Structured logs with ids only; no message bodies, addresses, tokens or passwords; moderation metadata reviewed | Code review checklist |
 | T17 | **Account takeover** | Supabase Auth (hashed passwords, email/OTP verification, its built-in rate limits); session cookies `httpOnly`, `secure`, `sameSite=lax` | — |
 | T18 | **Race conditions** (double accept, accept after expiry, two engagements per gig) | `SELECT … FOR UPDATE`, partial unique indexes, lazy expiry check inside the transaction | pgTAP concurrency-style tests (two sessions) |
@@ -146,10 +146,21 @@ RLS is **enabled on every table in `public`**. Default privileges revoke everyth
 
 | Finding | Risk | Planned in |
 |---|---|---|
-| Anyone can page through all active listings through the Data API (T15) | Bulk scraping of offers and prices | M7: discovery through a capped, rate-limited search RPC; then reconsider the anon table grants |
+| Anyone can page through all active listings through the Data API (T15) | Bulk scraping of offers and prices | M7 added a capped search RPC (20 per page); rate limits and removing anon table grants are before-beta hardening (§4.6) |
 | Listing writes are rate limited (`listing_writes_per_hour`, 60) inside the RPC's transaction, so failed attempts are not counted | Repeated failing calls cost some database work | M11 rate-limit mechanism (counted in a separate committed step) |
 | An active "either" listing stays active after the worker removes their area (it can still be done remotely) | It could look like in-person work is offered | M10: matching and listing display treat "either" without an area as remote only |
 | Concurrent creates are serialised by the profile row lock, but no test runs two sessions | Untested race on the 20-listing limit | M20 hardening (two-session test) |
+
+### 4.6 Listing search (M7): accepted risk and follow-ups
+
+**Accepted (product owner, 2026-12-18):** because search shows distance bands under the both-radii rule, a determined person who repeats searches from many neighbourhoods and distances can infer which **kelurahan** a worker chose (publicly only the kecamatan is shown) and roughly their **travel radius**. Never an address: the stored point is the kelurahan centre. Workers are told this in the service-area section. Mitigation: per-visitor rate limits at the hosting edge before beta.
+
+| Finding | Risk | Planned in |
+|---|---|---|
+| `search_public_listings` and `find_nearest_service_area` are callable by anyone directly through the Data API without a rate limit | Probing (above), scraping, database load | Before beta: edge rate limits on `/rest/v1/rpc/*` and the browse page (the database sees only the app server's IP), plus an anon statement timeout |
+| Search scans all active listings per call (pre-filter avoids most distance calculations) | Cost grows with the number of listings | Revisit with real data (M20 load test) |
+| Visibility rules are repeated by hand in the definer function | Future drift from RLS | Guarded by the parity test in `012_listing_search` (results ⊆ RLS-visible); extend it when rules change |
+| Direct callers of `find_nearest_service_area` send unrounded coordinates (rounding happens in the database) | Approximate position in request logs | Same log settings as §4.4 |
 
 ---
 
@@ -185,7 +196,7 @@ Error responses never reveal whether a resource exists when the caller is not en
 | Messages sent | 60 / 10 min / profile |
 | Reports filed | 10 / day / profile |
 | Worker search RPC | 60 / 10 min / profile |
-| Public listing search | 120 / 10 min / IP hash |
+| Public listing search | 120 / 10 min per visitor IP, **at the hosting edge** (Vercel firewall or equivalent), before beta: the database only sees the app server's IP (§4.6) |
 | Sign-up / OTP / recovery | Supabase Auth built-in limits |
 
 ## 8. Secrets and environment

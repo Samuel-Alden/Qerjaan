@@ -16,6 +16,7 @@ export const id = {
     signUp: "Daftar",
     signOut: "Keluar",
     dashboard: "Dasbor",
+    browse: "Cari layanan",
     loading: "Memuat…",
   },
   home: {
@@ -23,6 +24,7 @@ export const id = {
     intro:
       "Buat permintaan pekerjaan, temukan pekerja yang sesuai, atau tawarkan keahlian Anda. Segera hadir di Balikpapan.",
     comingSoon: "Segera hadir",
+    browse: "Cari layanan",
     pilotArea: "Wilayah uji coba: {city}",
   },
   auth: {
@@ -226,7 +228,7 @@ export const id = {
     settingsSaved: "Pengaturan Anda telah disimpan.",
     locationTitle: "Area layanan",
     locationIntro:
-      "Pilih kelurahan tempat Anda biasa bekerja, tidak harus rumah Anda. Kami hanya menyimpan titik tengah kelurahan, bukan lokasi persis Anda. Di profil publik hanya kecamatan yang ditampilkan.",
+      "Pilih kelurahan tempat Anda biasa bekerja, tidak harus rumah Anda. Kami hanya menyimpan titik tengah kelurahan, bukan lokasi persis Anda. Di profil publik hanya kecamatan yang ditampilkan, tetapi kelurahan dipakai untuk menghitung jarak di pencarian layanan, sehingga orang lain dapat memperkirakan kelurahan Anda (bukan alamat Anda).",
     district: "Kecamatan",
     area: "Kelurahan",
     choose: "Pilih…",
@@ -382,6 +384,41 @@ export const id = {
       otherListings: "Layanan",
       notTakingWork: "Penyedia sedang tidak menerima pekerjaan.",
     },
+  },
+  browse: {
+    title: "Cari layanan",
+    intro:
+      "Temukan jasa dari pekerja dan bisnis di sekitar Anda. Harga dan cara pembayaran disepakati langsung dengan penyedia.",
+    filters: "Saring hasil",
+    category: "Kategori",
+    skill: "Keahlian",
+    any: "Semua",
+    workMode: "Cara kerja",
+    workModes: { in_person: "Di lokasi", remote: "Jarak jauh" },
+    priceType: "Jenis harga",
+    locationTitle: "Lokasi pekerjaan (untuk layanan di lokasi)",
+    locationHint:
+      "Pilih kelurahan tempat pekerjaan dilakukan. Pilihan ini hanya ada di alamat halaman dan tidak disimpan.",
+    within: "Jarak maksimal",
+    withinOption: "{km} km",
+    sort: "Urutkan",
+    sorts: { newest: "Terbaru", price: "Harga terendah", nearest: "Terdekat" },
+    apply: "Terapkan",
+    reset: "Hapus saringan",
+    results: "Hasil pencarian",
+    none: "Tidak ada layanan yang cocok. Coba ubah saringan.",
+    next: "Halaman berikutnya",
+    first: "Kembali ke halaman pertama",
+    chooseArea:
+      "Pilih lokasi pekerjaan untuk melihat jarak dan hanya layanan di lokasi yang menjangkau Anda.",
+    band: {
+      lte5: "Sekitar ≤ 5 km",
+      "5_10": "Sekitar 5–10 km",
+      "10_25": "Sekitar 10–25 km",
+      "25_50": "Sekitar 25–50 km",
+    },
+    notTakingWork: "Tidak menerima pekerjaan",
+    invalid: "Saringan tidak valid. Menampilkan semua layanan.",
   },
   dashboard: {
     title: "Dasbor",

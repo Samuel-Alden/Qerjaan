@@ -42,8 +42,8 @@ select tests.authenticate_as_anon();
 select is((select count(*)::int from public.service_areas), 34, 'anyone can read area names');
 select throws_ok($$ select centre from public.service_areas $$, '42501', null,
   'area coordinates are not readable through the API');
-select throws_ok($$ select * from public.find_nearest_service_area(-1.24, 116.92) $$, '42501', null,
-  'anon cannot use the nearest-area lookup');
+select is((select name from public.find_nearest_service_area(-1.2435, 116.9195)), 'Sepinggan',
+  'anyone can use the nearest-area lookup (M7: listing search)');
 select throws_ok($$ select public.set_my_worker_settings(true, false, true) $$, '42501', null,
   'anon cannot change worker settings');
 select throws_ok($$ select public.set_my_service_area(gen_random_uuid(), 5000) $$, '42501', null,
@@ -66,8 +66,8 @@ select throws_ok($$ select * from public.find_nearest_service_area('NaN', 116.9)
   '22023', 'INVALID_COORDINATES', 'NaN coordinates are rejected');
 reset role;
 select tests.authenticate_as('kila');
-select throws_ok($$ select * from public.find_nearest_service_area(-1.24, 116.92) $$,
-  '42501', 'WORKER_NOT_ENABLED', 'only workers can use the nearest-area lookup');
+select is((select count(*)::int from public.find_nearest_service_area(-1.24, 116.92)), 1,
+  'clients can use the nearest-area lookup too (M7)');
 select throws_ok($$ select public.set_my_service_area(current_setting('t.sepinggan')::uuid, 5000) $$,
   '42501', 'WORKER_NOT_ENABLED', 'only workers can set a service area');
 reset role;

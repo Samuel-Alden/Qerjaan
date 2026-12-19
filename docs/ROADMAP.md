@@ -54,7 +54,8 @@ Deliver the five `docs/` files. **Exit:** the product owner approves ADR-1…ADR
 - CRUD, pause, archive; price-type ↔ price checks; publish requires worker-enabled + verified + allowed category.
 - **Tests:** IDR integer validation; `quote` has null price; another user cannot edit; publishing in a restricted category is denied.
 
-### M7: Listing browse (PRD §5.7, part of GIG-03)
+### M7: Listing browse (PRD §5.7, part of GIG-03) (implemented)
+- **Decided (2026-12-18):** anyone may browse (confirms C.4); searcher picks a kelurahan or snaps by GPS (URL only, not stored); both-radii rule; bands ≤5 / 5–10 / 10–25 / 25–50 km.
 - `search_public_listings` RPC: category, skill, delivery mode, price type, and a distance band from a client-chosen point for physical listings. Listing detail page. Cursor pagination.
 - **Tests:** hidden/paused listings are excluded; response contains no coordinates; remote listings are shown regardless of point.
 
