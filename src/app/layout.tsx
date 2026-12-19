@@ -48,12 +48,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             >
               {dict.app.name}
             </Link>
-            {/* Reads the session, so it streams in behind the static header. */}
-            <Suspense
-              fallback={<div className="h-8 w-32" aria-hidden="true" />}
-            >
-              <UserMenu />
-            </Suspense>
+            <nav className="flex items-center gap-4">
+              <Link
+                href="/listings"
+                className="text-sm underline-offset-4 hover:underline"
+              >
+                {dict.nav.browse}
+              </Link>
+              {/* Reads the session, so it streams in behind the static header. */}
+              <Suspense
+                fallback={<div className="h-8 w-32" aria-hidden="true" />}
+              >
+                <UserMenu />
+              </Suspense>
+            </nav>
           </div>
         </header>
         <main id="main" className="flex flex-1 flex-col">

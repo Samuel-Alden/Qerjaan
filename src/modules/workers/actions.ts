@@ -114,14 +114,13 @@ export type NearestAreaResult =
 
 /**
  * The nearest neighbourhood to a browser position, for the optional GPS
- * button. The position arrives already rounded to about 1 km, is rounded
- * again here, used once, and never stored or logged.
+ * buttons (worker service area, listing search). Anyone may use it: it only
+ * returns public neighbourhood names. The position arrives already rounded to
+ * about 1 km, is rounded again here, used once, and never stored or logged.
  */
 export async function findNearestArea(
   position: unknown,
 ): Promise<NearestAreaResult> {
-  const user = await getCurrentUser();
-  if (!user) return { ok: false, reason: "error" };
   const parsed = positionSchema.safeParse(position);
   if (!parsed.success) return { ok: false, reason: "error" };
 

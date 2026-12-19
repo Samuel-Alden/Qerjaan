@@ -108,6 +108,8 @@
 | OQ-19 | Agreed price types | **Fixed total**, or **hourly rate + estimated hours** (estimated total shown). All whole-rupiah integers | M13 |
 | OQ-20 | Moderator access to messages | **Only for a conversation linked to a report**, and **every access is logged** in `moderation_actions`. Final rule is still subject to privacy review | M18 |
 | OQ-21 | Disclaimer and safety wording | Engineering drafts (below); **product owner approves**; final legal wording before beta | M13, M19 |
+| M7-BROWSE | Listing browse | **Anyone** may browse (C.4); the searcher picks a **kelurahan** (or GPS snap), kept only in the URL; in-person listings only **within both radii** (searcher's 5/10/25/50 km and the worker's travel radius); distance **bands ≤5, 5–10, 10–25, 25–50 km** | M7 |
+| M7-RISK | Search location inference | **Accepted:** search can reveal a worker's kelurahan and rough travel radius to someone probing many areas (never an address); workers are told in the UI; per-visitor rate limits at the hosting edge before beta (SECURITY_AND_PRIVACY §4.6) | M7 |
 | M6-LIST | Listing rules | In-person/"either" listings can be active only with a service area and in-person work on (in-person-only ones pause automatically otherwise); **1–5 skills from the listing's category**; **≤ 20 non-archived listings**, prices **Rp1.000–Rp100.000.000** (app_config); **archive is final**, "duplicate" creates a draft | M6 |
 | M5-LOC | Worker location input and visibility | **Neighbourhood (kelurahan) picker + optional GPS button** that only snaps to the nearest neighbourhood (coordinates never stored or logged); stored point = neighbourhood centre; **public label = district (kecamatan) only**; availability = on/off toggle (date ranges in M10); Balikpapan areas from Kemendagri names + OpenStreetMap centres, to be spot-checked by the product owner | M5 |
 | OQ-23 | Default timezone | **WITA (`Asia/Makassar`)** for now, the zone of the Balikpapan pilot. Amends ADR-12. Users can still pick WIB or WIT; revisit when expanding beyond WITA | M3 (done), M5, M9 |
@@ -147,7 +149,7 @@
 1. One auth user has exactly one profile in the MVP (PRD §5.1 step 2).
 2. A gig is filled by **one** worker (one live engagement per gig). Multi-worker gigs are out of scope.
 3. A conversation exists per invitation and continues into the engagement (MSG-01).
-4. Worker search (eligible workers) is available only to a signed-in client for a specific gig. Anonymous visitors can browse service listings only.
+4. Worker search (eligible workers) is available only to a signed-in client for a specific gig. Anonymous visitors can browse service listings only. **Confirmed for listings (2026-12-18, M7).**
 5. Ratings are not shown until a worker has at least one review; new workers are labelled "Baru" (new).
 6. Contact verification (ID-02) is required before publishing a listing, publishing a gig, or sending an invitation.
 

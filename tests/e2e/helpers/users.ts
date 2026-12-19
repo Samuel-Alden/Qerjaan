@@ -1,4 +1,4 @@
-import { expect, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { confirmLinkFrom, waitForEmail } from "./mailpit";
 
 export const PASSWORD = "rahasia123";
@@ -16,7 +16,9 @@ export async function signUp(page: Page, email: string, password = PASSWORD) {
   await page.getByLabel("Ulangi kata sandi").fill(password);
   await page.getByRole("button", { name: "Daftar" }).click();
   // Sign-up hashes the password and sends an email; the first one after the
-  // server starts also loads cold server code. Allow for a slow stack.
+  // server starts also loads cold server code. Allow for a slow stack, and give
+  // the test itself the same extra time, or its own 30 s limit ends it first.
+  test.info().setTimeout(test.info().timeout + 30_000);
   await expect(page).toHaveURL(/\/check-email$/, { timeout: 30_000 });
 }
 
@@ -66,6 +68,12 @@ export async function onboard(page: Page, input: OnboardingInput) {
     .check();
   await page.getByRole("button", { name: "Buat profil" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
+  // Next.js keeps the onboarding page mounted but hidden, and it has fields with
+  // the same labels as the dashboard. Wait until the dashboard's own profile form
+  // has streamed in, so later lookups cannot latch onto the hidden fields.
+  await expect(
+    page.getByRole("button", { name: "Simpan perubahan" }).first(),
+  ).toBeVisible();
 }
 
 /** Email links open a page; only the explicit Continue click uses the token. */

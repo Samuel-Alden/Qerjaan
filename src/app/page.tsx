@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { getDictionary, interpolate } from "@/lib/i18n";
 
@@ -16,8 +17,8 @@ export default function HomePage() {
         {dict.home.intro}
       </p>
       <div>
-        <Button disabled aria-disabled="true">
-          {dict.home.comingSoon}
+        <Button asChild>
+          <Link href="/listings">{dict.home.browse}</Link>
         </Button>
       </div>
     </section>
