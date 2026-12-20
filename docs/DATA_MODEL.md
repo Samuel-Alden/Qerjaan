@@ -292,7 +292,7 @@ Indexes and constraints:
 - `unique (match_run_id) where status = 'pending'` → one pending invite at a time per auto run (PRD §7.4).
 - `(worker_profile_id, status)` for the inbox. `(status, expires_at) where status = 'pending'` for the job.
 
-**`agreement_terms`**: versioned negotiation (ADR-7).
+**`agreement_terms`**: versioned negotiation (ADR-7). **As built (M13):** `id` PK plus `unique (invitation_id, version)`; `scope` 20–4 000; `deliverables` ≤ 2 000; `price_type` `fixed` | `hourly` (`agreement_price_type`); `price_idr` (total, or rate per hour) and `estimated_hours` (hourly only, ≤ `terms_max_estimated_hours` 1 000; estimated total within the budget bounds); `due_at` required and in the future; `delivery_mode` copied from the gig; `payment_arrangement` ≤ 500 (a note, never processed). The proposer's own confirmation is set on insert. No API access (RPCs `propose_terms`, `confirm_terms`, `get_agreement`; `terms_writes_per_hour` 30). **`engagements`** as built: the frozen terms as columns (no jsonb snapshot), `status` `engagement_status`, `confirmed_at`, `cancelled_at`, `cancel_reason` (`blocked` so far); lifecycle columns `started_at`, `completion_submitted_at`, `completed_at`, `cancelled_by_profile_id`, `cancel_note` added in M14 (`cancel_reason` one of `schedule_conflict`, `price_disagreement`, `no_show`, `other_party_request`, `safety`, `other`, `blocked`; `engagement_writes_per_hour` 60); payment self-reports are P1. **`engagement_events`**: trigger-written, no API access.
 
 | Column | Type | Notes |
 |---|---|---|
@@ -337,7 +337,7 @@ Indexes and constraints:
 
 **`messages`** (as built, M12: `body` 1–2 000 characters, plain text, no control/zero-width/direction characters; `created_at` defaults to `clock_timestamp()`; in the `supabase_realtime` publication; `messages_per_10_minutes` 60): `id`, `conversation_id`, `sender_profile_id`, `body text`, `created_at`, `is_hidden` (moderation), `attachment_path null` (P1, MSG-03, not built). Index `(conversation_id, created_at)`. Insert happens only through the `send_message` RPC (checks participation, block, lock and rate limit). Messages are immutable once sent.
 
-**`notifications`**: `id`, `recipient_profile_id`, `type` enum, `entity_type`, `entity_id`, `payload jsonb` (no private data), `read_at null`, `created_at`. Index `(recipient_profile_id, created_at desc)`.
+**`notifications`** (as built, M15): `id`, `recipient_profile_id`, `type` (`notification_type`: invitation_received, invitation_accepted, invitation_declined, invitation_withdrawn, invitation_closed, terms_proposed, engagement_confirmed, engagement_started, completion_submitted, changes_requested, engagement_completed, engagement_cancelled), `invitation_id`, `engagement_id`, `read_at`, `created_at`. No payload or free text: what a notification shows (gig title, other person) is joined at read time. Indexes `(recipient_profile_id, created_at desc)` and unread. In the `supabase_realtime` publication; the recipient reads own rows under RLS.
 
 ### 3.9 Reviews, safety, moderation
 

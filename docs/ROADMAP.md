@@ -92,19 +92,22 @@ Deliver the five `docs/` files. **Exit:** the product owner approves ADR-1…ADR
 
 ## Phase 4: Agreement, engagement, automatic matching
 
-### M13: Terms confirmation + engagement creation (ENG-01, ENG-02, ENG-05)
+### M13: Terms confirmation + engagement creation (ENG-01, ENG-02, ENG-05) (implemented)
+- **As built:** `agreement_terms` (versions), `engagements` (frozen terms), `engagement_events`; `propose_terms`, `confirm_terms`, `get_agreement`, `get_my_engagements` (RPC only); agreement page with disclaimers, engagement list and detail. Abandoning terms is `release_invitation` (M11). **M13-ENGAGEMENTS (recommended overnight, please confirm):** a proposal counts as the proposer's confirmation; OQ-24: a block cancels the pair's active engagements; the due date is required.
 - `agreement_terms` versions, `propose_terms`, `confirm_terms` (creates the engagement), `abandon_terms`; payment disclaimer; in-person safety reminder; gig → `filled`; other pending invitations handled per OQ-3.
 - **Decided:** OQ-6 24 h timeout then pause; OQ-19 fixed or hourly + estimated hours; OQ-21 draft wording in DECISIONS B.3 (needs final approval).
 - **Acceptance:** PRD §15.10.
 - **Tests:** confirming a stale version fails; one confirmation never creates an engagement; a direct insert into `engagements` is denied; a second engagement for the same gig is rejected.
 
-### M14: Engagement lifecycle (ENG-03, ENG-08)
+### M14: Engagement lifecycle (ENG-03, ENG-08) (implemented)
+- **As built:** `transition_engagement` (start, submit completion, confirm completion, request changes, cancel with reason), `resolve_cancelled_gig` (reopen or close, PRD-8), `get_engagement_timeline`; the transition table lives in SQL (`private.engagement_transitions()`) and TS (`domain/transitions.ts`) with parity tests. **M14-LIFECYCLE (recommended overnight, please confirm):** who does what, the cancellation reasons, reopening only before the gig's date, chat open after completion and closed after cancellation.
 - `transition_engagement`: start, submit completion, confirm completion, cancel with a structured reason; timeline UI from `engagement_events`.
 - **Decided:** OQ-7 request changes, no auto-complete; PRD-8 client chooses reopen or close.
 - **Acceptance:** PRD §15.11, §15.12.
 - **Tests:** full TS ↔ SQL edge-table parity test; a worker cannot confirm completion; an unrelated user cannot read the engagement.
 
-### M15: Notifications (MSG-04, MSG-05)
+### M15: Notifications (MSG-04, MSG-05) (implemented)
+- **As built:** `notifications` (ids and a type only) written by triggers on invitations, terms and engagements; `get_my_notifications`, `count_my_unread_notifications`, `mark_notifications_read`; a live bell in the header (Realtime) and a "Notifikasi" page. **M15-NOTIFICATIONS (recommended overnight, please confirm):** in-app only; no notifications for chat messages or system cancellations; expiry notifications with the M16 job.
 - `notifications` written inside transition RPCs; bell + history page; Realtime.
 - **Tests:** each transition notifies the right party; notification payloads contain no private location or contact data.
 

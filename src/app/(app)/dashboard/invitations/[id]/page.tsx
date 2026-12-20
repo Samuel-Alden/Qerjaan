@@ -183,9 +183,24 @@ async function Invitation({
       {inv.status === "pending" ? <RespondForm invitationId={inv.id} /> : null}
       {inv.status === "accepted" ? (
         <>
-          <p className="text-sm text-muted-foreground">{t.nextSteps}</p>
+          <div>
+            <Button asChild>
+              <Link href={`/dashboard/agreements/${inv.id}`}>
+                {dict.agreements.open}
+              </Link>
+            </Button>
+          </div>
           <ReleaseButton invitationId={inv.id} label={t.release} />
         </>
+      ) : null}
+      {inv.status === "converted" ? (
+        <div>
+          <Button asChild>
+            <Link href={`/dashboard/agreements/${inv.id}`}>
+              {dict.engagements.view}
+            </Link>
+          </Button>
+        </div>
       ) : null}
       {conversationId ? (
         <div>

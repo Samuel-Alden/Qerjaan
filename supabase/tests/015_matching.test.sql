@@ -1,7 +1,7 @@
 -- M10: worker unavailability and the eligible-worker search (PRD §7.1).
 -- Test areas sit at exact distances east of the client's area.
 begin;
-select plan(50);
+select plan(51);
 
 insert into public.service_areas (slug, city, district, name, centre)
 select v.slug, 'Kota Uji', 'Kecamatan Uji', v.name,
@@ -219,6 +219,8 @@ update public.categories set policy_status = 'allowed' where slug = 'rumah-perba
 select ok(exists (select 1 from r5 where worker_profile_id = current_setting('t.wexp')::uuid), 'above-budget prices only rank lower without strict budget');
 select ok(not exists (select 1 from rstrict where worker_profile_id = current_setting('t.wexp')::uuid), 'strict budget excludes a comparable price above the maximum');
 select ok(exists (select 1 from rstrict where worker_profile_id = current_setting('t.wquote')::uuid), 'strict budget keeps quote-only workers');
+select ok(exists (select 1 from rstrict where worker_profile_id = current_setting('t.w5000')::uuid),
+  'strict budget keeps workers without any listing');
 
 -- Remote gigs (MAT-05)
 select ok(exists (select 1 from rremote where worker_profile_id = current_setting('t.wremote')::uuid), 'remote gigs ignore distance and areas');

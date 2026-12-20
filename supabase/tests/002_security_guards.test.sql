@@ -109,7 +109,22 @@ select set_eq(
     'private.can_read_conversation(uuid)',
     'send_message(uuid,text)',
     'mark_conversation_read(uuid)',
-    'get_my_conversations(uuid)'
+    'get_my_conversations(uuid)',
+    -- M13: terms and engagements
+    'propose_terms(uuid,text,text,agreement_price_type,bigint,integer,timestamp with time zone,text)',
+    'confirm_terms(uuid,integer)',
+    'get_agreement(uuid)',
+    'get_my_engagements(uuid)',
+    -- M14: engagement lifecycle
+    'transition_engagement(uuid,text,text,text)',
+    'resolve_cancelled_gig(uuid,boolean)',
+    'get_engagement_timeline(uuid)',
+    -- M15: notifications (my_active_profile_id_or_null is used by RLS)
+    'private.my_active_profile_id_or_null()',
+    'private.can_see_notification(uuid,uuid)',
+    'get_my_notifications(integer)',
+    'count_my_unread_notifications()',
+    'mark_notifications_read(uuid[])'
   ],
   'authenticated can execute exactly the allowlisted functions'
 );
@@ -250,6 +265,14 @@ select set_eq(
     'authenticated:public.gig_requests.status:SELECT',
     'authenticated:public.gig_requests.title:SELECT',
     'authenticated:public.gig_requests.updated_at:SELECT',
+    -- M15: recipients read their own notifications (RLS; Realtime)
+    'authenticated:public.notifications.created_at:SELECT',
+    'authenticated:public.notifications.engagement_id:SELECT',
+    'authenticated:public.notifications.id:SELECT',
+    'authenticated:public.notifications.invitation_id:SELECT',
+    'authenticated:public.notifications.read_at:SELECT',
+    'authenticated:public.notifications.recipient_profile_id:SELECT',
+    'authenticated:public.notifications.type:SELECT',
     -- M12: participants read conversations and messages (RLS; Realtime)
     'authenticated:public.conversations.client_profile_id:SELECT',
     'authenticated:public.conversations.created_at:SELECT',

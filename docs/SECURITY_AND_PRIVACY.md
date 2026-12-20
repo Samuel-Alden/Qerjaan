@@ -78,13 +78,13 @@ RLS is **enabled on every table in `public`**. Default privileges revoke everyth
 | match_candidates | – | own (gig owner) | svc/RPC | svc/RPC | – | SELECT |
 | invitations (M11) | – | RPC only (no table grant; blocked pairs, close reasons and hidden gigs filtered) | RPC | RPC | – | – (M18) |
 | invitation_events (M11) | – | – (audit; moderation in M18) | trigger | – | – | – |
-| agreement_terms | – | party | RPC | RPC | – | SELECT |
-| engagements | – | party | RPC | RPC | – | SELECT; state via RPC |
-| engagement_events | – | party | RPC | – | – | SELECT |
+| agreement_terms (M13) | – | RPC only (`get_agreement`, both parties, not blocked) | RPC | RPC (confirmations) | – | – (M18) |
+| engagements (M13) | – | RPC only (`get_my_engagements`, both parties, not blocked) | RPC (`confirm_terms`) | RPC; block trigger | – | – (M18) |
+| engagement_events (M13) | – | – (audit) | trigger | – | – | – (M18) |
 | conversations (M12) | – | participant, active, not blocked (`private.can_read_conversation`) | trigger | RPC (`last_read_at`, `last_message_at`) | – | SELECT when linked to a report (audited, M18) |
 | conversation_participants | – | not built (participants are columns on `conversations`) | – | – | – | – |
 | messages (M12) | – | participant, not hidden, not blocked; also via Realtime under the same policy | RPC (`send_message`) | – | – | SELECT when linked to a report; hide via RPC (M18) |
-| notifications | – | own | RPC/trigger | own `read_at` only | own | – |
+| notifications (M15) | – | own (active profile; RLS, also via Realtime); display text via `get_my_notifications` (blocks and hidden gigs filtered) | trigger | RPC (`mark_notifications_read`) | – | – |
 | reviews | published, not hidden | published + own | RPC | – | – | SELECT; hide via RPC |
 | blocks | – | own (as blocker only; blocked user cannot see who blocked them) | RPC (`block_profile`, `unblock_profile`, `get_my_blocks`) | – | RPC | SELECT |
 | reports | – | own (as reporter; limited columns) | RPC | – | – | ✓ all; status via RPC |
@@ -240,6 +240,39 @@ No critical or high findings. Realtime delivery is filtered per subscriber by th
 | An open Realtime channel keeps its token until it expires (about 1 h) | Policies are still checked per event (block and suspension apply) | The ban flow must also suspend the profile (M18) |
 | `mark_conversation_read` is not rate limited | Writes only the caller's own row | Accepted |
 
+### 4.13 Engagement lifecycle (M14): follow-ups from the security review
+
+No critical or high findings. Fixed in M14:
+- **Block reason:** a block-cancelled engagement reads as a neutral "cancelled by the system" (`cancel_reason` and timeline `system`), so an unblock does not reveal who blocked whom.
+- **Re-invite cooldown:** it also applies after a cancelled engagement with the same worker on the same gig.
+- **Page crash:** `?done=` values are looked up with `Object.hasOwn`; prototype keys previously crashed the page.
+- **Oversized notes:** an oversized cancel note is rejected before any processing.
+- **No ranking boost:** reopening keeps a dated gig's original publish time.
+
+| Finding | Risk | Planned in |
+|---|---|---|
+| After a cancel and reopen, the previous worker's old invitation still shows the live gig text, kecamatan and a distance band (not the address), like a declined invitation | Small, approximate location hints if the client moves the gig | Consider a frozen summary for ended invitations (M18) |
+| `completion_submitted` has no exit if the client never responds (OQ-7: no auto-complete) | A stuck engagement | Reports (M18) |
+| `no_show` and `safety` reasons are shown to the other party without a dispute path | Reputation | Reports and moderation (M18) |
+| An active party can advance an engagement with a suspended counterpart | Intended for now | Revisit with moderation (M18) |
+| The reopen expiry check duplicates `gig_is_expired` logic (which needs `status = 'open'`) | Drift | Refactor when the M16 expiry job lands |
+
+### 4.14 Notifications (M15): follow-ups from the security review
+
+No critical or high findings. Fixed in M15:
+- **Direct reads:** the row rule on `notifications` applies the same block and hidden-gig filter as the list (`private.can_see_notification`), so a direct read or a Realtime event cannot reveal a block by differing from it.
+- **Bell count:** the bell re-fetches the filtered count on each event instead of adding 1.
+- **Invite/withdraw spam:** an invitation withdrawn before the worker saw it removes its unread notification instead of adding a second one.
+- **Actor check:** only an engagement action by one of its two parties notifies; a stale or system actor does not.
+- **Header resilience:** the header survives a failing profile lookup.
+
+| Finding | Risk | Planned in |
+|---|---|---|
+| A client can still send one notification per invitation to the same worker across many gigs (bounded by `invitation_writes_per_hour` 20) | Nuisance | A per-(client, worker) daily cap if the pilot shows abuse; reports (M18) |
+| Notifications have no retention or pruning | Table growth | Retention decision (OQ-12, needs legal review); prune job with M16 |
+| Old notifications show the live gig title after an invitation ends | Titles only (hidden gigs filtered) | Frozen summaries (M18) |
+| `mark_notifications_read` is not rate limited | Writes only the caller's own rows | Accepted |
+
 ---
 
 ## 5. Server-side authorization rules (first layer)
@@ -273,6 +306,8 @@ Error responses never reveal whether a resource exists when the caller is not en
 | Invitations created or withdrawn | 20 / hour / client (`invitation_writes_per_hour`), 3 active per gig (`manual_max_active_invitations`) (M11) |
 | Invitation responses | 60 / hour / worker (`invitation_responses_per_hour`) (M11) |
 | Messages sent | 60 / 10 min / profile (`messages_per_10_minutes`) (M12) |
+| Terms proposals and confirmations | 30 / hour / profile (`terms_writes_per_hour`) (M13) |
+| Engagement status changes | 60 / hour / profile (`engagement_writes_per_hour`) (M14) |
 | Reports filed | 10 / day / profile |
 | Worker search RPC | 60 / hour / client (`match_searches_per_hour`); results are paged in the browser so paging costs nothing (M10) |
 | Unavailable ranges | 30 / hour / worker (`unavailability_writes_per_hour`), 20 current ranges max (M10) |
