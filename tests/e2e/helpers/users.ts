@@ -21,7 +21,23 @@ export async function giveOwnIp(page: Page) {
   });
 }
 
+/** TEMPORARY (M20 CI debugging): print what the browser does in CI. */
+const debugged = new WeakSet<Page>();
+function debugInCi(page: Page) {
+  if (!process.env.CI || debugged.has(page)) return;
+  debugged.add(page);
+  page.on("console", (m) => console.log(`[browser ${m.type()}] ${m.text()}`));
+  page.on("pageerror", (e) => console.log(`[pageerror] ${e.message}`));
+  page.on("request", (r) => {
+    if (r.method() !== "GET") console.log(`[request] ${r.method()} ${r.url()}`);
+  });
+  page.on("requestfailed", (r) =>
+    console.log(`[requestfailed] ${r.url()} ${r.failure()?.errorText}`),
+  );
+}
+
 export async function signUp(page: Page, email: string, password = PASSWORD) {
+  debugInCi(page);
   await giveOwnIp(page);
   await page.goto("/sign-up");
   await page.getByLabel("Email").fill(email);
