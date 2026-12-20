@@ -11,8 +11,15 @@ import {
   PILOT_TIMEZONE,
 } from "@/lib/time";
 import { Disclaimers } from "@/modules/engagements/components/disclaimers";
+import {
+  EngagementActions,
+  ResolveGig,
+} from "@/modules/engagements/components/engagement-actions";
 import { formatAgreedPrice } from "@/modules/engagements/format";
-import { getEngagement } from "@/modules/engagements/queries";
+import {
+  getEngagement,
+  getEngagementTimeline,
+} from "@/modules/engagements/queries";
 import { engagementIdSchema } from "@/modules/engagements/schemas";
 import { requireUser } from "@/modules/identity/queries";
 import { getConversationIdsByInvitation } from "@/modules/messaging/queries";
@@ -81,14 +88,26 @@ async function EngagementView({
     : PILOT_TIMEZONE;
   const name = e.otherName ?? dict.invitations.unavailableName;
   const { done } = await searchParams;
-  const conversationId = (
-    await getConversationIdsByInvitation([e.invitationId])
-  ).get(e.invitationId);
+  const [conversationIds, timeline] = await Promise.all([
+    getConversationIdsByInvitation([e.invitationId]),
+    getEngagementTimeline(e.id),
+  ]);
+  const conversationId = conversationIds.get(e.invitationId);
+  const doneMessage =
+    done === "created"
+      ? t.created
+      : typeof done === "string" && Object.hasOwn(t.done, done)
+        ? t.done[done as keyof typeof t.done]
+        : null;
+  const reasonLabel = (r: string | null) =>
+    r && Object.hasOwn(t.cancelReasons, r)
+      ? t.cancelReasons[r as keyof typeof t.cancelReasons]
+      : "";
 
   return (
     <article className="grid gap-5">
-      {done === "created" ? (
-        <FormMessage status="success" message={t.created} />
+      {doneMessage ? (
+        <FormMessage status="success" message={doneMessage} />
       ) : null}
       <div className="grid gap-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -111,8 +130,16 @@ async function EngagementView({
             time: formatDateTime(e.confirmedAt, tz),
           })}
         </p>
-        {e.status === "cancelled" && e.cancelReason === "blocked" ? (
-          <p className="text-sm">{t.cancelledBlocked}</p>
+        {e.status === "cancelled" && e.cancelReason === "system" ? (
+          <p className="text-sm">{t.cancelledSystem}</p>
+        ) : e.status === "cancelled" ? (
+          <p className="text-sm">
+            {interpolate(t.cancelledBy, {
+              who: e.cancelledByMe ? t.you : t.other,
+              reason: reasonLabel(e.cancelReason),
+            })}
+            {e.cancelNote ? ` · ${e.cancelNote}` : ""}
+          </p>
         ) : null}
       </div>
 
@@ -143,8 +170,38 @@ async function EngagementView({
 
       <Disclaimers inPerson={e.deliveryMode === "physical"} />
 
-      {e.status === "confirmed" ? (
-        <p className="text-sm text-muted-foreground">{t.nextSteps}</p>
+      {e.status === "completion_submitted" && e.myRole === "worker" ? (
+        <p className="text-sm text-muted-foreground">{t.waitingClient}</p>
+      ) : null}
+      <EngagementActions
+        engagementId={e.id}
+        status={e.status}
+        role={e.myRole}
+      />
+      {e.status === "cancelled" &&
+      e.myRole === "client" &&
+      e.gigStatus === "filled" ? (
+        <ResolveGig engagementId={e.id} gigId={e.gigId} />
+      ) : null}
+      {timeline.length > 0 ? (
+        <section className="grid gap-2" aria-labelledby="timeline">
+          <h2 id="timeline" className="text-lg font-semibold">
+            {t.timeline}
+          </h2>
+          <ol className="grid gap-1 text-sm">
+            {timeline.map((ev, i) => (
+              <li key={i}>
+                {formatDateTime(ev.createdAt, tz)} · {t.status[ev.toStatus]} ·{" "}
+                {t.roles[ev.actorRole]}
+                {ev.reason === "changes_requested"
+                  ? ` · ${t.changesRequested}`
+                  : ev.reason
+                    ? ` · ${reasonLabel(ev.reason)}`
+                    : ""}
+              </li>
+            ))}
+          </ol>
+        </section>
       ) : null}
       {conversationId ? (
         <div>

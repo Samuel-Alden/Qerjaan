@@ -114,7 +114,11 @@ select set_eq(
     'propose_terms(uuid,text,text,agreement_price_type,bigint,integer,timestamp with time zone,text)',
     'confirm_terms(uuid,integer)',
     'get_agreement(uuid)',
-    'get_my_engagements(uuid)'
+    'get_my_engagements(uuid)',
+    -- M14: engagement lifecycle
+    'transition_engagement(uuid,text,text,text)',
+    'resolve_cancelled_gig(uuid,boolean)',
+    'get_engagement_timeline(uuid)'
   ],
   'authenticated can execute exactly the allowlisted functions'
 );
