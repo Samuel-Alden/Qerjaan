@@ -1021,6 +1021,9 @@ isOneToOne: false
 "confirm_terms":
 { Args: { "p_invitation_id": string,"p_version": number }; Returns: string
                            },
+"consume_auth_rate_limit":
+{ Args: { "p_action": string,"p_charge"?: boolean,"p_email_hash"?: string,"p_ip_hash"?: string }; Returns: boolean
+                           },
 "count_my_unread_notifications":
 { Args: Record<PropertyKey, never>; Returns: number
                            },

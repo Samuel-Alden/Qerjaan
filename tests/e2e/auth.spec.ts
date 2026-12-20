@@ -220,3 +220,28 @@ test("an email link with an off-site next stays on this site", async ({
   await openEmailLink(page, link.toString());
   await expect(page).toHaveURL(/localhost:3000\/(dashboard|onboarding)$/);
 });
+
+test("changing the password while signed in needs the current one", async ({
+  page,
+}, testInfo) => {
+  const email = uniqueEmail(testInfo);
+  await signUp(page, email);
+  await confirmEmail(page, email);
+  await page.goto("/account/update-password");
+
+  await page.getByLabel("Kata sandi saat ini").fill("bukan-sandinya1");
+  await page.getByLabel("Kata sandi baru").fill("baru123456");
+  await page.getByLabel("Ulangi kata sandi").fill("baru123456");
+  await page.getByRole("button", { name: "Simpan kata sandi" }).click();
+  await expect(page.getByText("Kata sandi saat ini salah.")).toBeVisible();
+  // A fresh bot-check token is fetched after each try (tokens are single-use).
+  await expect(
+    page.getByRole("button", { name: "Simpan kata sandi" }),
+  ).toBeEnabled();
+
+  await page.getByLabel("Kata sandi saat ini").fill(PASSWORD);
+  await page.getByLabel("Kata sandi baru").fill("baru123456");
+  await page.getByLabel("Ulangi kata sandi").fill("baru123456");
+  await page.getByRole("button", { name: "Simpan kata sandi" }).click();
+  await expect(page.getByRole("status")).toContainText(/diperbarui|diubah/);
+});

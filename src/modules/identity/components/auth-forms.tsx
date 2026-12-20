@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { FormField, FormMessage } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { getDictionary } from "@/lib/i18n";
@@ -13,12 +13,14 @@ import {
   updatePassword,
   type FormState,
 } from "../actions";
+import { Turnstile } from "./turnstile";
 
 const t = getDictionary().auth;
 const initial: FormState = { status: "idle" };
 
 export function SignUpForm() {
   const [state, action, pending] = useActionState(signUp, initial);
+  const [ready, setReady] = useState(false);
   return (
     <form action={action} className="grid gap-4" noValidate>
       <FormMessage status={state.status} message={state.message} />
@@ -48,7 +50,8 @@ export function SignUpForm() {
         required
         error={state.fieldErrors?.passwordConfirm}
       />
-      <Button type="submit" disabled={pending}>
+      <Turnstile onToken={setReady} resetKey={state} />
+      <Button type="submit" disabled={pending || !ready}>
         {t.signUp.submit}
       </Button>
     </form>
@@ -57,6 +60,7 @@ export function SignUpForm() {
 
 export function SignInForm({ next }: { next?: string }) {
   const [state, action, pending] = useActionState(signIn, initial);
+  const [ready, setReady] = useState(false);
   return (
     <form action={action} className="grid gap-4" noValidate>
       <FormMessage status={state.status} message={state.message} />
@@ -83,7 +87,8 @@ export function SignInForm({ next }: { next?: string }) {
           {t.signIn.forgotPassword}
         </Link>
       </div>
-      <Button type="submit" disabled={pending}>
+      <Turnstile onToken={setReady} resetKey={state} />
+      <Button type="submit" disabled={pending || !ready}>
         {t.signIn.submit}
       </Button>
     </form>
@@ -95,6 +100,7 @@ export function ForgotPasswordForm() {
     requestPasswordReset,
     initial,
   );
+  const [ready, setReady] = useState(false);
   return (
     <form action={action} className="grid gap-4" noValidate>
       <FormMessage status={state.status} message={state.message} />
@@ -107,7 +113,8 @@ export function ForgotPasswordForm() {
         defaultValue={state.email}
         error={state.fieldErrors?.email}
       />
-      <Button type="submit" disabled={pending}>
+      <Turnstile onToken={setReady} resetKey={state} />
+      <Button type="submit" disabled={pending || !ready}>
         {t.forgotPassword.submit}
       </Button>
     </form>
@@ -116,6 +123,7 @@ export function ForgotPasswordForm() {
 
 export function ResendConfirmationForm() {
   const [state, action, pending] = useActionState(resendConfirmation, initial);
+  const [ready, setReady] = useState(false);
   return (
     <form action={action} className="grid gap-4" noValidate>
       <FormMessage status={state.status} message={state.message} />
@@ -128,18 +136,35 @@ export function ResendConfirmationForm() {
         defaultValue={state.email}
         error={state.fieldErrors?.email}
       />
-      <Button type="submit" variant="outline" disabled={pending}>
+      <Turnstile onToken={setReady} resetKey={state} />
+      <Button type="submit" variant="outline" disabled={pending || !ready}>
         {t.checkEmail.resend}
       </Button>
     </form>
   );
 }
 
-export function UpdatePasswordForm() {
+export function UpdatePasswordForm({
+  needsCurrent,
+}: {
+  /** False right after a reset link: the old password is what was lost. */
+  needsCurrent: boolean;
+}) {
   const [state, action, pending] = useActionState(updatePassword, initial);
+  const [ready, setReady] = useState(false);
   return (
     <form action={action} className="grid gap-4" noValidate>
       <FormMessage status={state.status} message={state.message} />
+      {needsCurrent ? (
+        <FormField
+          id="currentPassword"
+          label={t.fields.currentPassword}
+          type="password"
+          autoComplete="current-password"
+          required
+          error={state.fieldErrors?.currentPassword}
+        />
+      ) : null}
       <FormField
         id="password"
         label={t.fields.newPassword}
@@ -157,7 +182,8 @@ export function UpdatePasswordForm() {
         required
         error={state.fieldErrors?.passwordConfirm}
       />
-      <Button type="submit" disabled={pending}>
+      <Turnstile onToken={setReady} resetKey={state} />
+      <Button type="submit" disabled={pending || !ready}>
         {t.updatePassword.submit}
       </Button>
     </form>

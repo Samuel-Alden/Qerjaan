@@ -9,7 +9,20 @@ export function uniqueEmail(testInfo: TestInfo): string {
   return `e2e-${testInfo.project.name}-${Date.now()}-${rand}@example.com`;
 }
 
+/**
+ * Each test user gets its own visitor IP (header), as real visitors would:
+ * locally there is no hosting provider to set one, and the app's per-IP
+ * sign-in limits (M20) would otherwise count every test together.
+ */
+export async function giveOwnIp(page: Page) {
+  const n = () => Math.floor(Math.random() * 250) + 1;
+  await page.setExtraHTTPHeaders({
+    "x-forwarded-for": `198.18.${n()}.${n()}`,
+  });
+}
+
 export async function signUp(page: Page, email: string, password = PASSWORD) {
+  await giveOwnIp(page);
   await page.goto("/sign-up");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Kata sandi", { exact: true }).fill(password);

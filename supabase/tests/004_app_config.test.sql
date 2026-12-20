@@ -8,6 +8,11 @@ select tests.authenticate_as('alice');
 select results_eq(
   $$ select key, value from public.app_config order by key $$,
   $$ values
+       ('auth_email_per_email_hour', '5'::jsonb),
+       ('auth_email_per_ip_hour', '20'::jsonb),
+       ('auth_sign_in_per_email_15m', '10'::jsonb),
+       ('auth_sign_in_per_ip_15m', '50'::jsonb),
+       ('auth_sign_up_per_ip_hour', '20'::jsonb),
        ('auto_invites_per_worker_per_day', '3'::jsonb),
        ('auto_match_max_attempts', '5'::jsonb),
        ('auto_match_max_candidates', '50'::jsonb),

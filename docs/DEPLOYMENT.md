@@ -56,7 +56,8 @@ Checklist (SECURITY_AND_PRIVACY §8.1), staging status:
 - [x] Custom SMTP
 - [x] Email cooldown 60 s; hosted auth rate limits (not the local test values)
 - [ ] JWT signing keys: confirm asymmetric keys in the dashboard
-- [ ] Leaked-password protection, CAPTCHA, app-level auth rate limits (before beta)
+- [x] CAPTCHA (Cloudflare Turnstile) and app-level auth rate limits (M20); hosted setup below
+- [ ] Leaked-password protection (Supabase Pro; upgrade before public launch)
 - [ ] Log settings must not record request bodies or statement parameters (§4.4)
 
 ### Known differences from local
@@ -88,3 +89,14 @@ Staff roles are granted by SQL only, with the product owner's approval each time
 5. To revoke: `delete from public.staff_roles where user_id = '<user id>';` (their next request loses the rights).
 
 Authenticator apps (TOTP) must be enabled on the project. This is already true on staging (`supabase/config.jsonc`, `remotes.staging`).
+
+## Cloudflare Turnstile (M20)
+
+Bot protection on sign-up, sign-in, password reset and resend. Supabase Auth verifies each token.
+
+1. In Cloudflare (free account): Turnstile → Add widget → domain `qerjaan.vercel.app`, mode **Managed**. Copy the **site key** and the **secret key**.
+2. Vercel → project → Settings → Environment Variables: `NEXT_PUBLIC_TURNSTILE_SITE_KEY` = the site key (Production and Preview). Production builds fail without it, on purpose: the fallback is Cloudflare's always-pass test key.
+3. Supabase: the staging override in `supabase/config.jsonc` reads the secret from `SUPABASE_AUTH_CAPTCHA_SECRET`. Whoever runs `config push` for staging sets it in their own shell first, for that command only. It is never committed, pasted into chat, or stored in the repo. A unit test fails if the always-pass test secret ever appears in the hosted overrides. Pushing without the variable set leaves CAPTCHA on with an empty secret, so every sign-in fails (fail closed); set it and push again.
+4. Locally and in CI, Cloudflare's public test keys are used (always pass).
+
+App-level limits (in `app_config`, changeable without a deploy): failed sign-ins 10 per email and 50 per IP per 15 minutes; sign-ups 20 per IP per hour; reset/resend 5 per email and 20 per IP per hour. Only attempts that got past the CAPTCHA count.

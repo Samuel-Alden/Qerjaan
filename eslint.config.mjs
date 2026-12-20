@@ -16,7 +16,7 @@ const eslintConfig = defineConfig([
             {
               group: ["@/lib/supabase/admin", "**/lib/supabase/admin"],
               message:
-                "The privileged client may only be used in src/modules/profiles/avatar-storage.ts, src/modules/jobs and src/modules/moderation (ADR-3).",
+                "The privileged client may only be used in src/modules/profiles/avatar-storage.ts, src/modules/identity/rate-limit.ts, src/modules/jobs and src/modules/moderation (ADR-3).",
             },
           ],
         },
@@ -26,6 +26,7 @@ const eslintConfig = defineConfig([
   {
     files: [
       "src/modules/profiles/avatar-storage.ts",
+      "src/modules/identity/rate-limit.ts",
       "src/modules/jobs/**",
       "src/modules/moderation/**",
     ],
