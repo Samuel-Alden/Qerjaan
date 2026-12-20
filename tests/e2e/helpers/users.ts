@@ -74,7 +74,54 @@ export async function signUp(page: Page, email: string, password = PASSWORD) {
       `${new Date().toISOString()} [before-click] ${JSON.stringify(state)}\n`,
     );
   }
+  if (process.env.CI) {
+    await page
+      .exposeFunction("__qjLog", (line: string) =>
+        appendFileSync(
+          "test-results/browser-debug.log",
+          `${new Date().toISOString()} [watch] ${line}\n`,
+        ),
+      )
+      .catch(() => {});
+    await page.evaluate(() => {
+      const w = window as unknown as { __qjLog: (s: string) => void };
+      const b = [...document.querySelectorAll("button")].find(
+        (x) => x.textContent?.trim() === "Daftar",
+      )!;
+      const tok = () =>
+        (b.form?.querySelector("input[name=captchaToken]") as HTMLInputElement)
+          ?.value.length;
+      new MutationObserver(() =>
+        w.__qjLog(`disabled=${b.disabled} token=${tok()}`),
+      ).observe(b, { attributes: true });
+      b.form?.addEventListener(
+        "submit",
+        (e) => w.__qjLog(`submit event defaultPrevented=${e.defaultPrevented}`),
+        true,
+      );
+      b.addEventListener("click", () =>
+        w.__qjLog(`click disabled=${b.disabled} token=${tok()}`),
+      );
+    });
+  }
   await page.getByRole("button", { name: "Daftar" }).click();
+  if (process.env.CI) {
+    await page.waitForTimeout(3000);
+    if (page.url().endsWith("/sign-up")) {
+      const r = await page.evaluate(() => {
+        const b = [...document.querySelectorAll("button")].find(
+          (x) => x.textContent?.trim() === "Daftar",
+        ) as HTMLButtonElement;
+        const before = `disabled=${b.disabled}`;
+        b.form?.requestSubmit(b);
+        return before;
+      });
+      appendFileSync(
+        "test-results/browser-debug.log",
+        `${new Date().toISOString()} [after-click] still on sign-up, ${r}; requestSubmit sent\n`,
+      );
+    }
+  }
   // Sign-up hashes the password and sends an email; the first one after the
   // server starts also loads cold server code. Allow for a slow stack, and give
   // the test itself the same extra time, or its own 30 s limit ends it first.
