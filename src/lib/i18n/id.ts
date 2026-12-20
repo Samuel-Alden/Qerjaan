@@ -907,6 +907,8 @@ export const id = {
         '{name} menandai "{title}" selesai. Mohon konfirmasi.',
       changes_requested: '{name} meminta perbaikan untuk "{title}".',
       engagement_completed: '{name} mengonfirmasi "{title}" selesai.',
+      engagement_under_review:
+        'Pekerjaan "{title}" sedang ditinjau moderator dan dihentikan sementara.',
       review_requested:
         'Pekerjaan "{title}" selesai. Beri ulasan untuk {name}.',
       review_revealed: 'Ulasan untuk "{title}" kini ditampilkan.',
@@ -983,6 +985,66 @@ export const id = {
       notCompleted: "Ulasan dapat diberikan setelah pekerjaan selesai.",
       notFound: "Pekerjaan tidak ditemukan.",
       rateLimited: "Terlalu banyak ulasan. Silakan coba lagi nanti.",
+    },
+  },
+  reports: {
+    report: "Laporkan",
+    title: "Laporkan {what}",
+    what: {
+      profile: "profil ini",
+      listing: "layanan ini",
+      gig: "kebutuhan ini",
+      message: "pesan ini",
+      engagement: "pekerjaan ini",
+      review: "ulasan ini",
+    },
+    category: "Alasan",
+    categories: {
+      safety: "Keselamatan",
+      fraud: "Penipuan",
+      prohibited_service: "Layanan terlarang",
+      harassment: "Pelecehan atau perilaku kasar",
+      payment_dispute: "Sengketa pembayaran",
+      other: "Lainnya",
+    },
+    description: "Keterangan (opsional)",
+    descriptionHint:
+      "Maksimal 2.000 karakter. Orang yang Anda laporkan tidak diberi tahu siapa pelapornya.",
+    freezeHint:
+      "Laporan keselamatan atau sengketa pembayaran akan menghentikan sementara pekerjaan ini sampai moderator meninjaunya.",
+    send: "Kirim laporan",
+    sent: "Laporan terkirim. Terima kasih, moderator akan meninjaunya.",
+    myTitle: "Laporan saya",
+    empty: "Anda belum membuat laporan.",
+    status: {
+      open: "Menunggu",
+      in_review: "Sedang ditinjau",
+      actioned: "Sudah ditinjau",
+      dismissed: "Sudah ditinjau",
+    },
+    errors: {
+      notFound: "Konten ini tidak dapat dilaporkan.",
+      invalid: "Pilih alasan dan periksa keterangan (maksimal 2.000 karakter).",
+      rateLimited:
+        "Anda sudah membuat banyak laporan hari ini. Silakan coba lagi besok.",
+    },
+  },
+  staff: {
+    securityTitle: "Keamanan akun staf",
+    intro:
+      "Moderator dan admin wajib memakai verifikasi dua langkah dengan aplikasi autentikator (misalnya Google Authenticator) sebelum dapat memakai alat moderasi.",
+    enrolled: "Aplikasi autentikator sudah terdaftar.",
+    verified: "Sesi ini sudah terverifikasi dua langkah.",
+    notVerified: "Masukkan kode dari aplikasi autentikator untuk sesi ini.",
+    enroll: "Daftarkan aplikasi autentikator",
+    scan: "Pindai kode QR ini dengan aplikasi autentikator, lalu masukkan kode 6 angka.",
+    secret: "Atau masukkan kunci ini secara manual: {secret}",
+    code: "Kode 6 angka",
+    verify: "Verifikasi",
+    success: "Verifikasi dua langkah berhasil.",
+    errors: {
+      invalidCode: "Kode tidak cocok. Periksa jam ponsel Anda dan coba lagi.",
+      failed: "Tidak dapat memproses permintaan. Silakan coba lagi.",
     },
   },
   unavailability: {

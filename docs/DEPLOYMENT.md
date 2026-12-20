@@ -61,7 +61,7 @@ Checklist (SECURITY_AND_PRIVACY §8.1), staging status:
 
 ### Known differences from local
 
-- Supabase's hosted security advisor flags our user-callable `SECURITY DEFINER` RPCs as warnings (11 after M6: `complete_onboarding`, `get_my_profile`, `set_my_avatar`, `set_my_skills`, `set_my_worker_settings`, `set_my_service_area`, `delete_my_location`, `find_nearest_service_area`, `save_listing`, `set_listing_status`, `duplicate_listing`; M7 adds `search_public_listings`, also callable by anon, and makes `find_nearest_service_area` anon-callable; M8 adds `block_profile`, `unblock_profile` and `get_my_blocks`; M9 adds `save_gig`, `set_gig_status`, `delete_gig_draft` and `get_my_gigs`; M10 adds `search_eligible_workers`, `add_my_unavailability` and `remove_my_unavailability`; M17 adds `submit_review`, `get_engagement_reviews`, and `get_profile_reviews` and `get_rating_summaries` (also callable by anon: public reputation); M16 adds `start_match_run`, `stop_match_run`, `resume_match_run` and `get_match_run`, and schedules `pg_cron` job `qerjaan-process-due-work` (every minute; check it exists after `db push`); M15 adds `get_my_notifications`, `count_my_unread_notifications` and `mark_notifications_read`; M14 adds `transition_engagement`, `resolve_cancelled_gig` and `get_engagement_timeline`; M13 adds `propose_terms`, `confirm_terms`, `get_agreement` and `get_my_engagements`; M12 adds `send_message`, `mark_conversation_read` and `get_my_conversations`; M11 adds `create_invitation`, `withdraw_invitation`, `release_invitation`, `respond_invitation`, `get_gig_invitations`, `get_my_invitations` and `get_invitation`). They are intentional (ADR-3): each checks the caller or returns only public data, and they are allowlisted and tested in `002_security_guards` (guards 3 and 4). The local CLI does not have this rule yet; if it gains it, CI (`--fail-on warning`) will need an exception for exactly these functions.
+- Supabase's hosted security advisor flags our user-callable `SECURITY DEFINER` RPCs as warnings (11 after M6: `complete_onboarding`, `get_my_profile`, `set_my_avatar`, `set_my_skills`, `set_my_worker_settings`, `set_my_service_area`, `delete_my_location`, `find_nearest_service_area`, `save_listing`, `set_listing_status`, `duplicate_listing`; M7 adds `search_public_listings`, also callable by anon, and makes `find_nearest_service_area` anon-callable; M8 adds `block_profile`, `unblock_profile` and `get_my_blocks`; M9 adds `save_gig`, `set_gig_status`, `delete_gig_draft` and `get_my_gigs`; M10 adds `search_eligible_workers`, `add_my_unavailability` and `remove_my_unavailability`; M18A adds `am_i_staff`, `create_report` and `get_my_reports`; M17 adds `submit_review`, `get_engagement_reviews`, and `get_profile_reviews` and `get_rating_summaries` (also callable by anon: public reputation); M16 adds `start_match_run`, `stop_match_run`, `resume_match_run` and `get_match_run`, and schedules `pg_cron` job `qerjaan-process-due-work` (every minute; check it exists after `db push`); M15 adds `get_my_notifications`, `count_my_unread_notifications` and `mark_notifications_read`; M14 adds `transition_engagement`, `resolve_cancelled_gig` and `get_engagement_timeline`; M13 adds `propose_terms`, `confirm_terms`, `get_agreement` and `get_my_engagements`; M12 adds `send_message`, `mark_conversation_read` and `get_my_conversations`; M11 adds `create_invitation`, `withdraw_invitation`, `release_invitation`, `respond_invitation`, `get_gig_invitations`, `get_my_invitations` and `get_invitation`). They are intentional (ADR-3): each checks the caller or returns only public data, and they are allowlisted and tested in `002_security_guards` (guards 3 and 4). The local CLI does not have this rule yet; if it gains it, CI (`--fail-on warning`) will need an exception for exactly these functions.
 - The hosted advisor also reports **leaked-password protection disabled** (already on the before-beta checklist; may require a paid plan).
 
 ### Troubleshooting
@@ -73,3 +73,18 @@ Checklist (SECURITY_AND_PRIVACY §8.1), staging status:
 1. Supabase project created in Singapore; `supabase link ztiyosvlqhvvglpbpsqe`; 19 migrations pushed (M2–M5) after approval.
 2. Vercel project imported from GitHub with the variables above; region and Node version set; redeployed.
 3. Brevo SMTP entered in the Supabase dashboard; auth settings pushed from `remotes.staging` after approval.
+
+## Granting a staff role (M18, OQ-22)
+
+Staff roles are granted by SQL only, with the product owner's approval each time. There is no UI and no self-service path.
+
+1. The person signs up and confirms their email as a normal user.
+2. Find their user id. In the Supabase dashboard of the target project go to Authentication → Users, or query `select id from auth.users where email = '<email>';`.
+3. Grant the role (`moderator` or `admin`):
+   ```sql
+   insert into public.staff_roles (user_id, role) values ('<user id>', 'moderator');
+   ```
+4. They sign in and open `/dashboard/security` to enrol an authenticator app. Until they verify a code in a session, they have **no** staff rights (`private.is_moderator()` requires `aal2`).
+5. To revoke: `delete from public.staff_roles where user_id = '<user id>';` (their next request loses the rights).
+
+Authenticator apps (TOTP) must be enabled on the project. This is already true on staging (`supabase/config.jsonc`, `remotes.staging`).

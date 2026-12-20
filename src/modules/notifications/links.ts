@@ -12,6 +12,7 @@ export type NotificationType =
   | "changes_requested"
   | "engagement_completed"
   | "engagement_cancelled"
+  | "engagement_under_review"
   | "review_requested"
   | "review_revealed";
 

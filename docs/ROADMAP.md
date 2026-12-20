@@ -127,6 +127,7 @@ Deliver the five `docs/` files. **Exit:** the product owner approves ADR-1…ADR
 - **Tests:** review only when `completed`; one per party; reviewee is the counterparty; hidden reviews excluded from the summary.
 
 ### M18: Reports, moderation queue, audit (ENG-07, MOD-01, MOD-03…05)
+- **Part A (implemented):** staff rights need a two-factor session (OQ-22) and a staff security page enrols an authenticator app; `create_report` on profiles, listings, gigs, messages, engagements and reviews; "Laporan saya"; safety and payment-dispute reports freeze engagements (OQ-8). **Part B:** the queue, actions, audit log and notices.
 - `create_report` on all target types; engagement report → `under_review`; admin dashboard (queue, notes, hide/unhide, suspend/unsuspend, resolve under_review, business verification); `moderation_actions` append-only; reversals.
 - **Decided:** OQ-8 dispute/safety reports freeze; OQ-20 report-linked, logged access. **Still open:** PRD-5 (business badge), PRD-11 (staffing).
 - **Acceptance:** PRD §15.13.

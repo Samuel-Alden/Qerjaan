@@ -3,12 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
+import { ReportButton } from "@/modules/reports/components/report-button";
 import { getDictionary, interpolate } from "@/lib/i18n";
 import { formatListingPrice } from "@/modules/listings/format";
 import { getListing } from "@/modules/listings/queries";
 import { listingIdSchema } from "@/modules/listings/schemas";
 import { ProfileAvatar } from "@/modules/profiles/components/profile-avatar";
-import { getPublicProfile } from "@/modules/profiles/queries";
+import { getCurrentUser } from "@/modules/identity/queries";
+import { getMyProfile, getPublicProfile } from "@/modules/profiles/queries";
 import { getWorkerSettings } from "@/modules/workers/queries";
 
 const dict = getDictionary();
@@ -40,6 +42,8 @@ async function Listing({
   // RLS: anyone sees active listings; owners and moderators also see others.
   const listing = await getListing(parsed.data);
   if (!listing) notFound();
+  // Signed-in viewers other than the owner can report it.
+  const viewer = (await getCurrentUser()) ? await getMyProfile() : null;
   const [owner, settings] = await Promise.all([
     getPublicProfile(listing.ownerProfileId),
     getWorkerSettings(listing.ownerProfileId),
@@ -119,6 +123,11 @@ async function Listing({
       {listing.status === "active" ? (
         <div>
           {/* OQ-9: hiring always goes through a gig request, prefilled here. */}
+          {viewer && viewer.id !== listing.ownerProfileId ? (
+            <div className="mb-3">
+              <ReportButton targetType="listing" targetId={listing.id} />
+            </div>
+          ) : null}
           <Button asChild>
             <Link href={`/dashboard/gigs/new?fromListing=${listing.id}`}>
               {dict.invitations.fromListing}

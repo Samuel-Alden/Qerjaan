@@ -40,7 +40,7 @@ reset role;
 select tests.authenticate_as('dedi');
 select public.complete_onboarding('individual', 'Dedi', null, true, true, false);
 reset role;
-select tests.authenticate_as('mod');
+select tests.authenticate_as('mod', null, 'aal2');
 select public.complete_onboarding('individual', 'Mod', null, true, true, false);
 reset role;
 
@@ -114,7 +114,7 @@ select throws_ok($$ select public.block_profile(current_setting('t.budi')::uuid)
   'anon cannot block');
 select throws_ok($$ select public.get_my_blocks() $$, '42501', null, 'anon cannot list blocks');
 reset role;
-select tests.authenticate_as('mod');
+select tests.authenticate_as('mod', null, 'aal2');
 select is((select count(*) from public.profiles
   where id in (current_setting('t.ana')::uuid, current_setting('t.budi')::uuid))::int, 2,
   'moderators still see both');

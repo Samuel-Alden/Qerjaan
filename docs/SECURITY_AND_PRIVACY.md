@@ -87,7 +87,7 @@ RLS is **enabled on every table in `public`**. Default privileges revoke everyth
 | notifications (M15) | – | own (active profile; RLS, also via Realtime); display text via `get_my_notifications` (blocks and hidden gigs filtered) | trigger | RPC (`mark_notifications_read`) | – | – |
 | reviews (M17) | revealed, not hidden (`get_profile_reviews`, `get_rating_summaries`) | same, plus own and, once revealed, the counterparty's (`get_engagement_reviews`) | RPC (`submit_review`) | – | – | – (hide in M18) |
 | blocks | – | own (as blocker only; blocked user cannot see who blocked them) | RPC (`block_profile`, `unblock_profile`, `get_my_blocks`) | – | RPC | SELECT |
-| reports | – | own (as reporter; limited columns) | RPC | – | – | ✓ all; status via RPC |
+| reports (M18) | – | RPC only: the reporter's own (`get_my_reports`, status only); never the reported person | RPC (`create_report`) | – | – | via moderation RPCs with a two-factor session (part B) |
 | moderation_notes | – | – | staff | – | – | ✓ |
 | moderation_actions | – | – | RPC (staff) | – | – | SELECT (append-only for all) |
 | rate_limits (`private`) | not exposed | not exposed | RPC | RPC | svc job | – |
@@ -297,6 +297,22 @@ Also fixed:
 | A paused run keeps its old ranking if the client edits the gig's key fields | Stale order (eligibility is re-checked) | Cancel paused runs on key-field edits (later) |
 | No limit on how many invitations a popular worker receives from different clients | Inbox flood | Revisit after the pilot |
 
+### 4.17 Reports and staff two-factor (M18 part A): security review
+
+Fixed in part A:
+- **A second authenticator could reach two-factor rights with a stolen password.** The staff security page now enrols only when no verified factor exists, and verifies only the caller's own factor.
+- **Escalating a report did nothing.** A repeat report on the same engagement in a freezing category now upgrades the open report and freezes the engagement.
+- **Blocked pairs** can't report each other's profile, listings, gigs or reviews (same "not found" as everything else).
+- **Evidence:** each report stores a snapshot of the reported content.
+- **Freezes** are limited to 3 per profile per day, and the other party is told the engagement is under review (never by whom).
+- **The report button** no longer appears on your own listing.
+
+Open, for part B or before beta:
+- **A freeze has no exit until part B ships** the moderator actions. Part A must not reach staging users without part B.
+- **Hosted MFA settings:** keep TOTP enabled and check GoTrue's MFA verification rate limit and `max_enrolled_factors` on each hosted project.
+- **A staff session keeps `aal2` until its token expires** after a factor is removed. Revoking a staff role takes effect immediately.
+- **Coordinated report spam** from many accounts: part B must never hide content automatically based on report counts.
+
 ### 4.16 Reviews (M17): follow-ups from the security review
 
 No critical or high findings. Reviews are readable only through the RPCs, which apply the reveal rule: both reviewed, or the 14-day window ended. Before the reveal, neither party learns whether the other has reviewed. Concurrent submissions serialise on the engagement row lock. Fixed in M17:
@@ -350,6 +366,7 @@ Error responses never reveal whether a resource exists when the caller is not en
 | Terms proposals and confirmations | 30 / hour / profile (`terms_writes_per_hour`) (M13) |
 | Engagement status changes | 60 / hour / profile (`engagement_writes_per_hour`) (M14) |
 | Reviews submitted | 30 / hour / profile (`review_writes_per_hour`) (M17) |
+| Reports filed | 10 / day / profile (`reports_per_day`); a repeat on the same open target returns the open report (M18) |
 | Reports filed | 10 / day / profile |
 | Worker search RPC | 60 / hour / client (`match_searches_per_hour`); results are paged in the browser so paging costs nothing (M10) |
 | Unavailable ranges | 30 / hour / worker (`unavailability_writes_per_hour`), 20 current ranges max (M10) |

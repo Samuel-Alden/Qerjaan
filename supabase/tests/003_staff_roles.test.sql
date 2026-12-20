@@ -1,6 +1,6 @@
 -- M2: staff roles and moderator checks (ADR-11; SECURITY_AND_PRIVACY.md T6).
 begin;
-select plan(13);
+select plan(18);
 
 select tests.create_user('alice');
 select tests.create_user('mod');
@@ -38,15 +38,28 @@ select tests.authenticate_as('mallory', '{"role":"moderator","is_moderator":true
 select is(private.is_moderator(), false, 'user_metadata claiming moderator does not grant moderator rights');
 reset role;
 
--- Moderator
+-- OQ-22: without a two-factor session staff have no rights.
 select tests.authenticate_as('mod');
+select is(private.is_moderator(), false, 'a moderator without two-factor has no moderator rights');
+reset role;
+select tests.authenticate_as('admin');
+select is(private.is_admin(), false, 'nor does an admin');
+select ok(public.am_i_staff(), 'but they can tell they hold a staff role (to set up two-factor)');
+reset role;
+select tests.authenticate_as('alice', null, 'aal2');
+select is(private.is_moderator(), false, 'two-factor alone grants nothing');
+select ok(not public.am_i_staff(), 'and a regular user is not staff');
+reset role;
+
+-- Moderator
+select tests.authenticate_as('mod', null, 'aal2');
 select is(private.is_moderator(), true, 'a moderator is recognised');
 select is(private.is_admin(), false, 'a moderator is not an admin');
 select is((select count(*) from public.staff_roles)::int, 1, 'a moderator sees only their own staff row');
 reset role;
 
 -- Admin counts as moderator
-select tests.authenticate_as('admin');
+select tests.authenticate_as('admin', null, 'aal2');
 select ok(private.is_moderator() and private.is_admin(), 'an admin is both admin and moderator');
 reset role;
 

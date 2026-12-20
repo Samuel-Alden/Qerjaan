@@ -11,6 +11,7 @@ import {
   PILOT_TIMEZONE,
 } from "@/lib/time";
 import { Disclaimers } from "@/modules/engagements/components/disclaimers";
+import { ReportButton } from "@/modules/reports/components/report-button";
 import {
   EngagementActions,
   ResolveGig,
@@ -176,6 +177,7 @@ async function EngagementView({
       </dl>
 
       <Disclaimers inPerson={e.deliveryMode === "physical"} />
+      <ReportButton targetType="engagement" targetId={e.id} />
 
       {e.status === "completion_submitted" && e.myRole === "worker" ? (
         <p className="text-sm text-muted-foreground">{t.waitingClient}</p>

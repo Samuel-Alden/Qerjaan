@@ -15,6 +15,7 @@ import { formatGigBudget, formatGigSchedule } from "@/modules/gigs/format";
 import { requireUser } from "@/modules/identity/queries";
 import { ReleaseButton } from "@/modules/invitations/components/release-button";
 import { RespondForm } from "@/modules/invitations/components/respond-form";
+import { ReportButton } from "@/modules/reports/components/report-button";
 import { getInvitation } from "@/modules/invitations/queries";
 import { getConversationIdsByInvitation } from "@/modules/messaging/queries";
 import { invitationIdSchema } from "@/modules/invitations/schemas";
@@ -211,6 +212,7 @@ async function Invitation({
           </Button>
         </div>
       ) : null}
+      <ReportButton targetType="gig" targetId={inv.gigId} />
       <p className="text-sm">
         {/* Blocking happens on the profile page (with its confirmation). */}
         <Link

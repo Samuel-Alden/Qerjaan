@@ -43,6 +43,7 @@ export type InvitationDetail = {
   clientProfileId: string;
   clientName: string;
   clientAvatarPath: string | null;
+  gigId: string;
   gigTitle: string;
   gigDescription: string;
   gigDeliverables: string | null;
@@ -130,6 +131,7 @@ export async function getInvitation(
     clientProfileId: r.client_profile_id,
     clientName: r.client_display_name,
     clientAvatarPath: r.client_avatar_path ?? null,
+    gigId: r.gig_id,
     gigTitle: r.gig_title,
     gigDescription: r.gig_description,
     gigDeliverables: r.gig_deliverables ?? null,

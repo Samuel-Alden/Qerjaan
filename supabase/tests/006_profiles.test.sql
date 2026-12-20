@@ -272,7 +272,7 @@ select is(
   'a suspended user cannot edit their profile'
 );
 
-select tests.authenticate_as('mod');
+select tests.authenticate_as('mod', null, 'aal2');
 select is(
   (select count(*)::int from public.profiles where display_name = 'Alice B'),
   1,
@@ -390,7 +390,7 @@ select throws_ok(
 );
 reset role;
 
-select tests.authenticate_as('mod');
+select tests.authenticate_as('mod', null, 'aal2');
 select throws_ok(
   $$ update public.profiles set status = 'active' where display_name = 'Alice B' $$,
   '42501', null,
