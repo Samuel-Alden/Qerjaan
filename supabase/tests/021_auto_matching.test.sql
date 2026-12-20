@@ -1,6 +1,6 @@
 -- M16: automatic matching and due work (GIG-06, GIG-07, OQ-4, OQ-5, OQ-6, PRD-7).
 begin;
-select plan(39);
+select plan(47);
 
 select set_config('t.digital', (select id::text from public.categories where slug = 'digital-kreatif'), true);
 select set_config('t.foto', (select id::text from public.skills where slug = 'fotografi'), true);
@@ -82,8 +82,10 @@ select lives_ok($$ select public.start_match_run(current_setting('t.gig')::uuid,
 reset role;
 select is(pg_temp.pending_of(current_setting('t.gig')::uuid), current_setting('t.w1')::uuid,
   'an ineligible candidate in the snapshot is skipped; the best eligible one is invited');
-select is((select outcome::text from public.match_candidates where worker_profile_id = current_setting('t.wx')::uuid),
-  'skipped_ineligible', 'a tampered snapshot cannot reach someone the hard filters exclude');
+select ok(not exists (select 1 from public.match_candidates where worker_profile_id = current_setting('t.wx')::uuid),
+  'an id the hard filters exclude is dropped from the snapshot');
+select ok((select count from private.rate_limits where bucket = 'invitation_ineligible' and subject = current_setting('t.cli')) >= 1,
+  'and costs one ineligible attempt, like a refused manual invitation');
 select ok((select expires_at between now() + interval '119 minutes' and now() + interval '121 minutes'
   from public.invitations where id = pg_temp.pending_inv(current_setting('t.gig')::uuid)),
   'automatic invitations expire after 2 hours (PRD-7)');
@@ -128,7 +130,7 @@ select ok(exists (select 1 from public.notifications where recipient_profile_id 
   and type = 'invitation_expired'), 'the client hears about the expiry');
 select is((select array_agg(outcome::text order by rank) from public.match_candidates c
   join public.match_runs r on r.id = c.run_id where r.gig_id = current_setting('t.gig')::uuid),
-  array['skipped_ineligible', 'declined', 'expired', 'invited'], 'each candidate''s outcome is recorded');
+  array['declined', 'expired', 'invited'], 'each candidate''s outcome is recorded');
 
 select tests.authenticate_as('aw3');
 select public.respond_invitation(pg_temp.pending_inv(current_setting('t.gig')::uuid), true);
@@ -202,6 +204,48 @@ select throws_ok($$ select public.start_match_run(current_setting('t.gig6')::uui
 reset role;
 
 -- ---------------------------------------------------------------------------
+-- Anti-spam and probing (security review)
+-- ---------------------------------------------------------------------------
+-- gig2's run was stopped: aw1's invitation was withdrawn. A new run on the same
+-- gig skips aw1 (cooldown) and invites aw2.
+select tests.authenticate_as('acli');
+select public.start_match_run(current_setting('t.gig2')::uuid, pg_temp.snapshot(current_setting('t.w1')::uuid, current_setting('t.w2')::uuid));
+reset role;
+select is(pg_temp.pending_of(current_setting('t.gig2')::uuid), current_setting('t.w2')::uuid,
+  'a restarted run skips a worker still in the re-invite cooldown');
+-- Withdrawing the run's invitation by hand moves the run on.
+select tests.authenticate_as('acli');
+select public.withdraw_invitation(pg_temp.pending_inv(current_setting('t.gig2')::uuid));
+reset role;
+select is(pg_temp.run_status(current_setting('t.gig2')::uuid), 'exhausted',
+  'a manual withdrawal advances the run (here: nobody left)');
+
+-- Probing with ineligible ids costs ineligible attempts and starts nothing.
+update public.app_config set value = '1' where key = 'invitation_ineligible_per_hour';
+select tests.authenticate_as('acli');
+select set_config('t.gig7', pg_temp.gig()::text, true);
+select is(public.start_match_run(current_setting('t.gig7')::uuid, pg_temp.snapshot(current_setting('t.wx')::uuid)), null,
+  'a snapshot of only ineligible ids starts no run');
+select is(pg_temp.run_status(current_setting('t.gig7')::uuid), null, 'nothing was created');
+reset role;
+update public.app_config set value = '10' where key = 'invitation_ineligible_per_hour';
+
+-- A suspended client's run is cancelled at its next step.
+select tests.authenticate_as('acli');
+-- (aw1 already had 3 automatic invitations from this client today: the daily
+-- cap skips them, so aw3 is invited.)
+select public.start_match_run(current_setting('t.gig7')::uuid, pg_temp.snapshot(current_setting('t.w1')::uuid, current_setting('t.w3')::uuid));
+reset role;
+select is(pg_temp.pending_of(current_setting('t.gig7')::uuid), current_setting('t.w3')::uuid,
+  'at most 3 automatic invitations per worker per client per day');
+update public.profiles set status = 'suspended' where id = current_setting('t.cli')::uuid;
+select tests.authenticate_as('aw3');
+select public.respond_invitation(pg_temp.pending_inv(current_setting('t.gig7')::uuid), false);
+reset role;
+select is(pg_temp.run_status(current_setting('t.gig7')::uuid), 'cancelled', 'runs end with their client''s account');
+update public.profiles set status = 'active' where id = current_setting('t.cli')::uuid;
+
+-- ---------------------------------------------------------------------------
 -- Due work: expired gigs, and the schedule
 -- ---------------------------------------------------------------------------
 update public.gig_requests set deadline_at = now() - interval '1 minute' where id = current_setting('t.gig6')::uuid;
@@ -215,6 +259,8 @@ select ok(exists (select 1 from cron.job where jobname = 'qerjaan-process-due-wo
   'due work is scheduled every minute');
 select ok(not has_function_privilege('authenticated', 'private.process_due_work()', 'execute'),
   'users cannot run due work');
+select ok(not has_schema_privilege('authenticated', 'cron', 'usage') and not has_schema_privilege('anon', 'cron', 'usage'),
+  'API roles cannot use the scheduler''s schema');
 
 select * from finish();
 rollback;

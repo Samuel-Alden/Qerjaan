@@ -273,6 +273,30 @@ No critical or high findings. Fixed in M15:
 | Old notifications show the live gig title after an invitation ends | Titles only (hidden gigs filtered) | Frozen summaries (M18) |
 | `mark_notifications_read` is not rate limited | Writes only the caller's own rows | Accepted |
 
+### 4.15 Automatic matching and due work (M16): follow-ups from the security review
+
+Two high findings, both fixed in M16:
+- **Eligibility probe:** the client-sent snapshot could test whether any worker id passes the hard filters. Now only ids eligible at the start are stored, and every dropped id costs one ineligible attempt (`invitation_ineligible_per_hour` 10). The charge is committed by `private.consume_rate_limit`, which records without raising.
+- **Spam limits:** automatic invitations skipped the re-invite cooldown and the write limit. Now runs skip workers in the cooldown (decline, withdrawal, cancelled engagement), cap automatic invitations at **3 per worker per client per day** (`auto_invites_per_worker_per_day`), and starting a run counts as an invitation write.
+
+Also fixed:
+- **Lock order:** stop and resume lock the gig first.
+- **Error isolation:** due work handles each item in its own subtransaction and skips locked gigs. A failure to advance a run pauses it instead of undoing a worker's decline.
+- **Suspended clients:** their runs are cancelled.
+- **Manual withdrawal:** withdrawing a run's invitation by hand advances the run.
+- **Resume:** it first applies lazy abandonment.
+- **Matching mode:** reset when a gig closes.
+- **Snapshot validation:** scores and components are validated.
+- **Pruning:** rate-limit windows and pg_cron's run log are pruned.
+- **Scheduler schema:** API roles have no access to the `cron` schema (tested).
+
+| Finding | Risk | Planned in |
+|---|---|---|
+| Run progress (attempts, who is invited) can hint that a candidate blocked the client or was suspended | Same class as M8-RISK | Accepted; revisit with moderation (M18) |
+| The client controls the order of the snapshot and the stored score components | Audit value of `components` is limited; reach is not (every invite re-checks eligibility and limits) | Server-side ranking if scoring moves into SQL |
+| A paused run keeps its old ranking if the client edits the gig's key fields | Stale order (eligibility is re-checked) | Cancel paused runs on key-field edits (later) |
+| No limit on how many invitations a popular worker receives from different clients | Inbox flood | Revisit after the pilot |
+
 ---
 
 ## 5. Server-side authorization rules (first layer)

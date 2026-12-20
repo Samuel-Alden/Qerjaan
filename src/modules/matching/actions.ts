@@ -66,11 +66,13 @@ export async function startAutoMatch(
     components: c.components,
   }));
   const supabase = await createClient();
-  const { error } = await supabase.rpc("start_match_run", {
+  const { data: runId, error } = await supabase.rpc("start_match_run", {
     p_gig_id: gigId,
     p_candidates: snapshot,
   });
   if (error) return { status: "error", message: autoError(error.message) };
+  // Null: nobody in the snapshot is eligible any more.
+  if (!runId) return { status: "error", message: autoError("NONE") };
   revalidatePath(`/dashboard/gigs/${gigId}`);
   redirect(`/dashboard/gigs/${gigId}?auto=started`);
 }

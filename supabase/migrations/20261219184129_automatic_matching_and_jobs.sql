@@ -39,7 +39,40 @@ create type public.match_candidate_outcome as enum (
 
 insert into public.app_config (key, value, description) values
   ('auto_match_max_candidates', '50',
-   'Most ranked candidates stored for one automatic run (M16).');
+   'Most ranked candidates stored for one automatic run (M16).'),
+  ('auto_invites_per_worker_per_day', '3',
+   'Most automatic invitations one worker receives from the same client per day (M16 security review: start/stop spam).');
+
+-- Adds n to a rate-limit window without raising, and says whether the total
+-- is still within the limit. Unlike check_rate_limit, the count is kept even
+-- when the caller then refuses: nothing is raised, so nothing rolls back
+-- (security review: probing must cost something).
+create function private.consume_rate_limit(
+  p_bucket text, p_subject text, p_n integer, p_limit integer, p_window interval
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_seconds bigint := extract(epoch from p_window)::bigint;
+  v_start timestamptz;
+  v_count integer;
+begin
+  if p_n <= 0 then
+    return true;
+  end if;
+  v_start := to_timestamp((floor(extract(epoch from now()))::bigint / v_seconds) * v_seconds);
+  insert into private.rate_limits as rl (bucket, subject, window_start, count)
+  values (p_bucket, p_subject, v_start, p_n)
+  on conflict (bucket, subject, window_start) do update set count = rl.count + p_n
+  returning rl.count into v_count;
+  return v_count <= p_limit;
+end;
+$$;
+
+revoke all on function private.consume_rate_limit(text, text, integer, integer, interval) from public, anon, authenticated;
 
 -- 'auto' is now allowed while a run is active.
 alter table public.gig_requests drop constraint gig_requests_matching_mode_check;
@@ -54,7 +87,7 @@ create table public.match_runs (
   invitation_expiry_minutes integer not null check (invitation_expiry_minutes > 0),
   max_attempts integer not null check (max_attempts > 0),
   attempts integer not null default 0 check (attempts >= 0),
-  created_at timestamptz not null default now(),
+  created_at timestamptz not null default clock_timestamp(),
   updated_at timestamptz not null default now(),
   ended_at timestamptz,
   check ((status in ('succeeded', 'exhausted', 'stopped', 'cancelled')) = (ended_at is not null))
@@ -112,7 +145,10 @@ begin
     return;
   end if;
   select g.* into v_gig from public.gig_requests g where g.id = v_run.gig_id;
-  if v_gig.status <> 'open' or v_gig.is_hidden or private.gig_is_expired(v_gig) then
+  -- A run ends with its client's account (security review).
+  if not exists (select 1 from public.profiles p
+                 where p.id = v_run.client_profile_id and p.status = 'active' and p.is_client_enabled)
+     or v_gig.status <> 'open' or v_gig.is_hidden or private.gig_is_expired(v_gig) then
     update public.match_runs set status = 'cancelled', ended_at = now() where id = v_run.id;
     update public.gig_requests set matching_mode = 'manual' where id = v_gig.id;
     return;
@@ -135,10 +171,23 @@ begin
 
     -- Re-check every hard filter for this one candidate (PRD §7.4), and
     -- that they have no other active invitation for this gig.
+    -- ...and the same anti-spam rules as manual invitations: the re-invite
+    -- cooldown (decline, withdrawal, cancelled engagement on this gig) and a
+    -- daily cap per worker from this client (security review).
     if not exists (select 1 from private.eligible_workers(v_gig, v_run.client_profile_id, v_cand.worker_profile_id))
        or exists (select 1 from public.invitations i
                   where i.gig_id = v_gig.id and i.worker_profile_id = v_cand.worker_profile_id
-                    and i.status in ('pending', 'accepted')) then
+                    and (i.status in ('pending', 'accepted')
+                         or (i.status in ('declined', 'withdrawn')
+                             and i.updated_at > now() - make_interval(hours => private.config_int('invitation_cooldown_hours')::integer))))
+       or exists (select 1 from public.engagements e
+                  where e.gig_id = v_gig.id and e.worker_profile_id = v_cand.worker_profile_id
+                    and e.status = 'cancelled'
+                    and e.cancelled_at > now() - make_interval(hours => private.config_int('invitation_cooldown_hours')::integer))
+       or (select count(*) from public.invitations i
+           where i.client_profile_id = v_run.client_profile_id and i.worker_profile_id = v_cand.worker_profile_id
+             and i.match_run_id is not null and i.created_at > now() - interval '1 day')
+          >= private.config_int('auto_invites_per_worker_per_day') then
       update public.match_candidates set outcome = 'skipped_ineligible'
       where run_id = v_cand.run_id and worker_profile_id = v_cand.worker_profile_id;
       v_cand := null;
@@ -197,8 +246,15 @@ begin
     -- OQ-6: the client chooses whether to continue.
     update public.match_runs set status = 'paused'
     where id = new.match_run_id and status = 'awaiting_terms';
-  elsif new.status in ('declined', 'expired', 'closed') then
-    perform private.advance_match_run(new.match_run_id);
+  elsif new.status in ('declined', 'expired', 'closed', 'withdrawn') then
+    -- A failure to invite the next candidate must not undo the worker's own
+    -- action (or a due-work batch): the run pauses instead (security review).
+    begin
+      perform private.advance_match_run(new.match_run_id);
+    exception when others then
+      update public.match_runs set status = 'paused'
+      where id = new.match_run_id and status = 'running';
+    end;
   end if;
   return new;
 end;
@@ -224,6 +280,7 @@ begin
                     else 'cancelled'::public.match_run_status end,
       ended_at = now()
     where gig_id = new.id and status in ('running', 'awaiting_terms', 'paused');
+    update public.gig_requests set matching_mode = 'manual' where id = new.id and matching_mode <> 'manual';
   end if;
   return new;
 end;
@@ -285,10 +342,17 @@ declare
   v_gig public.gig_requests;
   v_run uuid;
   v_count integer;
+  v_ids uuid[];
+  v_dropped integer;
 begin
   perform private.check_rate_limit(
     'match_search', v_profile.id::text,
     private.config_int('match_searches_per_hour')::integer, interval '1 hour'
+  );
+  -- A run sends invitations: it also counts as an invitation write.
+  perform private.check_rate_limit(
+    'invitation_write', v_profile.id::text,
+    private.config_int('invitation_writes_per_hour')::integer, interval '1 hour'
   );
   select g.* into v_gig from public.gig_requests g
   where g.id = p_gig_id and g.client_profile_id = v_profile.id
@@ -316,6 +380,33 @@ begin
   if v_count = 0 or v_count > private.config_int('auto_match_max_candidates') then
     raise exception 'INVALID_CANDIDATES' using errcode = '22023';
   end if;
+  begin
+    select array_agg((c.value ->> 'worker_profile_id')::uuid order by c.ordinality)
+    into v_ids
+    from jsonb_array_elements(p_candidates) with ordinality as c(value, ordinality)
+    where jsonb_typeof(c.value) = 'object'
+      and (c.value ->> 'score')::integer between 0 and 10000
+      and jsonb_typeof(coalesce(c.value -> 'components', '{}'::jsonb)) = 'object'
+      and length(coalesce(c.value -> 'components', '{}'::jsonb)::text) <= 2000;
+  exception when others then
+    raise exception 'INVALID_CANDIDATES' using errcode = '22023';
+  end;
+  if coalesce(cardinality(v_ids), 0) <> v_count or cardinality(array(select distinct unnest(v_ids))) <> v_count then
+    raise exception 'INVALID_CANDIDATES' using errcode = '22023';
+  end if;
+
+  -- Only ids the hard filters accept now are kept. Each dropped id costs one
+  -- ineligible attempt (committed, not rolled back), the same price as a
+  -- refused manual invitation, so the snapshot is no free eligibility probe.
+  select count(*) into v_dropped from unnest(v_ids) as x(id)
+  where not exists (select 1 from private.eligible_workers(v_gig, v_profile.id) e where e.worker_profile_id = x.id);
+  if not private.consume_rate_limit('invitation_ineligible', v_profile.id::text, v_dropped,
+                                    private.config_int('invitation_ineligible_per_hour')::integer, interval '1 hour') then
+    return null;
+  end if;
+  if v_dropped = v_count then
+    return null;
+  end if;
 
   insert into public.match_runs (gig_id, client_profile_id, scoring_version, invitation_expiry_minutes, max_attempts)
   values (v_gig.id, v_profile.id,
@@ -326,15 +417,18 @@ begin
 
   begin
     insert into public.match_candidates (run_id, worker_profile_id, rank, score, components)
-    select v_run, (c.value ->> 'worker_profile_id')::uuid, c.ordinality::integer,
-           (c.value ->> 'score')::integer, coalesce(c.value -> 'components', '{}'::jsonb)
-    from jsonb_array_elements(p_candidates) with ordinality as c(value, ordinality);
+    select v_run, k.id, row_number() over (order by k.ordinality)::integer, k.score, k.components
+    from (
+      select (c.value ->> 'worker_profile_id')::uuid as id, c.ordinality,
+             (c.value ->> 'score')::integer as score, coalesce(c.value -> 'components', '{}'::jsonb) as components
+      from jsonb_array_elements(p_candidates) with ordinality as c(value, ordinality)
+    ) k
+    where exists (select 1 from private.eligible_workers(v_gig, v_profile.id) e where e.worker_profile_id = k.id);
   exception when others then
     -- Malformed ids or scores, duplicates or unknown profiles.
     raise exception 'INVALID_CANDIDATES' using errcode = '22023';
   end;
-  -- Candidates are only ever invited after the eligibility re-check, so a
-  -- tampered snapshot cannot reach anyone the hard filters exclude.
+  -- Every invitation still re-checks eligibility and the anti-spam rules.
 
   update public.gig_requests set matching_mode = 'auto' where id = v_gig.id;
   perform private.advance_match_run(v_run);
@@ -357,6 +451,9 @@ declare
   v_run public.match_runs;
 begin
   perform private.check_gig_write_rate(v_profile.id);
+  -- Gig first, then run, then invitations: the repo's lock order.
+  perform 1 from public.gig_requests g
+  where g.id = p_gig_id and g.client_profile_id = v_profile.id for update;
   select r.* into v_run from public.match_runs r
   where r.gig_id = p_gig_id and r.client_profile_id = v_profile.id
     and r.status in ('running', 'awaiting_terms', 'paused')
@@ -387,6 +484,10 @@ declare
   v_run public.match_runs;
 begin
   perform private.check_gig_write_rate(v_profile.id);
+  perform 1 from public.gig_requests g
+  where g.id = p_gig_id and g.client_profile_id = v_profile.id for update;
+  -- Lazily abandoned terms pause the run before it can be resumed.
+  perform private.expire_stale_invitations(p_gig_id);
   select r.* into v_run from public.match_runs r
   where r.gig_id = p_gig_id and r.client_profile_id = v_profile.id and r.status = 'paused'
   for update;
@@ -564,67 +665,97 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_expired integer;
-  v_abandoned integer;
-  v_gigs integer;
+  v_expired integer := 0;
+  v_abandoned integer := 0;
+  v_gigs integer := 0;
   v_runs integer := 0;
+  v_failed integer := 0;
   v_pruned integer;
-  v_run uuid;
+  v_row record;
 begin
   perform set_config('qerjaan.invitation_actor', '', true);
   perform set_config('qerjaan.engagement_actor', '', true);
 
-  -- Invitations past their expiry (triggers advance automatic runs and
-  -- notify the client).
-  with due as (
-    select i.id from public.invitations i
+  -- Each item in its own subtransaction, gig locked before invitation (the
+  -- repo's lock order); a locked gig is skipped until the next minute and one
+  -- failure never rolls back the batch (security review).
+
+  -- Invitations past their expiry (triggers advance runs, notify the client).
+  for v_row in
+    select i.id, i.gig_id from public.invitations i
     where i.status = 'pending' and i.expires_at <= now()
     order by i.expires_at limit 500
-    for update skip locked
-  )
-  update public.invitations i set status = 'expired' from due where i.id = due.id;
-  get diagnostics v_expired = row_count;
+  loop
+    begin
+      perform 1 from public.gig_requests g where g.id = v_row.gig_id for update skip locked;
+      if found then
+        update public.invitations set status = 'expired'
+        where id = v_row.id and status = 'pending' and expires_at <= now();
+        if found then v_expired := v_expired + 1; end if;
+      end if;
+    exception when others then
+      v_failed := v_failed + 1;
+    end;
+  end loop;
 
   -- Accepted invitations past the terms deadline (OQ-6).
-  with due as (
-    select i.id from public.invitations i
+  for v_row in
+    select i.id, i.gig_id from public.invitations i
     where i.status = 'accepted'
       and i.responded_at + make_interval(hours => private.config_int('terms_confirmation_timeout_hours')::integer) <= now()
     order by i.responded_at limit 500
-    for update skip locked
-  )
-  update public.invitations i set status = 'abandoned' from due where i.id = due.id;
-  get diagnostics v_abandoned = row_count;
+  loop
+    begin
+      perform 1 from public.gig_requests g where g.id = v_row.gig_id for update skip locked;
+      if found then
+        update public.invitations set status = 'abandoned' where id = v_row.id and status = 'accepted';
+        if found then v_abandoned := v_abandoned + 1; end if;
+      end if;
+    exception when others then
+      v_failed := v_failed + 1;
+    end;
+  end loop;
 
   -- Open gigs past their date or 30-day window (OQ-12).
-  with due as (
+  for v_row in
     select g.id from public.gig_requests g
     where g.status = 'open' and private.gig_is_expired(g)
     limit 500
-    for update skip locked
-  )
-  update public.gig_requests g set status = 'expired', closed_at = now() from due where g.id = due.id;
-  get diagnostics v_gigs = row_count;
+  loop
+    begin
+      update public.gig_requests g set status = 'expired', closed_at = now()
+      where g.id = v_row.id and g.status = 'open';
+      if found then v_gigs := v_gigs + 1; end if;
+    exception when others then
+      v_failed := v_failed + 1;
+    end;
+  end loop;
 
-  -- Running runs with no live invitation (e.g. after a manual fix-up).
-  for v_run in
+  -- Running runs with no live invitation.
+  for v_row in
     select r.id from public.match_runs r
     where r.status = 'running'
       and not exists (select 1 from public.invitations i
                       where i.match_run_id = r.id and i.status = 'pending')
     limit 100
   loop
-    perform private.advance_match_run(v_run);
-    v_runs := v_runs + 1;
+    begin
+      perform private.advance_match_run(v_row.id);
+      v_runs := v_runs + 1;
+    exception when others then
+      v_failed := v_failed + 1;
+    end;
   end loop;
 
-  -- Old rate-limit windows (the longest window in use is one hour).
+  -- Housekeeping: old rate-limit windows (longest window: one hour) and the
+  -- scheduler's own run log.
   delete from private.rate_limits where window_start < now() - interval '1 day';
   get diagnostics v_pruned = row_count;
+  delete from cron.job_run_details where end_time < now() - interval '7 days';
 
   return jsonb_build_object('expired_invitations', v_expired, 'abandoned_terms', v_abandoned,
                             'expired_gigs', v_gigs, 'runs_checked', v_runs,
-                            'pruned_rate_limits', v_pruned);
+                            'pruned_rate_limits', v_pruned, 'failed', v_failed);
 end;
 $$;
 
