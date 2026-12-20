@@ -243,6 +243,16 @@ async function Gig({
                         {dict.messaging.open}
                       </Link>
                     ) : null}
+                    {i.status === "accepted" || i.status === "converted" ? (
+                      <Link
+                        href={`/dashboard/agreements/${i.id}`}
+                        className="text-sm font-medium underline underline-offset-4"
+                      >
+                        {i.status === "converted"
+                          ? dict.engagements.view
+                          : dict.agreements.open}
+                      </Link>
+                    ) : null}
                     {i.status === "accepted" ? (
                       <ReleaseButton
                         invitationId={i.id}

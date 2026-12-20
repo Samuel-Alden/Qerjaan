@@ -645,8 +645,6 @@ export const id = {
     areaApprox: "{area} · {band}",
     addressAfterAccept:
       "Alamat lengkap ditampilkan setelah Anda menerima undangan.",
-    nextSteps:
-      "Langkah berikutnya (segera hadir): membahas dan menyepakati syarat dengan klien.",
     view: "Lihat undangan",
     unavailableName: "Profil tidak tersedia",
     fromListing: "Undang dengan layanan ini",
@@ -718,6 +716,198 @@ export const id = {
       rateLimited: "Terlalu banyak pesan. Silakan tunggu sebentar.",
     },
     live: "Pesan baru muncul otomatis.",
+  },
+  agreements: {
+    title: "Syarat pekerjaan",
+    open: "Sepakati syarat",
+    intro:
+      "Usulkan atau konfirmasi syarat akhir. Saat Anda mengusulkan, usulan itu sekaligus menjadi konfirmasi Anda; pekerjaan resmi disepakati setelah pihak lain mengonfirmasi versi yang sama.",
+    deadline: "Syarat perlu disepakati sebelum {time}.",
+    expired:
+      "Batas waktu menyepakati syarat sudah lewat, jadi undangan ini dibatalkan. Klien dapat mengundang lagi.",
+    notAccepted: "Syarat dapat dibahas setelah pekerja menerima undangan.",
+    noTerms: "Belum ada usulan syarat.",
+    latest: "Usulan terbaru (versi {version})",
+    proposedByMe: "Diusulkan oleh Anda",
+    proposedByOther: "Diusulkan oleh {name}",
+    confirmedBoth: "Dikonfirmasi kedua pihak",
+    waitingOther: "Menunggu konfirmasi {name}",
+    waitingMe: "Menunggu konfirmasi Anda",
+    confirm: "Konfirmasi versi {version}",
+    confirmHint:
+      "Dengan mengonfirmasi, Anda menyetujui syarat versi ini. Pekerjaan resmi disepakati setelah kedua pihak mengonfirmasi.",
+    proposeTitle: "Usulkan syarat",
+    proposeNew: "Usulkan perubahan",
+    propose: "Kirim usulan",
+    history: "Riwayat versi",
+    version: "Versi {version}",
+    fields: {
+      scope: "Lingkup pekerjaan",
+      scopeHint: "Jelaskan apa saja yang dikerjakan (minimal 20 karakter).",
+      deliverables: "Hasil yang diharapkan (opsional)",
+      priceType: "Jenis harga",
+      fixed: "Harga total",
+      hourly: "Per jam",
+      price: "Harga total (Rp)",
+      rate: "Tarif per jam (Rp)",
+      hours: "Perkiraan jumlah jam",
+      dueAt: "Selesai paling lambat ({tz})",
+      payment: "Kesepakatan pembayaran (opsional)",
+      paymentHint:
+        'Misalnya "Tunai setelah selesai". Hanya catatan: aplikasi ini tidak memproses pembayaran.',
+    },
+    price: {
+      fixed: "{amount}",
+      hourly: "{rate}/jam × {hours} jam (perkiraan {total})",
+    },
+    messages: {
+      proposed: "Usulan terkirim. Usulan ini sekaligus konfirmasi Anda.",
+      confirmed: "Anda telah mengonfirmasi. Menunggu pihak lain.",
+    },
+    errors: {
+      outdated:
+        "Syarat sudah berubah. Periksa versi terbaru sebelum mengonfirmasi.",
+      expired: "Batas waktu menyepakati syarat sudah lewat.",
+      alreadyConfirmed: "Anda sudah mengonfirmasi versi ini.",
+      invalidTransition: "Tindakan ini tidak tersedia saat ini.",
+      gigNotOpen: "Kebutuhan ini tidak lagi dibuka.",
+      notFound: "Undangan tidak ditemukan.",
+      invalidScope:
+        "Lingkup pekerjaan 20–4.000 karakter tanpa karakter khusus.",
+      invalidDeliverables:
+        "Hasil yang diharapkan maksimal 2.000 karakter tanpa karakter khusus.",
+      invalidPrice:
+        "Masukkan harga antara Rp1.000 dan Rp100.000.000 (untuk per jam: perkiraan totalnya).",
+      invalidHours: "Masukkan perkiraan jam (1–1.000) untuk harga per jam.",
+      invalidDueDate:
+        "Pilih waktu selesai di masa depan (maksimal satu tahun).",
+      invalidPayment:
+        "Catatan pembayaran maksimal 500 karakter tanpa karakter khusus.",
+      rateLimited: "Terlalu banyak tindakan. Silakan coba lagi nanti.",
+    },
+  },
+  engagements: {
+    title: "Pekerjaan",
+    listTitle: "Pekerjaan saya",
+    empty: "Belum ada pekerjaan yang disepakati.",
+    view: "Lihat pekerjaan",
+    with: "Bersama {name}",
+    asClient: "Anda sebagai klien",
+    asWorker: "Anda sebagai pekerja",
+    confirmedAt: "Disepakati {time}",
+    created:
+      "Syarat disepakati kedua pihak. Pekerjaan resmi dimulai sesuai syarat di bawah.",
+    status: {
+      confirmed: "Disepakati",
+      in_progress: "Sedang dikerjakan",
+      completion_submitted: "Menunggu konfirmasi selesai",
+      completed: "Selesai",
+      cancelled: "Dibatalkan",
+      under_review: "Sedang ditinjau",
+    },
+    cancelledSystem: "Dibatalkan oleh sistem.",
+    actions: {
+      start: "Tandai mulai dikerjakan",
+      submit_completion: "Tandai selesai",
+      confirm_completion: "Konfirmasi selesai",
+      request_changes: "Minta perbaikan",
+      cancel: "Batalkan pekerjaan",
+    },
+    confirmPrompts: {
+      start: "Tandai pekerjaan ini mulai dikerjakan?",
+      submit_completion:
+        "Tandai pekerjaan ini selesai? Klien akan diminta mengonfirmasi.",
+      confirm_completion:
+        "Konfirmasi bahwa pekerjaan sudah selesai sesuai syarat?",
+      request_changes:
+        "Minta pekerja memperbaiki? Status kembali menjadi sedang dikerjakan.",
+      cancel: "Batalkan pekerjaan ini? Tindakan ini tidak dapat dibatalkan.",
+    },
+    done: {
+      in_progress: "Status diperbarui: sedang dikerjakan.",
+      completion_submitted: "Ditandai selesai. Menunggu konfirmasi klien.",
+      completed: "Pekerjaan selesai.",
+      cancelled: "Pekerjaan dibatalkan.",
+      reopened:
+        "Kebutuhan dibuka kembali. Anda dapat mencari dan mengundang pekerja lagi.",
+      closed: "Kebutuhan ditutup.",
+    },
+    cancelReason: "Alasan pembatalan",
+    cancelNote: "Catatan (opsional)",
+    cancelReasons: {
+      schedule_conflict: "Jadwal bentrok",
+      price_disagreement: "Tidak sepakat soal harga",
+      no_show: "Pihak lain tidak datang",
+      other_party_request: "Permintaan pihak lain",
+      safety: "Masalah keamanan",
+      other: "Lainnya",
+      system: "Dibatalkan oleh sistem",
+    },
+    cancelledBy: "Dibatalkan oleh {who}: {reason}",
+    you: "Anda",
+    other: "pihak lain",
+    waitingClient:
+      "Menunggu klien mengonfirmasi selesai atau meminta perbaikan.",
+    resolveTitle: "Lanjutkan kebutuhan ini?",
+    resolveHint:
+      "Pekerjaan ini dibatalkan. Buka kembali kebutuhan untuk mencari pekerja lain, atau tutup kebutuhannya.",
+    reopen: "Buka kembali kebutuhan",
+    close: "Tutup kebutuhan",
+    timeline: "Riwayat status",
+    roles: { client: "Klien", worker: "Pekerja", system: "Sistem" },
+    changesRequested: "perbaikan diminta",
+    errors: {
+      invalidTransition: "Tindakan ini tidak tersedia untuk status saat ini.",
+      invalidReason: "Pilih alasan pembatalan.",
+      invalidNote: "Catatan maksimal 500 karakter tanpa karakter khusus.",
+      notFound: "Pekerjaan tidak ditemukan.",
+      gigExpired:
+        "Waktu kebutuhan ini sudah lewat, jadi tidak dapat dibuka kembali. Tutup kebutuhan ini dan buat yang baru.",
+      gigLimit: "Anda sudah memiliki jumlah maksimal kebutuhan yang dibuka.",
+      rateLimited: "Terlalu banyak tindakan. Silakan coba lagi nanti.",
+    },
+    fields: {
+      scope: "Lingkup pekerjaan",
+      deliverables: "Hasil yang diharapkan",
+      price: "Harga yang disepakati",
+      dueAt: "Selesai paling lambat",
+      mode: "Cara kerja",
+      payment: "Kesepakatan pembayaran",
+      address: "Alamat",
+      area: "Wilayah",
+    },
+  },
+  // Draft wording (OQ-21, DECISIONS B.3): needs product-owner approval before beta.
+  disclaimers: {
+    payment:
+      "Pembayaran diatur langsung antara Anda dan pihak lain, di luar aplikasi ini. Kami tidak memproses, menyimpan, menahan, atau menjamin pembayaran apa pun, dan kami bukan layanan rekening bersama (escrow). Pastikan harga, waktu, dan cara pembayaran sudah disepakati sebelum Anda mengonfirmasi.",
+    inPerson:
+      "Untuk pekerjaan tatap muka, sebisa mungkin bertemu di tempat umum atau profesional, dan beri tahu orang yang Anda percaya tentang rencana Anda (waktu, lokasi, dan dengan siapa Anda bertemu). Jika Anda merasa tidak aman, batalkan dan laporkan melalui aplikasi.",
+  },
+  notifications: {
+    title: "Notifikasi",
+    bell: "Notifikasi",
+    bellUnread: "Notifikasi, {count} belum dibaca",
+    empty: "Belum ada notifikasi.",
+    markAll: "Tandai semua sudah dibaca",
+    unread: "Baru",
+    types: {
+      invitation_received: '{name} mengundang Anda untuk "{title}".',
+      invitation_accepted: '{name} menerima undangan Anda untuk "{title}".',
+      invitation_declined: '{name} menolak undangan Anda untuk "{title}".',
+      invitation_withdrawn: 'Undangan untuk "{title}" ditarik oleh klien.',
+      invitation_closed:
+        'Undangan untuk "{title}" ditutup karena kebutuhannya sudah terisi atau dibatalkan.',
+      terms_proposed: '{name} mengusulkan syarat untuk "{title}".',
+      engagement_confirmed: 'Syarat "{title}" telah disepakati dengan {name}.',
+      engagement_started: '{name} menandai "{title}" mulai dikerjakan.',
+      completion_submitted:
+        '{name} menandai "{title}" selesai. Mohon konfirmasi.',
+      changes_requested: '{name} meminta perbaikan untuk "{title}".',
+      engagement_completed: '{name} mengonfirmasi "{title}" selesai.',
+      engagement_cancelled: '{name} membatalkan "{title}".',
+    },
+    someone: "Seseorang",
   },
   unavailability: {
     title: "Tanggal tidak tersedia",
