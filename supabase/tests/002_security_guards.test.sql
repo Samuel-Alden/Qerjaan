@@ -141,7 +141,18 @@ select set_eq(
     -- M18: reports and staff two-factor
     'am_i_staff()',
     'create_report(report_target_type,uuid,report_category,text)',
-    'get_my_reports()'
+    'get_my_reports()',
+    -- M18 part B: moderation (staff with two-factor only, checked inside)
+    'mod_list_reports(report_status,integer)',
+    'mod_get_report(uuid)',
+    'mod_update_report(uuid,report_status,text)',
+    'mod_add_note(uuid,text)',
+    'mod_set_hidden(report_target_type,uuid,boolean,text,report_category,uuid)',
+    'mod_set_suspended(uuid,boolean,text,report_category,uuid)',
+    'mod_resolve_engagement(uuid,text,text,uuid)',
+    'mod_read_conversation(uuid,text)',
+    'get_my_moderation_notices()',
+    'mark_my_moderation_notices_read()'
   ],
   'authenticated can execute exactly the allowlisted functions'
 );
