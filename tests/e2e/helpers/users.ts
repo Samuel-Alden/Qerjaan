@@ -9,12 +9,40 @@ export function uniqueEmail(testInfo: TestInfo): string {
   return `e2e-${testInfo.project.name}-${Date.now()}-${rand}@example.com`;
 }
 
+/**
+ * Clicks an auth form's submit button once it is enabled. The bot check
+ * (Turnstile, M20) enables it when its token arrives; in CI a click in that
+ * same instant could be lost, while a person clicks seconds later.
+ */
+export async function submitAuthForm(
+  page: Page,
+  name: string,
+  options: { exact?: boolean } = {},
+) {
+  const button = page.getByRole("button", { name, exact: options.exact });
+  await expect(button).toBeEnabled({ timeout: 30_000 });
+  await button.click();
+}
+
+/**
+ * Each test user gets its own visitor IP (header), as real visitors would:
+ * locally there is no hosting provider to set one, and the app's per-IP
+ * sign-in limits (M20) would otherwise count every test together.
+ */
+export async function giveOwnIp(page: Page) {
+  const n = () => Math.floor(Math.random() * 250) + 1;
+  await page.setExtraHTTPHeaders({
+    "x-forwarded-for": `198.18.${n()}.${n()}`,
+  });
+}
+
 export async function signUp(page: Page, email: string, password = PASSWORD) {
+  await giveOwnIp(page);
   await page.goto("/sign-up");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Kata sandi", { exact: true }).fill(password);
   await page.getByLabel("Ulangi kata sandi").fill(password);
-  await page.getByRole("button", { name: "Daftar" }).click();
+  await submitAuthForm(page, "Daftar");
   // Sign-up hashes the password and sends an email; the first one after the
   // server starts also loads cold server code. Allow for a slow stack, and give
   // the test itself the same extra time, or its own 30 s limit ends it first.
@@ -92,7 +120,7 @@ export async function signIn(page: Page, email: string, password = PASSWORD) {
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Kata sandi").fill(password);
-  await page.getByRole("button", { name: "Masuk", exact: true }).click();
+  await submitAuthForm(page, "Masuk", { exact: true });
 }
 
 export async function signOut(page: Page) {

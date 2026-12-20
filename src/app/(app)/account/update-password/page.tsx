@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getDictionary } from "@/lib/i18n";
 import { UpdatePasswordForm } from "@/modules/identity/components/auth-forms";
-import { requireUser } from "@/modules/identity/queries";
+import { isRecoverySession, requireUser } from "@/modules/identity/queries";
 
 const t = getDictionary().auth.updatePassword;
 
@@ -25,5 +25,5 @@ export default function UpdatePasswordPage() {
 
 async function SignedInOnly() {
   await requireUser("/account/update-password");
-  return <UpdatePasswordForm />;
+  return <UpdatePasswordForm needsCurrent={!(await isRecoverySession())} />;
 }

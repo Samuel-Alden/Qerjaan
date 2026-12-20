@@ -4,7 +4,9 @@ import { redirect } from "next/navigation";
 import { getDictionary } from "@/lib/i18n";
 import { safeNextPath } from "@/lib/safe-redirect";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentUser } from "./queries";
+import { getCurrentUser, isRecoverySession } from "./queries";
+import { allowAuthAttempt, chargeAuthAttempt } from "./rate-limit";
+import { clearRecoveryMarker, setRecoveryMarker } from "./recovery-marker";
 import {
   emailLinkSchema,
   emailOnlySchema,
@@ -24,6 +26,11 @@ export type FormState = {
 };
 
 const t = getDictionary().auth;
+
+/** The Turnstile token the form posted (Supabase Auth verifies it). */
+function captchaToken(formData: FormData): string {
+  return str(formData, "captchaToken");
+}
 
 function str(formData: FormData, key: string): string {
   const value = formData.get(key);
@@ -47,6 +54,8 @@ function authErrorMessage(code: string | undefined): string {
     case "over_request_rate_limit":
     case "over_email_send_rate_limit":
       return t.errors.rateLimited;
+    case "captcha_failed":
+      return t.errors.captcha;
     default:
       return t.errors.generic;
   }
@@ -69,11 +78,22 @@ export async function signUp(
     };
   }
 
+  if (!(await allowAuthAttempt("sign_up", null))) {
+    return {
+      status: "error",
+      message: t.errors.rateLimited,
+      email: parsed.data.email,
+    };
+  }
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
+    options: { captchaToken: captchaToken(formData) },
   });
+  if (error?.code !== "captcha_failed") {
+    await chargeAuthAttempt("sign_up", null);
+  }
   if (error) {
     return {
       status: "error",
@@ -105,11 +125,22 @@ export async function signIn(
     };
   }
 
+  if (!(await allowAuthAttempt("sign_in", parsed.data.email))) {
+    return {
+      status: "error",
+      message: t.errors.rateLimited,
+      email: parsed.data.email,
+    };
+  }
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({
     email: parsed.data.email,
     password: parsed.data.password,
+    options: { captchaToken: captchaToken(formData) },
   });
+  if (error?.code === "invalid_credentials") {
+    await chargeAuthAttempt("sign_in", parsed.data.email);
+  }
   if (error) {
     return {
       status: "error",
@@ -140,11 +171,27 @@ export async function requestPasswordReset(
     };
   }
 
+  if (!(await allowAuthAttempt("email", parsed.data.email))) {
+    return {
+      status: "error",
+      message: t.errors.rateLimited,
+      email: parsed.data.email,
+    };
+  }
   const supabase = await createClient();
   // The reset email template links to /auth/confirm?type=recovery.
   const { error } = await supabase.auth.resetPasswordForEmail(
     parsed.data.email,
+    { captchaToken: captchaToken(formData) },
   );
+  if (error?.code === "captcha_failed") {
+    return {
+      status: "error",
+      message: t.errors.captcha,
+      email: parsed.data.email,
+    };
+  }
+  await chargeAuthAttempt("email", parsed.data.email);
   if (
     error?.code === "over_email_send_rate_limit" ||
     error?.code === "over_request_rate_limit"
@@ -173,11 +220,27 @@ export async function resendConfirmation(
     };
   }
 
+  if (!(await allowAuthAttempt("email", parsed.data.email))) {
+    return {
+      status: "error",
+      message: t.errors.rateLimited,
+      email: parsed.data.email,
+    };
+  }
   const supabase = await createClient();
   const { error } = await supabase.auth.resend({
     type: "signup",
     email: parsed.data.email,
+    options: { captchaToken: captchaToken(formData) },
   });
+  if (error?.code === "captcha_failed") {
+    return {
+      status: "error",
+      message: t.errors.captcha,
+      email: parsed.data.email,
+    };
+  }
+  await chargeAuthAttempt("email", parsed.data.email);
   if (
     error?.code === "over_email_send_rate_limit" ||
     error?.code === "over_request_rate_limit"
@@ -215,6 +278,37 @@ export async function updatePassword(
   }
 
   const supabase = await createClient();
+  // Outside a reset link, confirm the current password first (M20), so a
+  // borrowed or stolen session cannot lock the owner out.
+  if (!(await isRecoverySession())) {
+    const current = str(formData, "currentPassword");
+    if (!current) {
+      return {
+        status: "error",
+        fieldErrors: { currentPassword: t.errors.currentPasswordWrong },
+      };
+    }
+    if (!user.email || !(await allowAuthAttempt("sign_in", user.email))) {
+      return { status: "error", message: t.errors.rateLimited };
+    }
+    const { error: verifyError } = await supabase.auth.signInWithPassword({
+      email: user.email,
+      password: current,
+      options: { captchaToken: captchaToken(formData) },
+    });
+    if (verifyError?.code === "invalid_credentials") {
+      await chargeAuthAttempt("sign_in", user.email);
+    }
+    if (verifyError) {
+      return {
+        status: "error",
+        message:
+          verifyError.code === "invalid_credentials"
+            ? t.errors.currentPasswordWrong
+            : authErrorMessage(verifyError.code),
+      };
+    }
+  }
   const { error } = await supabase.auth.updateUser({
     password: parsed.data.password,
   });
@@ -224,6 +318,7 @@ export async function updatePassword(
 
   // A changed password should end every other session (e.g. a stolen cookie).
   await supabase.auth.signOut({ scope: "others" });
+  await clearRecoveryMarker();
 
   return { status: "success", message: t.updatePassword.updated };
 }
@@ -248,7 +343,7 @@ export async function confirmEmailLink(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.verifyOtp({
+  const { data: verified, error } = await supabase.auth.verifyOtp({
     type: parsed.data.type,
     token_hash: parsed.data.tokenHash,
   });
@@ -258,6 +353,9 @@ export async function confirmEmailLink(
         ? "/auth/error?reason=recovery"
         : "/auth/error",
     );
+  }
+  if (parsed.data.type === "recovery" && verified.user) {
+    await setRecoveryMarker(verified.user.id);
   }
 
   redirect(safeNextPath(parsed.data.next));

@@ -33,6 +33,7 @@ export const id = {
       password: "Kata sandi",
       passwordConfirm: "Ulangi kata sandi",
       newPassword: "Kata sandi baru",
+      currentPassword: "Kata sandi saat ini",
       passwordHint:
         "Minimal 8 karakter, berisi setidaknya satu huruf dan satu angka.",
     },
@@ -103,6 +104,8 @@ export const id = {
       emailNotConfirmed:
         "Email Anda belum dikonfirmasi. Buka tautan di email konfirmasi, atau kirim ulang tautannya.",
       rateLimited: "Terlalu banyak percobaan. Silakan coba lagi nanti.",
+      captcha: "Verifikasi keamanan gagal. Muat ulang halaman dan coba lagi.",
+      currentPasswordWrong: "Kata sandi saat ini salah.",
       reauthenticationNeeded:
         "Demi keamanan, minta tautan atur ulang kata sandi yang baru, lalu coba lagi.",
       generic: "Terjadi kesalahan. Silakan coba lagi.",

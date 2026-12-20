@@ -42,6 +42,14 @@
         // Keep TOTP available for staff accounts (OQ-22).
         "mfa": {
           "totp": { "enroll_enabled": true, "verify_enabled": true }
+        },
+        // M20: never the local always-pass TEST secret. The real Turnstile
+        // secret comes from the environment of whoever runs config push; a
+        // unit test (src/lib/supabase-config.test.ts) guards this.
+        "captcha": {
+          "enabled": true,
+          "provider": "turnstile",
+          "secret": "env(SUPABASE_AUTH_CAPTCHA_SECRET)"
         }
       }
     }
@@ -287,11 +295,15 @@
     },
 
     // Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
-    // "captcha": {
-    //   "enabled": true,
-    //   "provider": "hcaptcha",
-    //   "secret": ""
-    // },
+    // M20: Cloudflare Turnstile. Locally (and in CI) Cloudflare's public
+    // always-pass TEST secret, paired with the test site key the app uses when
+    // NEXT_PUBLIC_TURNSTILE_SITE_KEY is unset. Hosted projects set their real
+    // secret in the dashboard (Authentication -> Bot protection), never here.
+    "captcha": {
+      "enabled": true,
+      "provider": "turnstile",
+      "secret": "1x0000000000000000000000000000000AA"
+    },
 
     "email": {
       // Allow/disallow the email provider. When false, users can't sign up or sign in with email.

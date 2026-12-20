@@ -2,6 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { hasRecoveryMarker } from "./recovery-marker";
 
 export type CurrentUser = {
   id: string;
@@ -38,4 +39,14 @@ export async function requireUser(nextPath: string): Promise<CurrentUser> {
     redirect(`/sign-in?next=${encodeURIComponent(nextPath)}`);
   }
   return user;
+}
+
+/**
+ * True when the signed-in user opened a password-reset link in the last 15
+ * minutes (a signed marker set when the link was used): they cannot know
+ * their old password then. Any other session must confirm it (M20).
+ */
+export async function isRecoverySession(): Promise<boolean> {
+  const user = await getCurrentUser();
+  return user ? hasRecoveryMarker(user.id) : false;
 }
