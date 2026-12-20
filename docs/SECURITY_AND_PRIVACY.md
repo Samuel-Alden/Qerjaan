@@ -85,7 +85,7 @@ RLS is **enabled on every table in `public`**. Default privileges revoke everyth
 | conversation_participants | – | not built (participants are columns on `conversations`) | – | – | – | – |
 | messages (M12) | – | participant, not hidden, not blocked; also via Realtime under the same policy | RPC (`send_message`) | – | – | SELECT when linked to a report; hide via RPC (M18) |
 | notifications (M15) | – | own (active profile; RLS, also via Realtime); display text via `get_my_notifications` (blocks and hidden gigs filtered) | trigger | RPC (`mark_notifications_read`) | – | – |
-| reviews | published, not hidden | published + own | RPC | – | – | SELECT; hide via RPC |
+| reviews (M17) | revealed, not hidden (`get_profile_reviews`, `get_rating_summaries`) | same, plus own and, once revealed, the counterparty's (`get_engagement_reviews`) | RPC (`submit_review`) | – | – | – (hide in M18) |
 | blocks | – | own (as blocker only; blocked user cannot see who blocked them) | RPC (`block_profile`, `unblock_profile`, `get_my_blocks`) | – | RPC | SELECT |
 | reports | – | own (as reporter; limited columns) | RPC | – | – | ✓ all; status via RPC |
 | moderation_notes | – | – | staff | – | – | ✓ |
@@ -297,6 +297,23 @@ Also fixed:
 | A paused run keeps its old ranking if the client edits the gig's key fields | Stale order (eligibility is re-checked) | Cancel paused runs on key-field edits (later) |
 | No limit on how many invitations a popular worker receives from different clients | Inbox flood | Revisit after the pilot |
 
+### 4.16 Reviews (M17): follow-ups from the security review
+
+No critical or high findings. Reviews are readable only through the RPCs, which apply the reveal rule: both reviewed, or the 14-day window ended. Before the reveal, neither party learns whether the other has reviewed. Concurrent submissions serialise on the engagement row lock. Fixed in M17:
+- **Block oracle:** the summary and the list both leave out reviews written by, or about, someone the viewer is blocked with. Previously the summary could reveal a block, and a blocker's name and text were shown to the person they blocked.
+- **Blocked pairs:** a blocked pair cannot review each other.
+- **Blank reviews:** whitespace-only text is refused.
+- **Index:** a plain index on the reviewee replaces a partial index the planner could not use.
+
+| Finding | Risk | Planned in |
+|---|---|---|
+| Reviews cascade-delete with the reviewer's account, so a revealed review can disappear | "Not editable" bypassed through account deletion | Anonymise instead of delete (account deletion, M20) |
+| The 3-review threshold also lives in TypeScript | Drift if `review_min_count` changes | Read from config with the admin tools (M18) |
+| Collusion between two accounts can inflate ratings | Reliability inflation (10 %) | Distinct-reviewer minimums or repeat-pair down-weighting after the pilot; reports (M18) |
+| A public review shows that the reviewer and reviewee worked together | Intended by the "profile list" decision | Accepted |
+| `get_profile_reviews` returns at most the newest 50 | Older reviews are not listed (the summary counts them) | Pagination when needed |
+| The blank and invisible-character rules miss U+00A0, U+2028/2029 and a few others (shared with gigs) | Odd-looking text | Tighten the shared pattern later |
+
 ---
 
 ## 5. Server-side authorization rules (first layer)
@@ -332,6 +349,7 @@ Error responses never reveal whether a resource exists when the caller is not en
 | Messages sent | 60 / 10 min / profile (`messages_per_10_minutes`) (M12) |
 | Terms proposals and confirmations | 30 / hour / profile (`terms_writes_per_hour`) (M13) |
 | Engagement status changes | 60 / hour / profile (`engagement_writes_per_hour`) (M14) |
+| Reviews submitted | 30 / hour / profile (`review_writes_per_hour`) (M17) |
 | Reports filed | 10 / day / profile |
 | Worker search RPC | 60 / hour / client (`match_searches_per_hour`); results are paged in the browser so paging costs nothing (M10) |
 | Unavailable ranges | 30 / hour / worker (`unavailability_writes_per_hour`), 20 current ranges max (M10) |

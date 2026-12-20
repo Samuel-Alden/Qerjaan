@@ -164,5 +164,32 @@ test("worker proposes terms, client confirms the same version, and both see the 
   const timeline = page.getByRole("region", { name: "Riwayat status" });
   await expect(timeline).toContainText("perbaikan diminta");
   await expect(page.getByRole("button", { name: /Batalkan/ })).toHaveCount(0);
+
+  // Reviews (M17): the client's review stays hidden until the worker reviews.
+  await page.getByLabel("5 bintang").check();
+  await page.getByLabel("Ulasan (opsional)").fill("Foto rapi dan tepat waktu.");
+  await page.getByRole("button", { name: "Kirim ulasan" }).click();
+  await expect(page.getByText(/Ulasan Anda terkirim/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId("my-review")).toContainText("★★★★★");
+  await expect(page.getByTestId("other-review")).toHaveCount(0);
+
+  await worker.goto(engagementUrl!);
+  await expect(worker.getByTestId("other-review")).toHaveCount(0);
+  await worker.getByLabel("4 bintang").check();
+  await worker.getByRole("button", { name: "Kirim ulasan" }).click();
+  await expect(worker.getByText(/Ulasan Anda terkirim/)).toBeVisible();
+  await worker.reload();
+  await expect(worker.getByTestId("other-review")).toContainText(
+    "Foto rapi dan tepat waktu.",
+  );
+
+  // Public: the worker's profile shows the review; one review is still "Baru".
+  await worker.goto("/dashboard");
+  await worker.getByRole("link", { name: "Lihat profil publik" }).click();
+  await expect(worker.getByTestId("rating-worker")).toHaveText(
+    "Baru · 1 ulasan",
+  );
+  await expect(worker.getByText("Foto rapi dan tepat waktu.")).toBeVisible();
   await workerContext.close();
 });

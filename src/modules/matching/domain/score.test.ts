@@ -6,6 +6,7 @@ import {
   type GigForScoring,
   MAX_SHOWN,
   rankCandidates,
+  reliabilityScore,
   reasonsFor,
   SCORING_VERSION,
   skillScore,
@@ -36,13 +37,15 @@ function cand(over: Partial<CandidateFeatures> = {}): CandidateFeatures {
     availability: "free",
     priceType: "fixed",
     priceIdr: 100_000,
+    reviewCount: 0,
+    ratingSum: 0,
     ...over,
   };
 }
 
 describe("scoring v1", () => {
   it("uses the approved weights", () => {
-    expect(SCORING_VERSION).toBe("v1");
+    expect(SCORING_VERSION).toBe("v1.1");
     expect(WEIGHTS_V1).toEqual({
       skill: 40,
       availability: 20,
@@ -71,6 +74,20 @@ describe("scoring v1", () => {
     expect(parts.distance).toBeNull();
     // (40 + 20 + 15 + 5) / 85
     expect(totalScore(parts)).toBe(Math.floor((80 * 10_000) / 85));
+  });
+
+  it("uses reviews from three visible ones (v1.1)", () => {
+    expect(reliabilityScore(cand({ reviewCount: 2, ratingSum: 10 }))).toBe(
+      5_000,
+    );
+    expect(reliabilityScore(cand({ reviewCount: 3, ratingSum: 15 }))).toBe(
+      10_000,
+    );
+    expect(reliabilityScore(cand({ reviewCount: 3, ratingSum: 3 }))).toBe(0);
+    // Average 4 of 5 → 75 %.
+    expect(reliabilityScore(cand({ reviewCount: 4, ratingSum: 16 }))).toBe(
+      7_500,
+    );
   });
 
   it("treats new workers neutrally, not as zero", () => {

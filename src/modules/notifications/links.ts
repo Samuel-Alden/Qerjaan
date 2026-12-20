@@ -11,7 +11,9 @@ export type NotificationType =
   | "completion_submitted"
   | "changes_requested"
   | "engagement_completed"
-  | "engagement_cancelled";
+  | "engagement_cancelled"
+  | "review_requested"
+  | "review_revealed";
 
 /** Where a notification leads. Every target re-checks access itself. */
 export function notificationHref(n: {

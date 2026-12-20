@@ -9,7 +9,11 @@
  * reproducible. Changing weights is a product decision (AGENTIC_WORKFLOW §8).
  */
 
-export const SCORING_VERSION = "v1";
+/** v1.1 (M17): reliability from reviews once a worker has enough of them. */
+export const SCORING_VERSION = "v1.1";
+
+/** Visible reviews before they affect reliability (mirrors app_config review_min_count). */
+export const MIN_REVIEWS = 3;
 
 /** Weights in percent. Distance applies to in-person gigs only. */
 export const WEIGHTS_V1 = {
@@ -39,6 +43,9 @@ export type CandidateFeatures = {
   availability: Availability;
   priceType: PriceType | null;
   priceIdr: number | null;
+  /** Visible reviews as a worker (M17); 0 when none. */
+  reviewCount: number;
+  ratingSum: number;
 };
 
 export type GigForScoring = {
@@ -114,9 +121,15 @@ export function budgetScore(c: CandidateFeatures, gig: GigForScoring): number {
   return clamp(FULL - Math.floor(((price - max) * FULL) / max));
 }
 
-/** No history exists yet (reviews arrive in M17): everyone is neutral. */
-export function reliabilityScore(): number {
-  return NEUTRAL;
+/**
+ * Neutral below MIN_REVIEWS, so new workers are not buried (PRD §7.2);
+ * otherwise the average rating mapped from 1–5 stars to 0–10 000.
+ */
+export function reliabilityScore(c: CandidateFeatures): number {
+  if (c.reviewCount < MIN_REVIEWS) return NEUTRAL;
+  return clamp(
+    Math.floor(((c.ratingSum - c.reviewCount) * FULL) / (c.reviewCount * 4)),
+  );
 }
 
 export function components(
@@ -128,7 +141,7 @@ export function components(
     availability: availabilityScore(c),
     distance: gig.deliveryMode === "physical" ? distanceScore(c) : null,
     budget: budgetScore(c, gig),
-    reliability: reliabilityScore(),
+    reliability: reliabilityScore(c),
   };
 }
 
