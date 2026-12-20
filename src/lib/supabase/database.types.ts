@@ -1003,7 +1003,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "add_my_unavailability":
+            "accept_legal_terms":
+{ Args: { "p_version": string }; Returns: undefined
+                           },
+"add_my_unavailability":
 { Args: { "p_ends_on": string,"p_starts_on": string }; Returns: string
                            },
 "am_i_staff":
@@ -1096,6 +1099,11 @@ isOneToOne: false
               "client_display_name": string,"created_at": string,"expires_at": string,"gig_area_label": string,"gig_delivery_mode": Database["public"]['Enums']["gig_delivery_mode"],"gig_title": string,"id": string,"status": Database["public"]['Enums']["invitation_status"]
             }[]
                            },
+"get_my_legal_status":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "accepted_at": string,"accepted_version": string,"current_version": string,"needs_acceptance": boolean
+            }[]
+                           },
 "get_my_moderation_notices":
 { Args: Record<PropertyKey, never>; Returns: {
               "category": Database["public"]['Enums']["report_category"],"created_at": string,"id": string,"is_read": boolean,"target_type": Database["public"]['Enums']["report_target_type"],"type": Database["public"]['Enums']["moderation_notice_type"]
@@ -1114,6 +1122,11 @@ isOneToOne: false
 "get_my_reports":
 { Args: Record<PropertyKey, never>; Returns: {
               "category": Database["public"]['Enums']["report_category"],"created_at": string,"id": string,"status": Database["public"]['Enums']["report_status"],"target_type": Database["public"]['Enums']["report_target_type"]
+            }[]
+                           },
+"get_policy_categories":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "name": string,"policy_status": Database["public"]['Enums']["policy_status"]
             }[]
                            },
 "get_profile_reviews":

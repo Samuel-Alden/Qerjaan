@@ -26,6 +26,7 @@ select results_eq(
        ('invitation_ineligible_per_hour', '10'::jsonb),
        ('invitation_responses_per_hour', '60'::jsonb),
        ('invitation_writes_per_hour', '20'::jsonb),
+       ('legal_version', '"2026-12-20-draft"'::jsonb),
        ('listing_max_per_worker', '20'::jsonb),
        ('listing_price_max_idr', '100000000'::jsonb),
        ('listing_price_min_idr', '1000'::jsonb),

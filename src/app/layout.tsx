@@ -69,6 +69,26 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </main>
         <footer className="border-t">
           <div className="mx-auto w-full max-w-5xl px-4 py-6 text-sm text-muted-foreground sm:px-6">
+            <nav
+              aria-label={dict.footer.policies}
+              className="mb-2 flex flex-wrap gap-4"
+            >
+              <Link href="/terms" className="underline underline-offset-4">
+                {dict.legal.links.terms}
+              </Link>
+              <Link href="/privacy" className="underline underline-offset-4">
+                {dict.legal.links.privacy}
+              </Link>
+              <Link href="/safety" className="underline underline-offset-4">
+                {dict.legal.links.safety}
+              </Link>
+              <Link
+                href="/prohibited-services"
+                className="underline underline-offset-4"
+              >
+                {dict.legal.links.prohibited}
+              </Link>
+            </nav>
             <p>
               {interpolate(dict.footer.copyright, {
                 year: buildYear,

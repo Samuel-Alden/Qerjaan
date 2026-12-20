@@ -298,6 +298,18 @@ Also fixed:
 | A paused run keeps its old ranking if the client edits the gig's key fields | Stale order (eligibility is re-checked) | Cancel paused runs on key-field edits (later) |
 | No limit on how many invitations a popular worker receives from different clients | Inbox flood | Revisit after the pilot |
 
+### 4.19 Policies and acceptance (M19): security and privacy review
+
+No critical or high issues. Fixed in M19:
+- **Privacy notice accuracy:** it now covers IP addresses and server logs, which account emails are sent (and that other notifications are in-app only), matching records with scores, the copy of reported content and the reporter identity kept for moderators, and that moderators read the reported message's conversation (newest messages) only while the report is open, with a written reason, and logged.
+- **Closing an account** is described as "on request" (no self-service deletion yet).
+- **A test fails if the Terms or Privacy text changes without a new `legal_version`.**
+- **After accepting**, the dashboard layout re-renders (it previously kept showing the accept screen until a reload).
+
+Notes:
+- **The acceptance screen records consent; it is not access control.** Pages, server actions and RPCs keep their own checks, and a signed-in user can still call RPCs directly without accepting. An open tab is asked at its next full load.
+- **Earlier versions of the text are not archived** in the app (git history keeps them).
+
 ### 4.18 Moderation (M18 part B): security review
 
 No critical issues. Fixed in part B:

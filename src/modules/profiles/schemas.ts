@@ -29,6 +29,10 @@ export const onboardingSchema = z.object({
   timezone: timezoneSchema,
   // 18+ attestation is mandatory (PRD §3.3, OQ-11).
   ageAttested: z.literal("on", { error: e.ageAttestationRequired }),
+  // M19: Terms and Privacy Notice (version recorded after onboarding).
+  termsAccepted: z.literal("on", {
+    error: getDictionary().legal.acceptRequired,
+  }),
   isClientEnabled: checkbox,
   isWorkerEnabled: checkbox,
 });

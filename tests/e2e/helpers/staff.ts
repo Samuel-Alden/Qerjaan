@@ -12,6 +12,44 @@ function localEnv(): Record<string, string> {
   return env;
 }
 
+/** Service-role client for the local stack only (never a hosted project). */
+function localAdmin() {
+  const env = localEnv();
+  const host = new URL(env.NEXT_PUBLIC_SUPABASE_URL).hostname;
+  if (host !== "127.0.0.1" && host !== "localhost") {
+    throw new Error("e2e admin helpers run against the local stack only");
+  }
+  return createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
+    auth: { persistSession: false },
+  });
+}
+
+async function userIdOf(email: string): Promise<string> {
+  const { data, error } = await localAdmin().auth.admin.listUsers({
+    perPage: 1000,
+  });
+  if (error) throw error;
+  const user = data.users.find((u) => u.email === email);
+  if (!user) throw new Error(`no user ${email}`);
+  return user.id;
+}
+
+/** Makes an account look like one created before M19 (no acceptance). */
+export async function clearLegalAcceptance(email: string) {
+  const admin = localAdmin();
+  const { data: profile, error } = await admin
+    .from("profiles")
+    .select("id")
+    .eq("owner_user_id", await userIdOf(email))
+    .single();
+  if (error) throw error;
+  const { error: updateError } = await admin
+    .from("profile_private")
+    .update({ terms_accepted_version: null, terms_accepted_at: null })
+    .eq("profile_id", profile.id);
+  if (updateError) throw updateError;
+}
+
 /**
  * Grants a staff role, as the documented SQL procedure does on hosted
  * projects (docs/DEPLOYMENT.md). Uses the local secret key; tests only.
@@ -20,25 +58,10 @@ export async function grantStaffRole(
   email: string,
   role: "moderator" | "admin" = "moderator",
 ) {
-  const env = localEnv();
-  // Never against a hosted project: the local stack only.
-  const host = new URL(env.NEXT_PUBLIC_SUPABASE_URL).hostname;
-  if (host !== "127.0.0.1" && host !== "localhost") {
-    throw new Error("grantStaffRole runs against the local stack only");
-  }
-  const admin = createClient(
-    env.NEXT_PUBLIC_SUPABASE_URL,
-    env.SUPABASE_SECRET_KEY,
-    { auth: { persistSession: false } },
-  );
-  const { data, error } = await admin.auth.admin.listUsers({ perPage: 1000 });
-  if (error) throw error;
-  const user = data.users.find((u) => u.email === email);
-  if (!user) throw new Error(`no user ${email}`);
-  const { error: insertError } = await admin
+  const { error } = await localAdmin()
     .from("staff_roles")
-    .insert({ user_id: user.id, role });
-  if (insertError) throw insertError;
+    .insert({ user_id: await userIdOf(email), role });
+  if (error) throw error;
 }
 
 /** RFC 6238 TOTP (SHA-1, 30 s, 6 digits) for a base32 secret. */

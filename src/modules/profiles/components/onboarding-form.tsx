@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { FormField, FormMessage } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,7 @@ import { completeOnboarding, type ProfileFormState } from "../actions";
 import { Checkbox, FieldError, TimezoneSelect } from "./form-controls";
 
 const t = getDictionary().profiles;
+const legal = getDictionary().legal;
 const initial: ProfileFormState = { status: "idle" };
 
 export function OnboardingForm() {
@@ -96,6 +98,32 @@ export function OnboardingForm() {
         required
         error={errors.ageAttested}
       />
+
+      <div className="grid gap-1">
+        <Checkbox
+          name="termsAccepted"
+          label={legal.acceptCheckbox}
+          required
+          error={errors.termsAccepted}
+        />
+        <p className="text-sm text-muted-foreground">
+          <Link
+            href="/terms"
+            className="underline underline-offset-4"
+            target="_blank"
+          >
+            {legal.links.terms}
+          </Link>
+          {" · "}
+          <Link
+            href="/privacy"
+            className="underline underline-offset-4"
+            target="_blank"
+          >
+            {legal.links.privacy}
+          </Link>
+        </p>
+      </div>
 
       <Button type="submit" disabled={pending}>
         {t.onboarding.submit}

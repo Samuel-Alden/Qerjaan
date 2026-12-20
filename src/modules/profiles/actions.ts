@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { LEGAL_VERSION } from "@/modules/legal/content";
 import { getDictionary } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/server";
 import type { FieldErrors } from "@/modules/identity/schemas";
@@ -78,6 +79,10 @@ export async function completeOnboarding(
       values,
     };
   }
+
+  // M19: record acceptance of the Terms and Privacy Notice shown on the form.
+  // If this fails (e.g. the version just changed), the dashboard asks again.
+  await supabase.rpc("accept_legal_terms", { p_version: LEGAL_VERSION });
 
   // Success, or a double submit that already created the profile.
   redirect("/dashboard");

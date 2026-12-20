@@ -48,7 +48,9 @@ select set_eq(
     'find_nearest_service_area(double precision,double precision)',
     -- M17: public reputation (visible reviews only)
     'get_profile_reviews(uuid,text,integer)',
-    'get_rating_summaries(uuid[],text)'
+    'get_rating_summaries(uuid[],text)',
+    -- M19: restricted and prohibited categories for the public policy page
+    'get_policy_categories()'
   ],
   'anon can execute exactly the allowlisted functions'
 );
@@ -138,6 +140,7 @@ select set_eq(
     'get_engagement_reviews(uuid)',
     'get_profile_reviews(uuid,text,integer)',
     'get_rating_summaries(uuid[],text)',
+    'get_policy_categories()',
     -- M18: reports and staff two-factor
     'am_i_staff()',
     'create_report(report_target_type,uuid,report_category,text)',
@@ -152,7 +155,10 @@ select set_eq(
     'mod_resolve_engagement(uuid,text,text,uuid)',
     'mod_read_conversation(uuid,text)',
     'get_my_moderation_notices()',
-    'mark_my_moderation_notices_read()'
+    'mark_my_moderation_notices_read()',
+    -- M19: Terms and Privacy acceptance
+    'get_my_legal_status()',
+    'accept_legal_terms(text)'
   ],
   'authenticated can execute exactly the allowlisted functions'
 );
