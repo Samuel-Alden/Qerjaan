@@ -898,6 +898,8 @@ export const id = {
       invitation_withdrawn: 'Undangan untuk "{title}" ditarik oleh klien.',
       invitation_closed:
         'Undangan untuk "{title}" ditutup karena kebutuhannya sudah terisi atau dibatalkan.',
+      invitation_expired:
+        'Undangan untuk {name} ("{title}") kedaluwarsa tanpa jawaban.',
       terms_proposed: '{name} mengusulkan syarat untuk "{title}".',
       engagement_confirmed: 'Syarat "{title}" telah disepakati dengan {name}.',
       engagement_started: '{name} menandai "{title}" mulai dikerjakan.',
@@ -908,6 +910,44 @@ export const id = {
       engagement_cancelled: '{name} membatalkan "{title}".',
     },
     someone: "Seseorang",
+  },
+  autoMatch: {
+    title: "Cari otomatis",
+    intro:
+      "Kami mengundang pekerja paling cocok satu per satu. Jika ditolak atau tidak dijawab dalam 2 jam, kami mengundang berikutnya (maksimal 5 kali). Tidak ada yang ditugaskan tanpa menerima dan menyepakati syarat.",
+    start: "Mulai cari otomatis",
+    stop: "Hentikan",
+    stopConfirm:
+      "Hentikan pencarian otomatis? Undangan yang sedang menunggu akan ditarik.",
+    resume: "Lanjutkan pencarian",
+    status: {
+      running: "Sedang mencari",
+      awaiting_terms: "Pekerja menerima; menunggu kesepakatan syarat",
+      paused: "Dijeda: syarat tidak disepakati dalam 24 jam",
+      succeeded: "Berhasil: pekerjaan disepakati",
+      exhausted: "Selesai tanpa hasil: tidak ada kandidat lagi",
+      stopped: "Dihentikan",
+      cancelled: "Dibatalkan",
+    },
+    attempts: "Percobaan {attempts} dari {max}",
+    current: "Menunggu jawaban dari {name} sampai {time}",
+    currentAccepted: "{name} menerima undangan",
+    manualActive:
+      "Pencarian otomatis tersedia setelah undangan manual selesai.",
+    autoActive:
+      "Pencarian otomatis sedang berjalan. Undangan manual tersedia setelah dihentikan.",
+    none: "Belum ada pekerja yang cocok untuk dicari otomatis.",
+    started: "Pencarian otomatis dimulai.",
+    stopped: "Pencarian otomatis dihentikan.",
+    resumed: "Pencarian otomatis dilanjutkan.",
+    errors: {
+      invitationsActive:
+        "Selesaikan atau tarik undangan manual terlebih dahulu.",
+      active: "Pencarian otomatis sudah berjalan.",
+      gigNotOpen: "Kebutuhan ini tidak sedang dibuka.",
+      notFound: "Pencarian tidak ditemukan.",
+      rateLimited: "Terlalu banyak pencarian. Silakan coba lagi nanti.",
+    },
   },
   unavailability: {
     title: "Tanggal tidak tersedia",

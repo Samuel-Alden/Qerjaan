@@ -9,7 +9,7 @@ import { requireUser } from "@/modules/identity/queries";
 import { formatListingPrice } from "@/modules/listings/format";
 import { PAGE_SIZE, type Reason } from "@/modules/matching/domain/score";
 import { PagedList } from "@/modules/matching/components/paged-list";
-import { getEligibleWorkers } from "@/modules/matching/queries";
+import { getEligibleWorkers, getMatchRun } from "@/modules/matching/queries";
 import { InviteForm } from "@/modules/invitations/components/invite-form";
 import { getGigInvitations } from "@/modules/invitations/queries";
 import { ProfileAvatar } from "@/modules/profiles/components/profile-avatar";
@@ -90,10 +90,17 @@ async function Workers({
     );
   }
 
-  const [result, invitations] = await Promise.all([
+  const [result, invitations, run] = await Promise.all([
     getEligibleWorkers(gig),
     getGigInvitations(gig.id),
+    getMatchRun(gig.id),
   ]);
+  // OQ-4: no manual invitations while an automatic run is active.
+  const autoActive =
+    run !== null &&
+    (run.status === "running" ||
+      run.status === "awaiting_terms" ||
+      run.status === "paused");
   // Statuses already have lazy expiry applied by the database.
   const activeInvites = new Set(
     invitations
@@ -120,6 +127,11 @@ async function Workers({
       {back}
       {heading}
       <p className="text-sm text-muted-foreground">{t.intro}</p>
+      {autoActive ? (
+        <p className="rounded-md border bg-muted px-3 py-2 text-sm">
+          {dict.autoMatch.autoActive}
+        </p>
+      ) : null}
       {candidates.length === 0 ? (
         <p>{t.none}</p>
       ) : (
@@ -173,7 +185,7 @@ async function Workers({
                     : null}
                 </p>
               ) : null}
-              {activeInvites.has(c.workerProfileId) ? (
+              {autoActive ? null : activeInvites.has(c.workerProfileId) ? (
                 <p className="text-sm font-medium">
                   {dict.invitations.invited}
                 </p>

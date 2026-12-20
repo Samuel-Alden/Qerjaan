@@ -239,7 +239,7 @@ Constraint (deferred trigger): `gig_requests.delivery_mode = 'physical'` ⇔ the
 
 **`app_config`**: `key text PK` (snake_case check), `value jsonb`, `description text`, `created_at`, `updated_at` (shared `private.set_updated_at()` trigger). Signed-in users can read it; nobody can write through the API (M2). Keys and approved defaults: `invitation_expiry_minutes` = 120, `auto_match_max_attempts` = 5, `manual_max_active_invitations` = 3, `terms_confirmation_timeout_hours` = 24, `undated_gig_expiry_days` = 30, `review_reveal_days` = 14, `scoring_version` = `v1`. Only admins can change them, and each change is audited in `moderation_actions` (M18). There is deliberately no `updated_by` column: the table is readable by every signed-in user and must not reveal staff ids.
 
-**`match_runs`**
+**`match_runs`** (as built, M16: `status` running | awaiting_terms | paused | succeeded | exhausted | stopped | cancelled; `invitation_expiry_minutes`, `max_attempts` snapshotted; one active run per gig. `match_candidates`: `rank`, `score` (basis points), `components` jsonb, `outcome` incl. `skipped_ineligible`; `auto_match_max_candidates` 50. Planned shape below.)
 
 | Column | Type | Notes |
 |---|---|---|

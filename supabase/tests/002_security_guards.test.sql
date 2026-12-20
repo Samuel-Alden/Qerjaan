@@ -124,7 +124,12 @@ select set_eq(
     'private.can_see_notification(uuid,uuid)',
     'get_my_notifications(integer)',
     'count_my_unread_notifications()',
-    'mark_notifications_read(uuid[])'
+    'mark_notifications_read(uuid[])',
+    -- M16: automatic matching
+    'start_match_run(uuid,jsonb)',
+    'stop_match_run(uuid)',
+    'resume_match_run(uuid)',
+    'get_match_run(uuid)'
   ],
   'authenticated can execute exactly the allowlisted functions'
 );

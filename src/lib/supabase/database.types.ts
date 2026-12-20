@@ -391,14 +391,14 @@ isOneToOne: false
                   ]
                 },"invitations": {
                   Row: {
-                    "client_profile_id": string,"closed_reason": string | null,"created_at": string,"currency": string,"decline_reason": Database["public"]['Enums']["invitation_decline_reason"] | null,"expires_at": string,"gig_id": string,"id": string,"listing_id": string | null,"note": string | null,"proposed_price_idr": number | null,"responded_at": string | null,"status": Database["public"]['Enums']["invitation_status"],"updated_at": string,"worker_profile_id": string
+                    "client_profile_id": string,"closed_reason": string | null,"created_at": string,"currency": string,"decline_reason": Database["public"]['Enums']["invitation_decline_reason"] | null,"expires_at": string,"gig_id": string,"id": string,"listing_id": string | null,"match_run_id": string | null,"note": string | null,"proposed_price_idr": number | null,"responded_at": string | null,"status": Database["public"]['Enums']["invitation_status"],"updated_at": string,"worker_profile_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "client_profile_id": string,"closed_reason"?: string | null,"created_at"?: string,"currency"?: string,"decline_reason"?: Database["public"]['Enums']["invitation_decline_reason"] | null,"expires_at": string,"gig_id": string,"id"?: string,"listing_id"?: string | null,"note"?: string | null,"proposed_price_idr"?: number | null,"responded_at"?: string | null,"status"?: Database["public"]['Enums']["invitation_status"],"updated_at"?: string,"worker_profile_id": string
+                    "client_profile_id": string,"closed_reason"?: string | null,"created_at"?: string,"currency"?: string,"decline_reason"?: Database["public"]['Enums']["invitation_decline_reason"] | null,"expires_at": string,"gig_id": string,"id"?: string,"listing_id"?: string | null,"match_run_id"?: string | null,"note"?: string | null,"proposed_price_idr"?: number | null,"responded_at"?: string | null,"status"?: Database["public"]['Enums']["invitation_status"],"updated_at"?: string,"worker_profile_id": string
                   }
                   Update: {
-                    "client_profile_id"?: string,"closed_reason"?: string | null,"created_at"?: string,"currency"?: string,"decline_reason"?: Database["public"]['Enums']["invitation_decline_reason"] | null,"expires_at"?: string,"gig_id"?: string,"id"?: string,"listing_id"?: string | null,"note"?: string | null,"proposed_price_idr"?: number | null,"responded_at"?: string | null,"status"?: Database["public"]['Enums']["invitation_status"],"updated_at"?: string,"worker_profile_id"?: string
+                    "client_profile_id"?: string,"closed_reason"?: string | null,"created_at"?: string,"currency"?: string,"decline_reason"?: Database["public"]['Enums']["invitation_decline_reason"] | null,"expires_at"?: string,"gig_id"?: string,"id"?: string,"listing_id"?: string | null,"match_run_id"?: string | null,"note"?: string | null,"proposed_price_idr"?: number | null,"responded_at"?: string | null,"status"?: Database["public"]['Enums']["invitation_status"],"updated_at"?: string,"worker_profile_id"?: string
                   }
                   Relationships: [
                     {
@@ -426,6 +426,12 @@ isOneToOne: false
       referencedRelation: "service_listings"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "invitations_match_run_id_fkey"
+      columns: ["match_run_id"]
+isOneToOne: false
+      referencedRelation: "match_runs"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "invitations_worker_profile_id_fkey"
       columns: ["worker_profile_id"]
 isOneToOne: false
@@ -436,6 +442,76 @@ isOneToOne: false
       columns: ["worker_profile_id"]
 isOneToOne: false
       referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"match_candidates": {
+                  Row: {
+                    "components": NonNullable<Json>,"invitation_id": string | null,"outcome": Database["public"]['Enums']["match_candidate_outcome"],"rank": number,"run_id": string,"score": number,"worker_profile_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "components"?: NonNullable<Json>,"invitation_id"?: string | null,"outcome"?: Database["public"]['Enums']["match_candidate_outcome"],"rank": number,"run_id": string,"score": number,"worker_profile_id": string
+                  }
+                  Update: {
+                    "components"?: NonNullable<Json>,"invitation_id"?: string | null,"outcome"?: Database["public"]['Enums']["match_candidate_outcome"],"rank"?: number,"run_id"?: string,"score"?: number,"worker_profile_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "match_candidates_invitation_id_fkey"
+      columns: ["invitation_id"]
+isOneToOne: false
+      referencedRelation: "invitations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_candidates_run_id_fkey"
+      columns: ["run_id"]
+isOneToOne: false
+      referencedRelation: "match_runs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_candidates_worker_profile_id_fkey"
+      columns: ["worker_profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_candidates_worker_profile_id_fkey"
+      columns: ["worker_profile_id"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"match_runs": {
+                  Row: {
+                    "attempts": number,"client_profile_id": string,"created_at": string,"ended_at": string | null,"gig_id": string,"id": string,"invitation_expiry_minutes": number,"max_attempts": number,"scoring_version": string,"status": Database["public"]['Enums']["match_run_status"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"client_profile_id": string,"created_at"?: string,"ended_at"?: string | null,"gig_id": string,"id"?: string,"invitation_expiry_minutes": number,"max_attempts": number,"scoring_version": string,"status"?: Database["public"]['Enums']["match_run_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "attempts"?: number,"client_profile_id"?: string,"created_at"?: string,"ended_at"?: string | null,"gig_id"?: string,"id"?: string,"invitation_expiry_minutes"?: number,"max_attempts"?: number,"scoring_version"?: string,"status"?: Database["public"]['Enums']["match_run_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "match_runs_client_profile_id_fkey"
+      columns: ["client_profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_runs_client_profile_id_fkey"
+      columns: ["client_profile_id"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_runs_gig_id_fkey"
+      columns: ["gig_id"]
+isOneToOne: false
+      referencedRelation: "gig_requests"
       referencedColumns: ["id"]
     }
                   ]
@@ -857,6 +933,11 @@ isOneToOne: false
               "address_text": string,"area_label": string,"area_name": string,"budget_max_idr": number,"budget_min_idr": number,"budget_type": Database["public"]['Enums']["gig_budget_type"],"category_name": string,"client_avatar_path": string,"client_display_name": string,"client_profile_id": string,"deadline_at": string,"decline_reason": Database["public"]['Enums']["invitation_decline_reason"],"delivery_mode": Database["public"]['Enums']["gig_delivery_mode"],"distance_band": string,"ends_at": string,"expires_at": string,"gig_deliverables": string,"gig_description": string,"gig_id": string,"gig_title": string,"id": string,"note": string,"proposed_price_idr": number,"responded_at": string,"schedule_type": Database["public"]['Enums']["gig_schedule_type"],"skill_names": (string)[],"starts_at": string,"status": Database["public"]['Enums']["invitation_status"]
             }[]
                            },
+"get_match_run":
+{ Args: { "p_gig_id": string }; Returns: {
+              "attempts": number,"candidates": number,"created_at": string,"current_expires_at": string,"current_status": Database["public"]['Enums']["invitation_status"],"current_worker_name": string,"id": string,"max_attempts": number,"status": Database["public"]['Enums']["match_run_status"]
+            }[]
+                           },
 "get_my_blocks":
 { Args: Record<PropertyKey, never>; Returns: {
               "avatar_path": string,"blocked_at": string,"display_name": string,"profile_id": string
@@ -913,6 +994,9 @@ isOneToOne: false
 "respond_invitation":
 { Args: { "p_accept": boolean,"p_decline_reason"?: Database["public"]['Enums']["invitation_decline_reason"],"p_invitation_id": string }; Returns: undefined
                            },
+"resume_match_run":
+{ Args: { "p_gig_id": string }; Returns: undefined
+                           },
 "save_gig":
 { Args: { "p_address_text": string,"p_area_id": string,"p_budget_is_strict": boolean,"p_budget_max_idr": number,"p_budget_min_idr": number,"p_budget_type": Database["public"]['Enums']["gig_budget_type"],"p_category_id": string,"p_deadline_at": string,"p_deliverables": string,"p_delivery_mode": Database["public"]['Enums']["gig_delivery_mode"],"p_description": string,"p_ends_at": string,"p_gig_id": string,"p_schedule_type": Database["public"]['Enums']["gig_schedule_type"],"p_search_radius_m": number,"p_skill_ids": (string)[],"p_starts_at": string,"p_title": string }; Returns: string
                            },
@@ -957,6 +1041,12 @@ isOneToOne: false
 "set_my_worker_settings":
 { Args: { "p_accepts_physical": boolean,"p_accepts_remote": boolean,"p_is_available": boolean }; Returns: undefined
                            },
+"start_match_run":
+{ Args: { "p_candidates": Json,"p_gig_id": string }; Returns: string
+                           },
+"stop_match_run":
+{ Args: { "p_gig_id": string }; Returns: undefined
+                           },
 "transition_engagement":
 { Args: { "p_action": string,"p_cancel_note"?: string,"p_cancel_reason"?: string,"p_engagement_id": string }; Returns: Database["public"]['Enums']["engagement_status"]
                            },
@@ -968,7 +1058,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "account_type": "individual"|"business","agreement_price_type": "fixed"|"hourly","business_verification_state": "unverified"|"pending"|"verified"|"rejected","engagement_status": "confirmed"|"in_progress"|"completion_submitted"|"completed"|"cancelled"|"under_review","gig_budget_type": "fixed"|"range"|"negotiable","gig_delivery_mode": "physical"|"remote","gig_matching_mode": "manual"|"auto","gig_schedule_type": "at"|"window"|"deadline"|"flexible","gig_status": "draft"|"open"|"filled"|"cancelled"|"expired","invitation_decline_reason": "too_far"|"not_available"|"price_too_low"|"not_my_skill"|"other","invitation_status": "pending"|"accepted"|"declined"|"expired"|"withdrawn"|"closed"|"converted"|"abandoned","listing_delivery_mode": "physical"|"remote"|"either","listing_price_type": "fixed"|"starting"|"hourly"|"quote","listing_status": "draft"|"active"|"paused"|"archived","notification_type": "invitation_received"|"invitation_accepted"|"invitation_declined"|"invitation_withdrawn"|"invitation_closed"|"terms_proposed"|"engagement_confirmed"|"engagement_started"|"completion_submitted"|"changes_requested"|"engagement_completed"|"engagement_cancelled","policy_status": "allowed"|"restricted"|"prohibited","profile_status": "active"|"deactivated"|"suspended","staff_role": "moderator"|"admin"
+            "account_type": "individual"|"business","agreement_price_type": "fixed"|"hourly","business_verification_state": "unverified"|"pending"|"verified"|"rejected","engagement_status": "confirmed"|"in_progress"|"completion_submitted"|"completed"|"cancelled"|"under_review","gig_budget_type": "fixed"|"range"|"negotiable","gig_delivery_mode": "physical"|"remote","gig_matching_mode": "manual"|"auto","gig_schedule_type": "at"|"window"|"deadline"|"flexible","gig_status": "draft"|"open"|"filled"|"cancelled"|"expired","invitation_decline_reason": "too_far"|"not_available"|"price_too_low"|"not_my_skill"|"other","invitation_status": "pending"|"accepted"|"declined"|"expired"|"withdrawn"|"closed"|"converted"|"abandoned","listing_delivery_mode": "physical"|"remote"|"either","listing_price_type": "fixed"|"starting"|"hourly"|"quote","listing_status": "draft"|"active"|"paused"|"archived","match_candidate_outcome": "not_invited"|"invited"|"skipped_ineligible"|"declined"|"expired"|"accepted"|"withdrawn"|"closed"|"abandoned"|"converted","match_run_status": "running"|"awaiting_terms"|"paused"|"succeeded"|"exhausted"|"stopped"|"cancelled","notification_type": "invitation_received"|"invitation_accepted"|"invitation_declined"|"invitation_withdrawn"|"invitation_closed"|"terms_proposed"|"engagement_confirmed"|"engagement_started"|"completion_submitted"|"changes_requested"|"engagement_completed"|"engagement_cancelled"|"invitation_expired","policy_status": "allowed"|"restricted"|"prohibited","profile_status": "active"|"deactivated"|"suspended","staff_role": "moderator"|"admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1084,7 +1174,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "account_type": ["individual", "business"],"agreement_price_type": ["fixed", "hourly"],"business_verification_state": ["unverified", "pending", "verified", "rejected"],"engagement_status": ["confirmed", "in_progress", "completion_submitted", "completed", "cancelled", "under_review"],"gig_budget_type": ["fixed", "range", "negotiable"],"gig_delivery_mode": ["physical", "remote"],"gig_matching_mode": ["manual", "auto"],"gig_schedule_type": ["at", "window", "deadline", "flexible"],"gig_status": ["draft", "open", "filled", "cancelled", "expired"],"invitation_decline_reason": ["too_far", "not_available", "price_too_low", "not_my_skill", "other"],"invitation_status": ["pending", "accepted", "declined", "expired", "withdrawn", "closed", "converted", "abandoned"],"listing_delivery_mode": ["physical", "remote", "either"],"listing_price_type": ["fixed", "starting", "hourly", "quote"],"listing_status": ["draft", "active", "paused", "archived"],"notification_type": ["invitation_received", "invitation_accepted", "invitation_declined", "invitation_withdrawn", "invitation_closed", "terms_proposed", "engagement_confirmed", "engagement_started", "completion_submitted", "changes_requested", "engagement_completed", "engagement_cancelled"],"policy_status": ["allowed", "restricted", "prohibited"],"profile_status": ["active", "deactivated", "suspended"],"staff_role": ["moderator", "admin"]
+            "account_type": ["individual", "business"],"agreement_price_type": ["fixed", "hourly"],"business_verification_state": ["unverified", "pending", "verified", "rejected"],"engagement_status": ["confirmed", "in_progress", "completion_submitted", "completed", "cancelled", "under_review"],"gig_budget_type": ["fixed", "range", "negotiable"],"gig_delivery_mode": ["physical", "remote"],"gig_matching_mode": ["manual", "auto"],"gig_schedule_type": ["at", "window", "deadline", "flexible"],"gig_status": ["draft", "open", "filled", "cancelled", "expired"],"invitation_decline_reason": ["too_far", "not_available", "price_too_low", "not_my_skill", "other"],"invitation_status": ["pending", "accepted", "declined", "expired", "withdrawn", "closed", "converted", "abandoned"],"listing_delivery_mode": ["physical", "remote", "either"],"listing_price_type": ["fixed", "starting", "hourly", "quote"],"listing_status": ["draft", "active", "paused", "archived"],"match_candidate_outcome": ["not_invited", "invited", "skipped_ineligible", "declined", "expired", "accepted", "withdrawn", "closed", "abandoned", "converted"],"match_run_status": ["running", "awaiting_terms", "paused", "succeeded", "exhausted", "stopped", "cancelled"],"notification_type": ["invitation_received", "invitation_accepted", "invitation_declined", "invitation_withdrawn", "invitation_closed", "terms_proposed", "engagement_confirmed", "engagement_started", "completion_submitted", "changes_requested", "engagement_completed", "engagement_cancelled", "invitation_expired"],"policy_status": ["allowed", "restricted", "prohibited"],"profile_status": ["active", "deactivated", "suspended"],"staff_role": ["moderator", "admin"]
           }
         }
 } as const

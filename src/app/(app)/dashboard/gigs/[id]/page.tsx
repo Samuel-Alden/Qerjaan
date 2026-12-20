@@ -21,6 +21,8 @@ import {
 } from "@/modules/invitations/messages";
 import { getGigInvitations } from "@/modules/invitations/queries";
 import { getConversationIdsByInvitation } from "@/modules/messaging/queries";
+import { AutoMatchPanel } from "@/modules/matching/components/auto-match-panel";
+import { getMatchRun } from "@/modules/matching/queries";
 import { formatIdr } from "@/lib/money";
 import { ProfileAvatar } from "@/modules/profiles/components/profile-avatar";
 import { getMyGig } from "@/modules/gigs/queries";
@@ -89,7 +91,34 @@ async function Gig({
   const tz = isIndonesianTimezone(profile.timezone)
     ? profile.timezone
     : PILOT_TIMEZONE;
-  const { done, invite } = await searchParams;
+  const { done, invite, auto } = await searchParams;
+  const run = gig.status === "draft" ? null : await getMatchRun(gig.id);
+  const runActive =
+    run !== null &&
+    (run.status === "running" ||
+      run.status === "awaiting_terms" ||
+      run.status === "paused");
+  const autoMessage =
+    auto === "started"
+      ? dict.autoMatch.started
+      : auto === "stopped"
+        ? dict.autoMatch.stopped
+        : auto === "resumed"
+          ? dict.autoMatch.resumed
+          : undefined;
+  const currentLine =
+    runActive && run.currentWorkerName
+      ? run.currentStatus === "pending" && run.currentExpiresAt
+        ? interpolate(dict.autoMatch.current, {
+            name: run.currentWorkerName,
+            time: formatDateTime(run.currentExpiresAt, tz),
+          })
+        : run.currentStatus === "accepted"
+          ? interpolate(dict.autoMatch.currentAccepted, {
+              name: run.currentWorkerName,
+            })
+          : null
+      : null;
   const invitations =
     gig.status === "draft" ? [] : await getGigInvitations(gig.id);
   const conversationIds = await getConversationIdsByInvitation(
@@ -105,6 +134,7 @@ async function Gig({
   return (
     <article className="grid gap-5">
       <FormMessage status="success" message={gigDoneMessage(done)} />
+      <FormMessage status="success" message={autoMessage} />
       {inviteError ? (
         <FormMessage status="error" message={inviteError} />
       ) : null}
@@ -167,6 +197,27 @@ async function Gig({
             </Link>
           </Button>
         </div>
+      ) : null}
+      {gig.effectiveStatus === "open" || runActive ? (
+        <AutoMatchPanel
+          gigId={gig.id}
+          run={
+            run
+              ? {
+                  status: run.status,
+                  attempts: run.attempts,
+                  maxAttempts: run.maxAttempts,
+                }
+              : null
+          }
+          manualActive={
+            !runActive &&
+            invitations.some(
+              (i) => i.status === "pending" || i.status === "accepted",
+            )
+          }
+          currentLine={currentLine}
+        />
       ) : null}
 
       {gig.status !== "draft" ? (
