@@ -126,11 +126,16 @@ jobs:
       - run: pnpm test:e2e
 
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: failure() || cancelled()
         with:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+      # Auth errors (e.g. the CAPTCHA check, M20) only show in the auth logs.
+      - name: Auth server errors
+        if: failure() || cancelled()
+        run: docker logs supabase_auth_Qerjaan 2>&1 | grep -iE '"level":"(warning|error)"' | tail -40 || true
 
       - name: Stop Supabase
         if: always()
