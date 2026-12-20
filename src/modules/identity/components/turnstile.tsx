@@ -24,6 +24,7 @@ type TurnstileApi = {
       "expired-callback": () => void;
       "error-callback": () => void;
       "response-field"?: boolean;
+      "feedback-enabled"?: boolean;
       language?: string;
     },
   ) => string;
@@ -90,6 +91,9 @@ export function Turnstile({
           language: "id",
           // No hidden field of Cloudflare's own: the form owns the token.
           "response-field": false,
+          // No full-page feedback overlay when the widget has a problem: it
+          // sits over the form and swallows the next click (seen in CI).
+          "feedback-enabled": false,
           callback: (token) => {
             onTokenRef.current(token);
           },
