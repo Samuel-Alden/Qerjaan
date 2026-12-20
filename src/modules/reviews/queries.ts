@@ -12,6 +12,7 @@ export type EngagementReviews = {
 };
 
 export type PublicReview = {
+  id: string;
   rating: number;
   body: string | null;
   reviewerName: string | null;
@@ -55,6 +56,7 @@ export async function getProfileReviews(
   });
   if (error) throw new Error(`get_profile_reviews failed: ${error.code}`);
   return (data ?? []).map((r) => ({
+    id: r.id,
     rating: r.rating,
     body: r.body ?? null,
     reviewerName: r.reviewer_display_name ?? null,

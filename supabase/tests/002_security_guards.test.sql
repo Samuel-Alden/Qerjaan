@@ -137,7 +137,11 @@ select set_eq(
     'submit_review(uuid,integer,text)',
     'get_engagement_reviews(uuid)',
     'get_profile_reviews(uuid,text,integer)',
-    'get_rating_summaries(uuid[],text)'
+    'get_rating_summaries(uuid[],text)',
+    -- M18: reports and staff two-factor
+    'am_i_staff()',
+    'create_report(report_target_type,uuid,report_category,text)',
+    'get_my_reports()'
   ],
   'authenticated can execute exactly the allowlisted functions'
 );

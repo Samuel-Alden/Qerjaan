@@ -21,7 +21,7 @@ reset role;
 select tests.authenticate_as('pos');
 select public.complete_onboarding('individual', 'Pos', null, true, true, false);
 reset role;
-select tests.authenticate_as('mod');
+select tests.authenticate_as('mod', null, 'aal2');
 select public.complete_onboarding('individual', 'Mod', null, true, true, false);
 reset role;
 
@@ -253,7 +253,7 @@ select tests.authenticate_as_anon();
 select throws_ok($$ select count(*) from public.gig_requests $$, '42501', null, 'signed-out visitors cannot read gigs');
 select throws_ok($$ select public.get_my_gigs() $$, '42501', null, 'or call the gig functions');
 reset role;
-select tests.authenticate_as('mod');
+select tests.authenticate_as('mod', null, 'aal2');
 select ok((select count(*) from public.gig_requests where id = current_setting('t.g2')::uuid) = 1, 'moderators can read gigs');
 select is((select count(*) from public.gig_locations where gig_id = current_setting('t.g2')::uuid)::int, 0,
   'but not their private locations');

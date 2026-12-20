@@ -108,6 +108,12 @@ async function DashboardContent() {
             {dict.messaging.listTitle}
           </Link>
           <Link
+            href="/dashboard/reports"
+            className="underline underline-offset-4"
+          >
+            {dict.reports.myTitle}
+          </Link>
+          <Link
             href="/dashboard/blocks"
             className="underline underline-offset-4"
           >

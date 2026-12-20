@@ -25,7 +25,7 @@ select public.complete_onboarding('individual', 'Olah', null, true, false, true)
 select public.set_my_service_area((select id from public.service_areas where slug = 'balikpapan-selatan-sepinggan'), 5000);
 select public.set_my_worker_settings(true, true, true);
 reset role;
-select tests.authenticate_as('mod');
+select tests.authenticate_as('mod', null, 'aal2');
 select public.complete_onboarding('individual', 'Mod', null, true, true, false);
 reset role;
 
@@ -252,7 +252,7 @@ update public.app_config set value = '20' where key = 'listing_max_per_worker';
 -- ---------------------------------------------------------------------------
 -- Public visibility follows the owner, moderation and the taxonomy
 -- ---------------------------------------------------------------------------
-select tests.authenticate_as('mod');
+select tests.authenticate_as('mod', null, 'aal2');
 select is((select count(*)::int from public.service_listings where id in
   (current_setting('t.dup')::uuid, current_setting('t.phys')::uuid)), 2,
   'moderators can see drafts and paused listings');
@@ -330,7 +330,7 @@ select throws_ok($$ insert into public.service_listing_skills (listing_id, skill
 select throws_ok($$ delete from public.service_listing_skills $$,
   '42501', null, 'listing skills cannot be deleted directly');
 reset role;
-select tests.authenticate_as('mod');
+select tests.authenticate_as('mod', null, 'aal2');
 select is((select count(*)::int from public.service_listing_skills ls
   where ls.listing_id = current_setting('t.dup')::uuid), 1,
   'moderators can read the skills of drafts');

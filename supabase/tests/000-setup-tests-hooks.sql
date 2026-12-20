@@ -56,9 +56,12 @@ $$;
 -- Switches the current transaction to the `authenticated` role with JWT claims
 -- for the given test user. Extra user_metadata is merged into the claims, which
 -- is how a malicious client would try to spoof a role.
+-- p_aal: 'aal2' simulates a two-factor session (staff rights need it, OQ-22).
+drop function if exists tests.authenticate_as(text, jsonb);
 create or replace function tests.authenticate_as(
   p_identifier text,
-  p_user_metadata jsonb default null
+  p_user_metadata jsonb default null,
+  p_aal text default 'aal1'
 )
 returns void
 language plpgsql
@@ -78,6 +81,7 @@ begin
       'role', 'authenticated',
       'aud', 'authenticated',
       'email', p_identifier || '@test.invalid',
+      'aal', coalesce(p_aal, 'aal1'),
       'user_metadata', coalesce(p_user_metadata, '{}'::jsonb)
     )::text,
     true

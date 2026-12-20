@@ -241,7 +241,7 @@ select set_eq(
 );
 reset role;
 
-select tests.authenticate_as('mod');
+select tests.authenticate_as('mod', null, 'aal2');
 select is(
   (select count(*)::int from public.profile_skills where profile_id = current_setting('t.suki')::uuid),
   1,

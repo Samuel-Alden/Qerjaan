@@ -12,6 +12,7 @@ import { SkillList } from "@/modules/skills/components/skill-list";
 import { getProfileSkills } from "@/modules/skills/queries";
 import { ListingCard } from "@/modules/listings/components/listing-card";
 import { getActiveListingsOf } from "@/modules/listings/queries";
+import { ReportButton } from "@/modules/reports/components/report-button";
 import { ProfileReviews } from "@/modules/reviews/components/profile-reviews";
 import { WorkerStatus } from "@/modules/workers/components/worker-status";
 import { getWorkerSettings } from "@/modules/workers/queries";
@@ -50,6 +51,9 @@ async function PublicProfile({
   ) {
     notFound();
   }
+  // Signed-in viewers other than the owner can report reviews.
+  const viewer = (await getCurrentUser()) ? await getMyProfile() : null;
+  const canReport = viewer !== null && viewer.id !== profile.id;
 
   return (
     <article className="grid gap-4">
@@ -78,10 +82,18 @@ async function PublicProfile({
       <SkillList skills={await getProfileSkills(profile.id)} />
       <PublicListings profileId={profile.id} />
       {profile.is_worker_enabled ? (
-        <ProfileReviews profileId={profile.id} role="worker" />
+        <ProfileReviews
+          profileId={profile.id}
+          role="worker"
+          canReport={canReport}
+        />
       ) : null}
       {profile.is_client_enabled ? (
-        <ProfileReviews profileId={profile.id} role="client" />
+        <ProfileReviews
+          profileId={profile.id}
+          role="client"
+          canReport={canReport}
+        />
       ) : null}
       <BlockControl profileId={profile.id} name={profile.display_name} />
       {profile.member_since ? (
@@ -107,7 +119,12 @@ async function BlockControl({
   if (!user) return null;
   const me = await getMyProfile();
   if (!me || me.id === profileId) return null;
-  return <BlockButton profileId={profileId} name={name} />;
+  return (
+    <div className="flex flex-wrap items-start gap-4">
+      <BlockButton profileId={profileId} name={name} />
+      <ReportButton targetType="profile" targetId={profileId} />
+    </div>
+  );
 }
 
 async function PublicWorkerStatus({ profileId }: { profileId: string }) {

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { getDictionary } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/browser";
 import { formatDateTime, type IndonesianTimezone } from "@/lib/time";
+import { ReportButton } from "@/modules/reports/components/report-button";
 import { markConversationRead, sendMessage, type SendState } from "../actions";
 import type { ChatMessage } from "../queries";
 import { MESSAGE_MAX } from "../schemas";
@@ -146,6 +147,9 @@ export function ChatPanel({
                 <span className="whitespace-pre-wrap break-words">
                   {m.body}
                 </span>
+                {mine ? null : (
+                  <ReportButton targetType="message" targetId={m.id} />
+                )}
               </li>
             );
           })

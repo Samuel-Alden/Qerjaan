@@ -1,5 +1,6 @@
 import { getDictionary, interpolate } from "@/lib/i18n";
 import { formatMonthYear } from "@/lib/time";
+import { ReportButton } from "@/modules/reports/components/report-button";
 import { formatRatingSummary } from "../format";
 import { getProfileReviews, getRatingSummary } from "../queries";
 
@@ -9,9 +10,12 @@ const t = getDictionary().reviews;
 export async function ProfileReviews({
   profileId,
   role,
+  canReport = false,
 }: {
   profileId: string;
   role: "worker" | "client";
+  /** Signed-in viewers other than the profile owner. */
+  canReport?: boolean;
 }) {
   const [summary, reviews] = await Promise.all([
     getRatingSummary(profileId, role),
@@ -45,6 +49,9 @@ export async function ProfileReviews({
               <span className="text-xs text-muted-foreground">
                 {r.reviewerName ?? t.hiddenName} · {formatMonthYear(r.month)}
               </span>
+              {canReport ? (
+                <ReportButton targetType="review" targetId={r.id} />
+              ) : null}
             </li>
           ))}
         </ul>
