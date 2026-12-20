@@ -3,6 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { ModerationNotices } from "@/modules/moderation/components/moderation-notices";
+import { getStaffAccess } from "@/modules/moderation/queries";
 import { getDictionary, interpolate } from "@/lib/i18n";
 import { requireUser } from "@/modules/identity/queries";
 import { AvatarForm } from "@/modules/profiles/components/avatar-form";
@@ -119,6 +121,7 @@ async function DashboardContent() {
           >
             {dict.safety.blocks.title}
           </Link>
+          <StaffLinks />
           <Link
             href="/account/update-password"
             className="underline underline-offset-4"
@@ -127,6 +130,7 @@ async function DashboardContent() {
           </Link>
         </div>
       </div>
+      <ModerationNotices />
       <div className="grid gap-4">
         <h2 className="text-lg font-semibold">
           {profile.account_type === "business"
@@ -194,6 +198,25 @@ async function WorkerSections({
         <h2 className="text-lg font-semibold">{dict.unavailability.title}</h2>
         <UnavailabilityForm ranges={ranges} today={today} maxDate={maxDate} />
       </div>
+    </>
+  );
+}
+
+/** Staff see the moderation tools and their security page (OQ-22). */
+async function StaffLinks() {
+  const { isStaff } = await getStaffAccess();
+  if (!isStaff) return null;
+  return (
+    <>
+      <Link
+        href="/dashboard/moderation"
+        className="underline underline-offset-4"
+      >
+        {dict.moderation.title}
+      </Link>
+      <Link href="/dashboard/security" className="underline underline-offset-4">
+        {dict.staff.securityTitle}
+      </Link>
     </>
   );
 }

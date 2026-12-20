@@ -89,7 +89,8 @@ RLS is **enabled on every table in `public`**. Default privileges revoke everyth
 | blocks | – | own (as blocker only; blocked user cannot see who blocked them) | RPC (`block_profile`, `unblock_profile`, `get_my_blocks`) | – | RPC | SELECT |
 | reports (M18) | – | RPC only: the reporter's own (`get_my_reports`, status only); never the reported person | RPC (`create_report`) | – | – | via moderation RPCs with a two-factor session (part B) |
 | moderation_notes | – | – | staff | – | – | ✓ |
-| moderation_actions | – | – | RPC (staff) | – | – | SELECT (append-only for all) |
+| moderation_actions (M18) | – | – | – | – | – | written by `mod_*` RPCs (two-factor staff); read only through `mod_get_report`; no API grants; UPDATE/DELETE/TRUNCATE blocked by trigger (append-only) |
+| moderation_notices (M18) | – | own, via `get_my_moderation_notices` (also when suspended) | – | – | – | written by `mod_*` RPCs |
 | rate_limits (`private`) | not exposed | not exposed | RPC | RPC | svc job | – |
 
 **Storage buckets:**
@@ -100,7 +101,7 @@ RLS is **enabled on every table in `public`**. Default privileges revoke everyth
 | `listing-media` (P1) | private | signed URL from server for active listings | owner path, size/MIME allowlist |
 | `message-attachments` (P1) | private | participants via signed URL | participants, RPC-registered |
 
-**Moderator access** to private content (messages, locations) is limited to targets linked to an open report. Every such read is logged through a `moderation_access_log` entry in `moderation_actions` (action `view_private`). Whether moderators may read messages at all needs privacy review (OQ-20).
+**Moderator access** to private content (messages, locations) is limited to targets linked to an open report. Every such read is logged in `moderation_actions` (action `conversation_read`, with the reason). OQ-20 is decided (approved default): only a chat linked to a message or engagement report, read through `mod_read_conversation` (a POST, never on page load).
 
 **Column grants are pinned.** `supabase/tests/002_security_guards.test.sql` (guard 11) lists every column privilege that `anon` and `authenticated` hold in `public`/`private`; guard 12 forbids table-wide DELETE/TRUNCATE/TRIGGER. Any new grant must be added to that allowlist on purpose and reviewed.
 
@@ -297,6 +298,25 @@ Also fixed:
 | A paused run keeps its old ranking if the client edits the gig's key fields | Stale order (eligibility is re-checked) | Cancel paused runs on key-field edits (later) |
 | No limit on how many invitations a popular worker receives from different clients | Inbox flood | Revisit after the pilot |
 
+### 4.18 Moderation (M18 part B): security review
+
+No critical issues. Fixed in part B:
+- **Frozen jobs had no exit** when a suspension froze them: a report about a person now lists that person's frozen jobs with the restore, complete and cancel actions, and their history.
+- **Audit rows blocked deletions:** `moderation_actions` keeps plain ids without foreign keys, so deleting a reporter or content no longer collides with the append-only trigger.
+- **Moderation cancellations** showed as the other party's doing; they now show as system cancellations.
+- **Own cases:** a moderator can't act on a report, content or job about themselves.
+- **Chat reads** (OQ-20) need an open report that points to that chat and return the newest 500 messages.
+- **Restoring a job** is refused while either party is suspended.
+- **Automatic runs:** suspensions and hidden gigs switch the gig back to manual; a run waiting on a suspended worker pauses.
+- **Each action must be filed under a report about the same content or person.**
+- **The e2e staff helper** refuses anything but the local stack.
+
+Open, before beta:
+- **No second approver or rate limit for moderator actions.** Everything is logged; with one or two pilot moderators (PRD-11) this is accepted for now.
+- **A hidden message stays on screen for a participant with the chat open** until they reload (Realtime doesn't deliver rows the reader can no longer see).
+- **A deactivated account can't be suspended**, and the newest 20 notices are shown; a lasting "account suspended" banner would help.
+- **The reporter's "reviewed" notice and the owner's notice share a timestamp**, so a reporter can infer that something was done.
+
 ### 4.17 Reports and staff two-factor (M18 part A): security review
 
 Fixed in part A:
@@ -308,7 +328,7 @@ Fixed in part A:
 - **The report button** no longer appears on your own listing.
 
 Open, for part B or before beta:
-- **A freeze has no exit until part B ships** the moderator actions. Part A must not reach staging users without part B.
+- ~~A freeze has no exit until part B ships~~ (resolved in part B).
 - **Hosted MFA settings:** keep TOTP enabled and check GoTrue's MFA verification rate limit and `max_enrolled_factors` on each hosted project.
 - **A staff session keeps `aal2` until its token expires** after a factor is removed. Revoking a staff role takes effect immediately.
 - **Coordinated report spam** from many accounts: part B must never hide content automatically based on report counts.

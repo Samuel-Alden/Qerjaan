@@ -349,7 +349,9 @@ Indexes and constraints:
 
 **`moderation_notes`**: `id`, `report_id`, `author_user_id`, `body`, `created_at`. Staff only (MOD-03).
 
-**`moderation_actions`**: **append-only audit log** (MOD-05). `id`, `actor_user_id`, `target_type`, `target_id`, `action` enum (`hide`, `unhide`, `suspend`, `unsuspend`, `resolve_review_state`, `set_business_verification`, `change_config`, …), `reason text not null`, `report_id null`, `reverses_action_id null` (reversals, PRD §9.4), `metadata jsonb` (no secrets or tokens), `created_at`.
+**`moderation_actions`** (M18): **append-only audit log** (MOD-05). `id`, `actor_user_id`, `action` enum (`note`, `report_status`, `hide`, `unhide`, `suspend`, `reinstate`, `engagement_resolve`, `conversation_read`), `report_id null`, `target_type null`, `target_id null`, `target_profile_id null`, `reason text not null` (1–2 000), `detail jsonb` (category, from/to, outcome; no secrets), `created_at`. A reversal is a new row (`unhide`, `reinstate`), never an edit (PRD §9.4). A trigger refuses UPDATE, DELETE and TRUNCATE. Business verification and config changes will add action types when those tools are built.
+
+**`moderation_notices`** (M18): what users are told about moderation. `id`, `recipient_profile_id`, `type` enum (`report_reviewed`, `content_hidden`, `content_restored`, `account_suspended`, `account_reinstated`), `target_type null`, `category null` (policy category), `read_at`, `created_at`. Never names the reporter or the moderator. `reports.assigned_to` records who took a report.
 
 ### 3.10 Infrastructure
 
