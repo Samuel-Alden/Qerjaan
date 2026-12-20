@@ -97,6 +97,50 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"conversations": {
+                  Row: {
+                    "client_last_read_at": string | null,"client_profile_id": string,"created_at": string,"id": string,"invitation_id": string,"last_message_at": string | null,"worker_last_read_at": string | null,"worker_profile_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_last_read_at"?: string | null,"client_profile_id": string,"created_at"?: string,"id"?: string,"invitation_id": string,"last_message_at"?: string | null,"worker_last_read_at"?: string | null,"worker_profile_id": string
+                  }
+                  Update: {
+                    "client_last_read_at"?: string | null,"client_profile_id"?: string,"created_at"?: string,"id"?: string,"invitation_id"?: string,"last_message_at"?: string | null,"worker_last_read_at"?: string | null,"worker_profile_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "conversations_client_profile_id_fkey"
+      columns: ["client_profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "conversations_client_profile_id_fkey"
+      columns: ["client_profile_id"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "conversations_invitation_id_fkey"
+      columns: ["invitation_id"]
+isOneToOne: true
+      referencedRelation: "invitations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "conversations_worker_profile_id_fkey"
+      columns: ["worker_profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "conversations_worker_profile_id_fkey"
+      columns: ["worker_profile_id"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"gig_locations": {
                   Row: {
                     "address_text": string | null,"created_at": string,"gig_id": string,"search_radius_m": number,"service_area_id": string,"task_point": unknown,"updated_at": string
@@ -258,6 +302,38 @@ isOneToOne: false
     },{
       foreignKeyName: "invitations_worker_profile_id_fkey"
       columns: ["worker_profile_id"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"messages": {
+                  Row: {
+                    "body": string,"conversation_id": string,"created_at": string,"id": string,"is_hidden": boolean,"sender_profile_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"conversation_id": string,"created_at"?: string,"id"?: string,"is_hidden"?: boolean,"sender_profile_id": string
+                  }
+                  Update: {
+                    "body"?: string,"conversation_id"?: string,"created_at"?: string,"id"?: string,"is_hidden"?: boolean,"sender_profile_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "messages_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "conversations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "messages_sender_profile_id_fkey"
+      columns: ["sender_profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "messages_sender_profile_id_fkey"
+      columns: ["sender_profile_id"]
 isOneToOne: false
       referencedRelation: "public_profiles"
       referencedColumns: ["id"]
@@ -600,6 +676,11 @@ isOneToOne: false
               "avatar_path": string,"blocked_at": string,"display_name": string,"profile_id": string
             }[]
                            },
+"get_my_conversations":
+{ Args: { "p_conversation_id"?: string }; Returns: {
+              "gig_id": string,"gig_title": string,"id": string,"invitation_id": string,"invitation_status": Database["public"]['Enums']["invitation_status"],"is_open": boolean,"is_unread": boolean,"last_message_at": string,"last_message_preview": string,"my_role": string,"other_avatar_path": string,"other_display_name": string,"other_profile_id": string
+            }[]
+                           },
 "get_my_gigs":
 { Args: { "p_gig_id"?: string }; Returns: {
               "area_label": string,"budget_max_idr": number,"budget_min_idr": number,"budget_type": Database["public"]['Enums']["gig_budget_type"],"deadline_at": string,"delivery_mode": Database["public"]['Enums']["gig_delivery_mode"],"effective_status": Database["public"]['Enums']["gig_status"],"ends_at": string,"id": string,"published_at": string,"schedule_type": Database["public"]['Enums']["gig_schedule_type"],"starts_at": string,"status": Database["public"]['Enums']["gig_status"],"title": string,"updated_at": string
@@ -614,6 +695,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "account_type": Database["public"]['Enums']["account_type"],"age_attested_at": string,"area_label": string,"avatar_path": string,"bio": string,"business_verification_state": Database["public"]['Enums']["business_verification_state"],"contact_verified_at": string,"created_at": string,"display_name": string,"id": string,"is_client_enabled": boolean,"is_worker_enabled": boolean,"status": Database["public"]['Enums']["profile_status"],"timezone": string
             }[]
+                           },
+"mark_conversation_read":
+{ Args: { "p_conversation_id": string }; Returns: undefined
                            },
 "release_invitation":
 { Args: { "p_invitation_id": string }; Returns: undefined
@@ -643,6 +727,11 @@ isOneToOne: false
 "search_skills":
 { Args: { "p_limit"?: number,"p_query": string }; Returns: {
               "category_id": string,"category_name_id": string,"id": string,"matched_alias": string,"name_en": string,"name_id": string,"score": number,"slug": string
+            }[]
+                           },
+"send_message":
+{ Args: { "p_body": string,"p_conversation_id": string }; Returns: {
+              "created_at": string,"id": string
             }[]
                            },
 "set_gig_status":

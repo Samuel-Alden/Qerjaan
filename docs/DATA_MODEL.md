@@ -331,11 +331,11 @@ Indexes and constraints:
 
 ### 3.8 Messaging and notifications
 
-**`conversations`**: `id`, `invitation_id unique FK`, `engagement_id null FK`, `created_at`, `locked_at null` (set when a block or suspension happens). A conversation is created together with its invitation (MSG-01).
+**`conversations`** (as built, M12): `id`, `invitation_id unique FK`, `client_profile_id`, `worker_profile_id` (the two participants, copied from the invitation; replaces the planned `conversation_participants` table), `client_last_read_at`, `worker_last_read_at`, `last_message_at`, `created_at`. Created by a trigger with each invitation (MSG-01). No `locked_at`: whether sending is allowed is derived (`private.conversation_is_open`: invitation pending and not expired, accepted or converted; gig not hidden; both profiles active; no block). `engagement_id` arrives with M13 if needed (the invitation already links them).
 
-**`conversation_participants`**: PK `(conversation_id, profile_id)`, `last_read_at`. Exactly 2 rows (client and worker).
+**`conversation_participants`**: not built (M12): always exactly two participants, stored on `conversations`.
 
-**`messages`**: `id`, `conversation_id`, `sender_profile_id`, `body text` (1–4 000 chars), `created_at`, `is_hidden` (moderation), `attachment_path null` (P1, MSG-03). Index `(conversation_id, created_at)`. Insert happens only through the `send_message` RPC (checks participation, block, lock and rate limit). Messages are immutable once sent.
+**`messages`** (as built, M12: `body` 1–2 000 characters, plain text, no control/zero-width/direction characters; `created_at` defaults to `clock_timestamp()`; in the `supabase_realtime` publication; `messages_per_10_minutes` 60): `id`, `conversation_id`, `sender_profile_id`, `body text`, `created_at`, `is_hidden` (moderation), `attachment_path null` (P1, MSG-03, not built). Index `(conversation_id, created_at)`. Insert happens only through the `send_message` RPC (checks participation, block, lock and rate limit). Messages are immutable once sent.
 
 **`notifications`**: `id`, `recipient_profile_id`, `type` enum, `entity_type`, `entity_id`, `payload jsonb` (no private data), `read_at null`, `created_at`. Index `(recipient_profile_id, created_at desc)`.
 

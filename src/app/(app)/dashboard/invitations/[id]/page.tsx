@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { FormMessage } from "@/components/form-field";
+import { Button } from "@/components/ui/button";
 import { getDictionary, interpolate } from "@/lib/i18n";
 import { formatIdr } from "@/lib/money";
 import {
@@ -15,6 +16,7 @@ import { requireUser } from "@/modules/identity/queries";
 import { ReleaseButton } from "@/modules/invitations/components/release-button";
 import { RespondForm } from "@/modules/invitations/components/respond-form";
 import { getInvitation } from "@/modules/invitations/queries";
+import { getConversationIdsByInvitation } from "@/modules/messaging/queries";
 import { invitationIdSchema } from "@/modules/invitations/schemas";
 import { ProfileAvatar } from "@/modules/profiles/components/profile-avatar";
 import { getMyProfile } from "@/modules/profiles/queries";
@@ -86,6 +88,9 @@ async function Invitation({
       ? dict.browse.band[inv.distanceBand as keyof typeof dict.browse.band]
       : null;
   const released = inv.status === "accepted" || inv.status === "converted";
+  const conversationId = (await getConversationIdsByInvitation([inv.id])).get(
+    inv.id,
+  );
   const { done } = await searchParams;
   const doneMessage =
     done === "accepted" ? t.accepted : done === "declined" ? t.declined : null;
@@ -181,6 +186,15 @@ async function Invitation({
           <p className="text-sm text-muted-foreground">{t.nextSteps}</p>
           <ReleaseButton invitationId={inv.id} label={t.release} />
         </>
+      ) : null}
+      {conversationId ? (
+        <div>
+          <Button asChild variant="outline">
+            <Link href={`/dashboard/conversations/${conversationId}`}>
+              {dict.messaging.open}
+            </Link>
+          </Button>
+        </div>
       ) : null}
       <p className="text-sm">
         {/* Blocking happens on the profile page (with its confirmation). */}

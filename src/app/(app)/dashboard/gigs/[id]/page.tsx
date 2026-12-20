@@ -20,6 +20,7 @@ import {
   MAX_ACTIVE_INVITATIONS,
 } from "@/modules/invitations/messages";
 import { getGigInvitations } from "@/modules/invitations/queries";
+import { getConversationIdsByInvitation } from "@/modules/messaging/queries";
 import { formatIdr } from "@/lib/money";
 import { ProfileAvatar } from "@/modules/profiles/components/profile-avatar";
 import { getMyGig } from "@/modules/gigs/queries";
@@ -91,6 +92,9 @@ async function Gig({
   const { done, invite } = await searchParams;
   const invitations =
     gig.status === "draft" ? [] : await getGigInvitations(gig.id);
+  const conversationIds = await getConversationIdsByInvitation(
+    invitations.map((i) => i.id),
+  );
   const inviteError =
     typeof invite === "string"
       ? interpolate(dict.invitations.errors.inviteAfterPublish, {
@@ -230,6 +234,14 @@ async function Gig({
                           amount: formatIdr(i.proposedPriceIdr),
                         })}
                       </p>
+                    ) : null}
+                    {conversationIds.get(i.id) ? (
+                      <Link
+                        href={`/dashboard/conversations/${conversationIds.get(i.id)}`}
+                        className="text-sm underline underline-offset-4"
+                      >
+                        {dict.messaging.open}
+                      </Link>
                     ) : null}
                     {i.status === "accepted" ? (
                       <ReleaseButton

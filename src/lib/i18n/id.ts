@@ -690,6 +690,35 @@ export const id = {
         "Kebutuhan dibuka, tetapi pekerja dari layanan tersebut tidak dapat diundang: {reason}",
     },
   },
+  messaging: {
+    title: "Pesan",
+    listTitle: "Pesan saya",
+    empty:
+      "Belum ada percakapan. Percakapan dimulai saat klien mengirim undangan.",
+    open: "Buka percakapan",
+    chatWith: "Percakapan dengan {name}",
+    about: "Tentang: {title}",
+    unread: "Belum dibaca",
+    noMessages: "Belum ada pesan. Mulai percakapan di sini.",
+    you: "Anda",
+    send: "Kirim",
+    placeholder: "Tulis pesan…",
+    label: "Pesan",
+    closed:
+      "Percakapan ini sudah ditutup karena undangannya berakhir. Riwayat tetap dapat dibaca.",
+    // Draft wording (OQ-21): needs product-owner approval before beta.
+    safety:
+      "Tetap waspada: jangan membayar atau mengirim uang sebelum syarat pekerjaan disepakati, jangan membuka tautan yang mencurigakan, dan jangan pernah membagikan kode verifikasi (OTP) atau kata sandi. Jika ada yang mencurigakan, Anda dapat memblokir pengguna ini dari profilnya.",
+    unavailableName: "Profil tidak tersedia",
+    errors: {
+      closed: "Percakapan ini sudah ditutup.",
+      invalid:
+        "Pesan harus berisi 1 sampai 2.000 karakter tanpa karakter khusus.",
+      notFound: "Percakapan tidak ditemukan.",
+      rateLimited: "Terlalu banyak pesan. Silakan tunggu sebentar.",
+    },
+    live: "Pesan baru muncul otomatis.",
+  },
   unavailability: {
     title: "Tanggal tidak tersedia",
     intro:

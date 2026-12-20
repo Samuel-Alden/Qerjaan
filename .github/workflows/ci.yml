@@ -106,11 +106,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
 
-      # Auth flows need Supabase Auth, the API gateway and Mailpit (email links).
+      # Auth flows need Supabase Auth, the API gateway and Mailpit (email
+      # links); chat needs Realtime (M12).
       - name: Start Supabase
         run: >-
           pnpm exec supabase start
-          --exclude realtime,imgproxy,studio,edge-runtime,logflare,vector,supavisor,postgres-meta
+          --exclude imgproxy,studio,edge-runtime,logflare,vector,supavisor,postgres-meta
 
       - name: Write .env.local from the local stack
         shell: bash
