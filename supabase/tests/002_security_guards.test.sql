@@ -45,7 +45,10 @@ select set_eq(
     -- M7: public listing search and the GPS neighbourhood lookup (returns
     -- only public neighbourhood names); both return no coordinates.
     'search_public_listings(uuid,uuid,text,listing_price_type,uuid,integer,text,text,integer)',
-    'find_nearest_service_area(double precision,double precision)'
+    'find_nearest_service_area(double precision,double precision)',
+    -- M17: public reputation (visible reviews only)
+    'get_profile_reviews(uuid,text,integer)',
+    'get_rating_summaries(uuid[],text)'
   ],
   'anon can execute exactly the allowlisted functions'
 );
@@ -129,7 +132,12 @@ select set_eq(
     'start_match_run(uuid,jsonb)',
     'stop_match_run(uuid)',
     'resume_match_run(uuid)',
-    'get_match_run(uuid)'
+    'get_match_run(uuid)',
+    -- M17: reviews
+    'submit_review(uuid,integer,text)',
+    'get_engagement_reviews(uuid)',
+    'get_profile_reviews(uuid,text,integer)',
+    'get_rating_summaries(uuid[],text)'
   ],
   'authenticated can execute exactly the allowlisted functions'
 );

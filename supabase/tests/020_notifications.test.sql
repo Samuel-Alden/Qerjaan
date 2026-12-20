@@ -99,10 +99,10 @@ select tests.authenticate_as('ncli');
 select public.transition_engagement(current_setting('t.e1')::uuid, 'confirm_completion');
 reset role;
 select is((pg_temp.types(current_setting('t.cli')::uuid))[3:],
-  array['engagement_started', 'completion_submitted', 'completion_submitted'],
+  array['engagement_started', 'completion_submitted', 'completion_submitted', 'review_requested'],
   'the client hears about the start and each submission');
-select is((pg_temp.types(current_setting('t.w1')::uuid))[3:], array['changes_requested', 'engagement_completed'],
-  'the worker hears about the change request and the completion');
+select is((pg_temp.types(current_setting('t.w1')::uuid))[3:], array['changes_requested', 'engagement_completed', 'review_requested'],
+  'the worker hears about the change request and the completion, and both are asked to review (M17)');
 
 -- Decline and withdraw.
 select tests.authenticate_as('ncli');

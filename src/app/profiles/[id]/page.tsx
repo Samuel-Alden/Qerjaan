@@ -12,6 +12,7 @@ import { SkillList } from "@/modules/skills/components/skill-list";
 import { getProfileSkills } from "@/modules/skills/queries";
 import { ListingCard } from "@/modules/listings/components/listing-card";
 import { getActiveListingsOf } from "@/modules/listings/queries";
+import { ProfileReviews } from "@/modules/reviews/components/profile-reviews";
 import { WorkerStatus } from "@/modules/workers/components/worker-status";
 import { getWorkerSettings } from "@/modules/workers/queries";
 
@@ -76,6 +77,12 @@ async function PublicProfile({
       <PublicWorkerStatus profileId={profile.id} />
       <SkillList skills={await getProfileSkills(profile.id)} />
       <PublicListings profileId={profile.id} />
+      {profile.is_worker_enabled ? (
+        <ProfileReviews profileId={profile.id} role="worker" />
+      ) : null}
+      {profile.is_client_enabled ? (
+        <ProfileReviews profileId={profile.id} role="client" />
+      ) : null}
       <BlockControl profileId={profile.id} name={profile.display_name} />
       {profile.member_since ? (
         <p className="text-sm text-muted-foreground">

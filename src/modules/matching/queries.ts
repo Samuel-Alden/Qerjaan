@@ -67,7 +67,28 @@ export async function getEligibleWorkers(
     priceIdr: r.price_idr ?? null,
     listingId: r.listing_id ?? null,
     listingTitle: r.listing_title ?? null,
+    reviewCount: 0,
+    ratingSum: 0,
   }));
+
+  // Reputation as a worker (M17): visible review totals per candidate.
+  if (candidates.length > 0) {
+    const { data: ratings, error: ratingsError } = await supabase.rpc(
+      "get_rating_summaries",
+      {
+        p_profile_ids: candidates.map((c) => c.workerProfileId),
+        p_role: "worker",
+      },
+    );
+    if (ratingsError)
+      throw new Error(`get_rating_summaries failed: ${ratingsError.code}`);
+    const byId = new Map((ratings ?? []).map((r) => [r.profile_id, r]));
+    for (const c of candidates) {
+      const r = byId.get(c.workerProfileId);
+      c.reviewCount = r?.review_count ?? 0;
+      c.ratingSum = r?.rating_sum ?? 0;
+    }
+  }
 
   return {
     ok: true,

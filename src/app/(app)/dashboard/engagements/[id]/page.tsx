@@ -23,6 +23,8 @@ import {
 import { engagementIdSchema } from "@/modules/engagements/schemas";
 import { requireUser } from "@/modules/identity/queries";
 import { getConversationIdsByInvitation } from "@/modules/messaging/queries";
+import { ReviewForm } from "@/modules/reviews/components/review-form";
+import { getEngagementReviews } from "@/modules/reviews/queries";
 import { ProfileAvatar } from "@/modules/profiles/components/profile-avatar";
 import { getMyProfile } from "@/modules/profiles/queries";
 
@@ -88,17 +90,22 @@ async function EngagementView({
     : PILOT_TIMEZONE;
   const name = e.otherName ?? dict.invitations.unavailableName;
   const { done } = await searchParams;
-  const [conversationIds, timeline] = await Promise.all([
+  const [conversationIds, timeline, reviews] = await Promise.all([
     getConversationIdsByInvitation([e.invitationId]),
     getEngagementTimeline(e.id),
+    e.status === "completed"
+      ? getEngagementReviews(e.id)
+      : Promise.resolve(null),
   ]);
   const conversationId = conversationIds.get(e.invitationId);
   const doneMessage =
     done === "created"
       ? t.created
-      : typeof done === "string" && Object.hasOwn(t.done, done)
-        ? t.done[done as keyof typeof t.done]
-        : null;
+      : done === "reviewed"
+        ? dict.reviews.sent
+        : typeof done === "string" && Object.hasOwn(t.done, done)
+          ? t.done[done as keyof typeof t.done]
+          : null;
   const reasonLabel = (r: string | null) =>
     r && Object.hasOwn(t.cancelReasons, r)
       ? t.cancelReasons[r as keyof typeof t.cancelReasons]
@@ -182,6 +189,45 @@ async function EngagementView({
       e.myRole === "client" &&
       e.gigStatus === "filled" ? (
         <ResolveGig engagementId={e.id} gigId={e.gigId} />
+      ) : null}
+      {reviews ? (
+        <section
+          className="grid gap-3 rounded-lg border p-4"
+          aria-labelledby="reviews"
+        >
+          <h2 id="reviews" className="text-lg font-semibold">
+            {dict.reviews.title}
+          </h2>
+          {reviews.canReview ? (
+            <>
+              <p className="text-sm text-muted-foreground">
+                {interpolate(dict.reviews.intro, {
+                  time: formatDateTime(reviews.windowEndsAt, tz),
+                })}
+              </p>
+              <ReviewForm engagementId={e.id} />
+            </>
+          ) : null}
+          {reviews.myRating ? (
+            <p className="text-sm" data-testid="my-review">
+              {dict.reviews.yours}: {"★".repeat(reviews.myRating)}
+              {reviews.myBody ? ` · ${reviews.myBody}` : ""}
+            </p>
+          ) : !reviews.canReview ? (
+            <p className="text-sm">{dict.reviews.closed}</p>
+          ) : null}
+          {reviews.otherRating ? (
+            <p className="text-sm" data-testid="other-review">
+              {interpolate(dict.reviews.theirs, { name })}:{" "}
+              {"★".repeat(reviews.otherRating)}
+              {reviews.otherBody ? ` · ${reviews.otherBody}` : ""}
+            </p>
+          ) : reviews.myRating ? (
+            <p className="text-sm text-muted-foreground">
+              {dict.reviews.waiting}
+            </p>
+          ) : null}
+        </section>
       ) : null}
       {timeline.length > 0 ? (
         <section className="grid gap-2" aria-labelledby="timeline">

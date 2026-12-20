@@ -120,7 +120,8 @@ Deliver the five `docs/` files. **Exit:** the product owner approves ADR-1…ADR
 
 ## Phase 5: Trust and moderation
 
-### M17: Reviews (ENG-06)
+### M17: Reviews (ENG-06) (implemented)
+- **As built:** `reviews` (RPC only), `submit_review`, `get_engagement_reviews`, `get_profile_reviews` and `get_rating_summaries` (public), reveal by both-submitted or due work after 14 days, `review_requested` / `review_revealed` notifications, scoring v1.1 (reliability from ≥ 3 visible reviews). **M17-REVIEWS (2026-12-20, product owner):** 14-day window, "Baru" below 3 reviews, reviews feed reliability, profile summary + list per role.
 - `submit_review`, public reputation summary, new-worker display (no stars, "Baru").
 - **Decided:** OQ-10 1–5 stars, simultaneous reveal (both or 14 days), not editable.
 - **Tests:** review only when `completed`; one per party; reviewee is the counterparty; hidden reviews excluded from the summary.

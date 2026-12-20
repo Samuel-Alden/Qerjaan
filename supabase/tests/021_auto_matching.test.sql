@@ -91,7 +91,7 @@ select ok((select expires_at between now() + interval '119 minutes' and now() + 
   'automatic invitations expire after 2 hours (PRD-7)');
 select is(pg_temp.mode(current_setting('t.gig')::uuid), 'auto', 'the gig is in automatic mode');
 select is((select attempts || '/' || max_attempts || '|' || scoring_version from public.match_runs
-  where gig_id = current_setting('t.gig')::uuid), '1/5|v1', 'attempts and config are snapshotted on the run');
+  where gig_id = current_setting('t.gig')::uuid), '1/5|v1.1', 'attempts and config are snapshotted on the run');
 
 select tests.authenticate_as('acli');
 select throws_ok($$ select public.create_invitation(current_setting('t.gig')::uuid, current_setting('t.w3')::uuid) $$,
