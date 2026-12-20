@@ -1,3 +1,4 @@
+import { appendFileSync, mkdirSync } from "node:fs";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { confirmLinkFrom, waitForEmail } from "./mailpit";
 
@@ -27,7 +28,59 @@ export async function signUp(page: Page, email: string, password = PASSWORD) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Kata sandi", { exact: true }).fill(password);
   await page.getByLabel("Ulangi kata sandi").fill(password);
-  await page.getByRole("button", { name: "Daftar" }).click();
+  // TEMPORARY (M20 CI debugging): what is at the button when it is clicked?
+  const daftar = page.getByRole("button", { name: "Daftar" });
+  if (process.env.CI) {
+    await expect(daftar).toBeEnabled({ timeout: 30_000 });
+    const info = await page.evaluate(() => {
+      const b = [...document.querySelectorAll("button")].find(
+        (x) => x.textContent?.trim() === "Daftar",
+      )!;
+      const r = b.getBoundingClientRect();
+      const at = document.elementFromPoint(
+        r.x + r.width / 2,
+        r.y + r.height / 2,
+      );
+      const describe = (e: Element | null) =>
+        e ? `${e.tagName}#${e.id}.${String(e.className).slice(0, 40)}` : "null";
+      const log: string[] = [];
+      for (const t of ["pointerdown", "mousedown", "click"]) {
+        window.addEventListener(
+          t,
+          (ev) => {
+            log.push(`${t}->${describe(ev.target as Element)}`);
+            (window as unknown as { __qj: string[] }).__qj = log;
+          },
+          true,
+        );
+      }
+      return {
+        button: [r.x, r.y, r.width, r.height].map(Math.round),
+        at: describe(at),
+        iframes: [...document.querySelectorAll("iframe")].map((f) => {
+          const fr = f.getBoundingClientRect();
+          return `${f.title || f.id}:${[fr.x, fr.y, fr.width, fr.height].map(Math.round)}`;
+        }),
+        bodyChildren: [...document.body.children].map(describe).slice(-6),
+      };
+    });
+    mkdirSync("test-results", { recursive: true });
+    appendFileSync(
+      "test-results/browser-debug.log",
+      `[before] ${JSON.stringify(info)}\n`,
+    );
+  }
+  await daftar.click();
+  if (process.env.CI) {
+    await page.waitForTimeout(1500);
+    const events = await page
+      .evaluate(() => (window as unknown as { __qj?: string[] }).__qj ?? [])
+      .catch(() => ["(page navigated)"]);
+    appendFileSync(
+      "test-results/browser-debug.log",
+      `[after] url=${page.url()} events=${JSON.stringify(events)}\n`,
+    );
+  }
   // Sign-up hashes the password and sends an email; the first one after the
   // server starts also loads cold server code. Allow for a slow stack, and give
   // the test itself the same extra time, or its own 30 s limit ends it first.
