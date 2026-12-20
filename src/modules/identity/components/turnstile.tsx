@@ -124,5 +124,8 @@ export function Turnstile({
     }
   }, [resetKey]);
 
-  return <div ref={box} />;
+  // Reserve the widget's height (65 px) so the page does not jump when it
+  // appears: the jump moved the submit button under the user's (and CI's)
+  // click.
+  return <div ref={box} className="min-h-[65px]" />;
 }
