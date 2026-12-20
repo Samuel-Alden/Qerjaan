@@ -78,9 +78,9 @@ RLS is **enabled on every table in `public`**. Default privileges revoke everyth
 | match_candidates | – | own (gig owner) | svc/RPC | svc/RPC | – | SELECT |
 | invitations (M11) | – | RPC only (no table grant; blocked pairs, close reasons and hidden gigs filtered) | RPC | RPC | – | – (M18) |
 | invitation_events (M11) | – | – (audit; moderation in M18) | trigger | – | – | – |
-| agreement_terms | – | party | RPC | RPC | – | SELECT |
-| engagements | – | party | RPC | RPC | – | SELECT; state via RPC |
-| engagement_events | – | party | RPC | – | – | SELECT |
+| agreement_terms (M13) | – | RPC only (`get_agreement`, both parties, not blocked) | RPC | RPC (confirmations) | – | – (M18) |
+| engagements (M13) | – | RPC only (`get_my_engagements`, both parties, not blocked) | RPC (`confirm_terms`) | RPC; block trigger | – | – (M18) |
+| engagement_events (M13) | – | – (audit) | trigger | – | – | – (M18) |
 | conversations (M12) | – | participant, active, not blocked (`private.can_read_conversation`) | trigger | RPC (`last_read_at`, `last_message_at`) | – | SELECT when linked to a report (audited, M18) |
 | conversation_participants | – | not built (participants are columns on `conversations`) | – | – | – | – |
 | messages (M12) | – | participant, not hidden, not blocked; also via Realtime under the same policy | RPC (`send_message`) | – | – | SELECT when linked to a report; hide via RPC (M18) |
@@ -273,6 +273,7 @@ Error responses never reveal whether a resource exists when the caller is not en
 | Invitations created or withdrawn | 20 / hour / client (`invitation_writes_per_hour`), 3 active per gig (`manual_max_active_invitations`) (M11) |
 | Invitation responses | 60 / hour / worker (`invitation_responses_per_hour`) (M11) |
 | Messages sent | 60 / 10 min / profile (`messages_per_10_minutes`) (M12) |
+| Terms proposals and confirmations | 30 / hour / profile (`terms_writes_per_hour`) (M13) |
 | Reports filed | 10 / day / profile |
 | Worker search RPC | 60 / hour / client (`match_searches_per_hour`); results are paged in the browser so paging costs nothing (M10) |
 | Unavailable ranges | 30 / hour / worker (`unavailability_writes_per_hour`), 20 current ranges max (M10) |

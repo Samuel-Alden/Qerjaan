@@ -645,8 +645,6 @@ export const id = {
     areaApprox: "{area} · {band}",
     addressAfterAccept:
       "Alamat lengkap ditampilkan setelah Anda menerima undangan.",
-    nextSteps:
-      "Langkah berikutnya (segera hadir): membahas dan menyepakati syarat dengan klien.",
     view: "Lihat undangan",
     unavailableName: "Profil tidak tersedia",
     fromListing: "Undang dengan layanan ini",
@@ -718,6 +716,115 @@ export const id = {
       rateLimited: "Terlalu banyak pesan. Silakan tunggu sebentar.",
     },
     live: "Pesan baru muncul otomatis.",
+  },
+  agreements: {
+    title: "Syarat pekerjaan",
+    open: "Sepakati syarat",
+    intro:
+      "Usulkan atau konfirmasi syarat akhir. Saat Anda mengusulkan, usulan itu sekaligus menjadi konfirmasi Anda; pekerjaan resmi disepakati setelah pihak lain mengonfirmasi versi yang sama.",
+    deadline: "Syarat perlu disepakati sebelum {time}.",
+    expired:
+      "Batas waktu menyepakati syarat sudah lewat, jadi undangan ini dibatalkan. Klien dapat mengundang lagi.",
+    notAccepted: "Syarat dapat dibahas setelah pekerja menerima undangan.",
+    noTerms: "Belum ada usulan syarat.",
+    latest: "Usulan terbaru (versi {version})",
+    proposedByMe: "Diusulkan oleh Anda",
+    proposedByOther: "Diusulkan oleh {name}",
+    confirmedBoth: "Dikonfirmasi kedua pihak",
+    waitingOther: "Menunggu konfirmasi {name}",
+    waitingMe: "Menunggu konfirmasi Anda",
+    confirm: "Konfirmasi versi {version}",
+    confirmHint:
+      "Dengan mengonfirmasi, Anda menyetujui syarat versi ini. Pekerjaan resmi disepakati setelah kedua pihak mengonfirmasi.",
+    proposeTitle: "Usulkan syarat",
+    proposeNew: "Usulkan perubahan",
+    propose: "Kirim usulan",
+    history: "Riwayat versi",
+    version: "Versi {version}",
+    fields: {
+      scope: "Lingkup pekerjaan",
+      scopeHint: "Jelaskan apa saja yang dikerjakan (minimal 20 karakter).",
+      deliverables: "Hasil yang diharapkan (opsional)",
+      priceType: "Jenis harga",
+      fixed: "Harga total",
+      hourly: "Per jam",
+      price: "Harga total (Rp)",
+      rate: "Tarif per jam (Rp)",
+      hours: "Perkiraan jumlah jam",
+      dueAt: "Selesai paling lambat ({tz})",
+      payment: "Kesepakatan pembayaran (opsional)",
+      paymentHint:
+        'Misalnya "Tunai setelah selesai". Hanya catatan: aplikasi ini tidak memproses pembayaran.',
+    },
+    price: {
+      fixed: "{amount}",
+      hourly: "{rate}/jam × {hours} jam (perkiraan {total})",
+    },
+    messages: {
+      proposed: "Usulan terkirim. Usulan ini sekaligus konfirmasi Anda.",
+      confirmed: "Anda telah mengonfirmasi. Menunggu pihak lain.",
+    },
+    errors: {
+      outdated:
+        "Syarat sudah berubah. Periksa versi terbaru sebelum mengonfirmasi.",
+      expired: "Batas waktu menyepakati syarat sudah lewat.",
+      alreadyConfirmed: "Anda sudah mengonfirmasi versi ini.",
+      invalidTransition: "Tindakan ini tidak tersedia saat ini.",
+      gigNotOpen: "Kebutuhan ini tidak lagi dibuka.",
+      notFound: "Undangan tidak ditemukan.",
+      invalidScope:
+        "Lingkup pekerjaan 20–4.000 karakter tanpa karakter khusus.",
+      invalidDeliverables:
+        "Hasil yang diharapkan maksimal 2.000 karakter tanpa karakter khusus.",
+      invalidPrice:
+        "Masukkan harga antara Rp1.000 dan Rp100.000.000 (untuk per jam: perkiraan totalnya).",
+      invalidHours: "Masukkan perkiraan jam (1–1.000) untuk harga per jam.",
+      invalidDueDate:
+        "Pilih waktu selesai di masa depan (maksimal satu tahun).",
+      invalidPayment:
+        "Catatan pembayaran maksimal 500 karakter tanpa karakter khusus.",
+      rateLimited: "Terlalu banyak tindakan. Silakan coba lagi nanti.",
+    },
+  },
+  engagements: {
+    title: "Pekerjaan",
+    listTitle: "Pekerjaan saya",
+    empty: "Belum ada pekerjaan yang disepakati.",
+    view: "Lihat pekerjaan",
+    with: "Bersama {name}",
+    asClient: "Anda sebagai klien",
+    asWorker: "Anda sebagai pekerja",
+    confirmedAt: "Disepakati {time}",
+    created:
+      "Syarat disepakati kedua pihak. Pekerjaan resmi dimulai sesuai syarat di bawah.",
+    status: {
+      confirmed: "Disepakati",
+      in_progress: "Sedang dikerjakan",
+      completion_submitted: "Menunggu konfirmasi selesai",
+      completed: "Selesai",
+      cancelled: "Dibatalkan",
+      under_review: "Sedang ditinjau",
+    },
+    cancelledBlocked:
+      "Dibatalkan karena salah satu pihak memblokir pihak lain.",
+    nextSteps: "Langkah berikutnya (segera hadir): menandai mulai dan selesai.",
+    fields: {
+      scope: "Lingkup pekerjaan",
+      deliverables: "Hasil yang diharapkan",
+      price: "Harga yang disepakati",
+      dueAt: "Selesai paling lambat",
+      mode: "Cara kerja",
+      payment: "Kesepakatan pembayaran",
+      address: "Alamat",
+      area: "Wilayah",
+    },
+  },
+  // Draft wording (OQ-21, DECISIONS B.3): needs product-owner approval before beta.
+  disclaimers: {
+    payment:
+      "Pembayaran diatur langsung antara Anda dan pihak lain, di luar aplikasi ini. Kami tidak memproses, menyimpan, menahan, atau menjamin pembayaran apa pun, dan kami bukan layanan rekening bersama (escrow). Pastikan harga, waktu, dan cara pembayaran sudah disepakati sebelum Anda mengonfirmasi.",
+    inPerson:
+      "Untuk pekerjaan tatap muka, sebisa mungkin bertemu di tempat umum atau profesional, dan beri tahu orang yang Anda percaya tentang rencana Anda (waktu, lokasi, dan dengan siapa Anda bertemu). Jika Anda merasa tidak aman, batalkan dan laporkan melalui aplikasi.",
   },
   unavailability: {
     title: "Tanggal tidak tersedia",

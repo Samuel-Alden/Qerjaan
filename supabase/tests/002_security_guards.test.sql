@@ -109,7 +109,12 @@ select set_eq(
     'private.can_read_conversation(uuid)',
     'send_message(uuid,text)',
     'mark_conversation_read(uuid)',
-    'get_my_conversations(uuid)'
+    'get_my_conversations(uuid)',
+    -- M13: terms and engagements
+    'propose_terms(uuid,text,text,agreement_price_type,bigint,integer,timestamp with time zone,text)',
+    'confirm_terms(uuid,integer)',
+    'get_agreement(uuid)',
+    'get_my_engagements(uuid)'
   ],
   'authenticated can execute exactly the allowlisted functions'
 );
