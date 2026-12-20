@@ -66,6 +66,9 @@ export async function onboard(page: Page, input: OnboardingInput) {
   await page
     .getByRole("checkbox", { name: /berusia 18 tahun atau lebih/ })
     .check();
+  await page
+    .getByRole("checkbox", { name: /menyetujui Syarat & Ketentuan/ })
+    .check();
   await page.getByRole("button", { name: "Buat profil" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   // Next.js keeps the onboarding page mounted but hidden, and it has fields with

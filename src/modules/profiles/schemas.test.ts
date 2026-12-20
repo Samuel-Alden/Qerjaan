@@ -10,16 +10,25 @@ const valid = {
   displayName: "  Budi Santoso ",
   timezone: "Asia/Makassar",
   ageAttested: "on",
+  termsAccepted: "on",
   isClientEnabled: "on",
 };
 
 describe("onboardingSchema", () => {
+  it("requires accepting the Terms and Privacy Notice (M19)", () => {
+    expect(
+      onboardingSchema.safeParse({ ...valid, termsAccepted: undefined })
+        .success,
+    ).toBe(false);
+  });
+
   it("parses a valid submission and normalises fields", () => {
     expect(onboardingSchema.parse(valid)).toEqual({
       accountType: "individual",
       displayName: "Budi Santoso",
       timezone: "Asia/Makassar",
       ageAttested: "on",
+      termsAccepted: "on",
       isClientEnabled: true,
       isWorkerEnabled: false,
     });

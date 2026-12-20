@@ -704,7 +704,7 @@ export const id = {
     label: "Pesan",
     closed:
       "Percakapan ini sudah ditutup karena undangannya berakhir. Riwayat tetap dapat dibaca.",
-    // Draft wording (OQ-21): needs product-owner approval before beta.
+    // Wording approved for the pilot (OQ-21, 2026-12-20); legal review before public launch.
     safety:
       "Tetap waspada: jangan membayar atau mengirim uang sebelum syarat pekerjaan disepakati, jangan membuka tautan yang mencurigakan, dan jangan pernah membagikan kode verifikasi (OTP) atau kata sandi. Jika ada yang mencurigakan, Anda dapat memblokir pengguna ini dari profilnya.",
     unavailableName: "Profil tidak tersedia",
@@ -877,7 +877,7 @@ export const id = {
       area: "Wilayah",
     },
   },
-  // Draft wording (OQ-21, DECISIONS B.3): needs product-owner approval before beta.
+  // Wording approved for the pilot (OQ-21, DECISIONS B.3, 2026-12-20); legal review before public launch.
   disclaimers: {
     payment:
       "Pembayaran diatur langsung antara Anda dan pihak lain, di luar aplikasi ini. Kami tidak memproses, menyimpan, menahan, atau menjamin pembayaran apa pun, dan kami bukan layanan rekening bersama (escrow). Pastikan harga, waktu, dan cara pembayaran sudah disepakati sebelum Anda mengonfirmasi.",
@@ -1205,6 +1205,38 @@ export const id = {
   footer: {
     copyright: "© {year} {name}",
     mapData: "Data wilayah © kontributor OpenStreetMap",
+    policies: "Kebijakan",
+  },
+  legal: {
+    links: {
+      terms: "Syarat & Ketentuan",
+      privacy: "Kebijakan Privasi",
+      safety: "Panduan keselamatan",
+      prohibited: "Layanan terlarang",
+    },
+    draftBanner:
+      "Draf, menunggu tinjauan hukum. Teks ini ditulis dengan bahasa sederhana berdasarkan cara kerja aplikasi dan dapat berubah.",
+    version: "Versi {version} · {date}",
+    policyCategories: "Kategori yang dibatasi atau dilarang di aplikasi",
+    noPolicyCategories:
+      "Saat ini semua kategori di aplikasi diizinkan. Aturan umum di atas tetap berlaku.",
+    policyStatus: {
+      restricted: "Dibatasi (tidak dapat diterbitkan)",
+      prohibited: "Dilarang",
+    },
+    acceptCheckbox: "Saya menyetujui Syarat & Ketentuan dan Kebijakan Privasi.",
+    acceptLinks: "Baca {terms} dan {privacy}.",
+    acceptRequired:
+      "Anda perlu menyetujui Syarat & Ketentuan dan Kebijakan Privasi.",
+    gate: {
+      title: "Syarat & Kebijakan Privasi diperbarui",
+      intro:
+        "Sebelum melanjutkan, baca dan setujui versi terbaru Syarat & Ketentuan dan Kebijakan Privasi.",
+      accept: "Setujui dan lanjutkan",
+      mismatch:
+        "Teks baru saja diperbarui. Muat ulang halaman dan baca versi terbaru.",
+      failed: "Tidak dapat menyimpan persetujuan. Silakan coba lagi.",
+    },
   },
 } as const;
 

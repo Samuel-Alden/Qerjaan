@@ -2,7 +2,7 @@ import { getDictionary } from "@/lib/i18n";
 
 const t = getDictionary().disclaimers;
 
-/** Payment disclaimer (ENG-05) and, for in-person work, the safety reminder. Draft wording (OQ-21). */
+/** Payment disclaimer (ENG-05) and, for in-person work, the safety reminder. Wording approved for the pilot (OQ-21). */
 export function Disclaimers({ inPerson }: { inPerson: boolean }) {
   return (
     <div className="grid gap-2" data-testid="disclaimers">

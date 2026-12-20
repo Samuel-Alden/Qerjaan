@@ -135,7 +135,7 @@ Deliver the five `docs/` files. **Exit:** the product owner approves ADR-1…ADR
 
 ### M19: Policy pages and disclaimers (MOD-06, ENG-05)
 - Terms, privacy notice, safety guidelines, prohibited-gig policy (content from the product owner/legal); acceptance version recorded at onboarding.
-- **Blocked by:** legal text (PRD-12).
+- **Implemented (draft text):** `/terms`, `/privacy`, `/safety`, `/prohibited-services` with a draft banner; acceptance recorded at onboarding and asked again on a new `legal_version`. Final legal text still depends on PRD-12.
 - **Acceptance:** PRD §15.16.
 
 ## Phase 6: Hardening and private beta
