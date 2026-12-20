@@ -23,6 +23,7 @@ type TurnstileApi = {
       callback: (token: string) => void;
       "expired-callback": () => void;
       "error-callback": () => void;
+      "response-field"?: boolean;
       language?: string;
     },
   ) => string;
@@ -58,15 +59,17 @@ function loadTurnstile(): Promise<TurnstileApi> {
 }
 
 /**
- * Renders the widget; its token is posted as `cf-turnstile-response`. `onToken` reports
- * whether a token is ready (the form disables submit until it is).
- * `resetKey` changes after each submit: tokens are single-use.
+ * Renders the widget. It must sit OUTSIDE the <form>: Cloudflare's script
+ * hooks into a form it is placed in, which can swallow React's submit (seen
+ * in CI). The token goes to `onToken` ("" when there is none); the form keeps
+ * it in a hidden input React controls. `resetKey` changes after each submit:
+ * tokens are single-use.
  */
 export function Turnstile({
   onToken,
   resetKey,
 }: {
-  onToken: (ready: boolean) => void;
+  onToken: (token: string) => void;
   resetKey: unknown;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -85,18 +88,20 @@ export function Turnstile({
         widget.current = api.render(box.current, {
           sitekey: SITE_KEY,
           language: "id",
-          callback: () => {
-            onTokenRef.current(true);
+          // No hidden field of Cloudflare's own: the form owns the token.
+          "response-field": false,
+          callback: (token) => {
+            onTokenRef.current(token);
           },
           "expired-callback": () => {
-            onTokenRef.current(false);
+            onTokenRef.current("");
           },
           "error-callback": () => {
-            onTokenRef.current(false);
+            onTokenRef.current("");
           },
         });
       })
-      .catch(() => onTokenRef.current(false));
+      .catch(() => onTokenRef.current(""));
     return () => {
       cancelled = true;
       if (widget.current && window.turnstile) {
@@ -113,15 +118,11 @@ export function Turnstile({
       first.current = false;
       return;
     }
-    onTokenRef.current(false);
+    onTokenRef.current("");
     if (widget.current && window.turnstile) {
       window.turnstile.reset(widget.current);
     }
   }, [resetKey]);
 
-  return (
-    // Turnstile adds its own hidden `cf-turnstile-response` input inside the
-    // box (React never re-renders it, so the token is not overwritten).
-    <div ref={box} />
-  );
+  return <div ref={box} />;
 }

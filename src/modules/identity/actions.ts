@@ -27,9 +27,9 @@ export type FormState = {
 
 const t = getDictionary().auth;
 
-/** The Turnstile token the widget posted (Supabase Auth verifies it). */
+/** The Turnstile token the form posted (Supabase Auth verifies it). */
 function captchaToken(formData: FormData): string {
-  return str(formData, "cf-turnstile-response");
+  return str(formData, "captchaToken");
 }
 
 function str(formData: FormData, key: string): string {
