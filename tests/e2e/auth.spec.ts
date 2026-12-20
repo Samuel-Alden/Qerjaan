@@ -8,6 +8,7 @@ import {
   signOut,
   signUp,
   uniqueEmail,
+  submitAuthForm,
 } from "./helpers/users";
 
 test("sign up, confirm by email, sign out and sign back in", async ({
@@ -58,7 +59,7 @@ test("sign-up validates input on the server", async ({ page }) => {
   await page.getByLabel("Email").fill("bukan-email");
   await page.getByLabel("Kata sandi", { exact: true }).fill("pendek");
   await page.getByLabel("Ulangi kata sandi").fill("berbeda");
-  await page.getByRole("button", { name: "Daftar" }).click();
+  await submitAuthForm(page, "Daftar");
 
   await expect(
     page.getByText("Masukkan alamat email yang valid."),
@@ -80,7 +81,7 @@ test("protected pages send signed-out visitors to sign in, then back", async ({
 
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Kata sandi").fill(PASSWORD);
-  await page.getByRole("button", { name: "Masuk", exact: true }).click();
+  await submitAuthForm(page, "Masuk", { exact: true });
   await expect(page).toHaveURL(/\/account\/update-password$/);
 });
 
@@ -95,7 +96,7 @@ test("sign-in ignores an off-site next parameter", async ({
   await page.goto("/sign-in?next=https://evil.example/phish");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Kata sandi").fill(PASSWORD);
-  await page.getByRole("button", { name: "Masuk", exact: true }).click();
+  await submitAuthForm(page, "Masuk", { exact: true });
   await expect(page).toHaveURL(/localhost:3000\/(dashboard|onboarding)$/);
 });
 
@@ -108,7 +109,7 @@ test("reset a forgotten password by email", async ({ page }, testInfo) => {
 
   await page.goto("/forgot-password");
   await page.getByLabel("Email").fill(email);
-  await page.getByRole("button", { name: "Kirim tautan" }).click();
+  await submitAuthForm(page, "Kirim tautan");
   await expect(page.locator("form").getByRole("status")).toContainText(
     "Jika email tersebut terdaftar",
   );
@@ -119,7 +120,7 @@ test("reset a forgotten password by email", async ({ page }, testInfo) => {
 
   await page.getByLabel("Kata sandi baru").fill(newPassword);
   await page.getByLabel("Ulangi kata sandi").fill(newPassword);
-  await page.getByRole("button", { name: "Simpan kata sandi" }).click();
+  await submitAuthForm(page, "Simpan kata sandi");
   await expect(page.locator("form").getByRole("status")).toHaveText(
     "Kata sandi Anda telah diperbarui.",
   );
@@ -135,7 +136,7 @@ test("forgot-password does not reveal whether an account exists", async ({
 }) => {
   await page.goto("/forgot-password");
   await page.getByLabel("Email").fill("tidak-ada-akun@example.com");
-  await page.getByRole("button", { name: "Kirim tautan" }).click();
+  await submitAuthForm(page, "Kirim tautan");
   await expect(page.locator("form").getByRole("status")).toContainText(
     "Jika email tersebut terdaftar",
   );
@@ -232,7 +233,7 @@ test("changing the password while signed in needs the current one", async ({
   await page.getByLabel("Kata sandi saat ini").fill("bukan-sandinya1");
   await page.getByLabel("Kata sandi baru").fill("baru123456");
   await page.getByLabel("Ulangi kata sandi").fill("baru123456");
-  await page.getByRole("button", { name: "Simpan kata sandi" }).click();
+  await submitAuthForm(page, "Simpan kata sandi");
   await expect(page.getByText("Kata sandi saat ini salah.")).toBeVisible();
   // A fresh bot-check token is fetched after each try (tokens are single-use).
   await expect(
@@ -242,6 +243,6 @@ test("changing the password while signed in needs the current one", async ({
   await page.getByLabel("Kata sandi saat ini").fill(PASSWORD);
   await page.getByLabel("Kata sandi baru").fill("baru123456");
   await page.getByLabel("Ulangi kata sandi").fill("baru123456");
-  await page.getByRole("button", { name: "Simpan kata sandi" }).click();
+  await submitAuthForm(page, "Simpan kata sandi");
   await expect(page.getByRole("status")).toContainText(/diperbarui|diubah/);
 });
