@@ -84,7 +84,7 @@ RLS is **enabled on every table in `public`**. Default privileges revoke everyth
 | conversations (M12) | – | participant, active, not blocked (`private.can_read_conversation`) | trigger | RPC (`last_read_at`, `last_message_at`) | – | SELECT when linked to a report (audited, M18) |
 | conversation_participants | – | not built (participants are columns on `conversations`) | – | – | – | – |
 | messages (M12) | – | participant, not hidden, not blocked; also via Realtime under the same policy | RPC (`send_message`) | – | – | SELECT when linked to a report; hide via RPC (M18) |
-| notifications | – | own | RPC/trigger | own `read_at` only | own | – |
+| notifications (M15) | – | own (active profile; RLS, also via Realtime); display text via `get_my_notifications` (blocks and hidden gigs filtered) | trigger | RPC (`mark_notifications_read`) | – | – |
 | reviews | published, not hidden | published + own | RPC | – | – | SELECT; hide via RPC |
 | blocks | – | own (as blocker only; blocked user cannot see who blocked them) | RPC (`block_profile`, `unblock_profile`, `get_my_blocks`) | – | RPC | SELECT |
 | reports | – | own (as reporter; limited columns) | RPC | – | – | ✓ all; status via RPC |
@@ -256,6 +256,22 @@ No critical or high findings. Fixed in M14:
 | `no_show` and `safety` reasons are shown to the other party without a dispute path | Reputation | Reports and moderation (M18) |
 | An active party can advance an engagement with a suspended counterpart | Intended for now | Revisit with moderation (M18) |
 | The reopen expiry check duplicates `gig_is_expired` logic (which needs `status = 'open'`) | Drift | Refactor when the M16 expiry job lands |
+
+### 4.14 Notifications (M15): follow-ups from the security review
+
+No critical or high findings. Fixed in M15:
+- **Direct reads:** the row rule on `notifications` applies the same block and hidden-gig filter as the list (`private.can_see_notification`), so a direct read or a Realtime event cannot reveal a block by differing from it.
+- **Bell count:** the bell re-fetches the filtered count on each event instead of adding 1.
+- **Invite/withdraw spam:** an invitation withdrawn before the worker saw it removes its unread notification instead of adding a second one.
+- **Actor check:** only an engagement action by one of its two parties notifies; a stale or system actor does not.
+- **Header resilience:** the header survives a failing profile lookup.
+
+| Finding | Risk | Planned in |
+|---|---|---|
+| A client can still send one notification per invitation to the same worker across many gigs (bounded by `invitation_writes_per_hour` 20) | Nuisance | A per-(client, worker) daily cap if the pilot shows abuse; reports (M18) |
+| Notifications have no retention or pruning | Table growth | Retention decision (OQ-12, needs legal review); prune job with M16 |
+| Old notifications show the live gig title after an invitation ends | Titles only (hidden gigs filtered) | Frozen summaries (M18) |
+| `mark_notifications_read` is not rate limited | Writes only the caller's own rows | Accepted |
 
 ---
 

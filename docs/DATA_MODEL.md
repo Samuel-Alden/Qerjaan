@@ -337,7 +337,7 @@ Indexes and constraints:
 
 **`messages`** (as built, M12: `body` 1–2 000 characters, plain text, no control/zero-width/direction characters; `created_at` defaults to `clock_timestamp()`; in the `supabase_realtime` publication; `messages_per_10_minutes` 60): `id`, `conversation_id`, `sender_profile_id`, `body text`, `created_at`, `is_hidden` (moderation), `attachment_path null` (P1, MSG-03, not built). Index `(conversation_id, created_at)`. Insert happens only through the `send_message` RPC (checks participation, block, lock and rate limit). Messages are immutable once sent.
 
-**`notifications`**: `id`, `recipient_profile_id`, `type` enum, `entity_type`, `entity_id`, `payload jsonb` (no private data), `read_at null`, `created_at`. Index `(recipient_profile_id, created_at desc)`.
+**`notifications`** (as built, M15): `id`, `recipient_profile_id`, `type` (`notification_type`: invitation_received, invitation_accepted, invitation_declined, invitation_withdrawn, invitation_closed, terms_proposed, engagement_confirmed, engagement_started, completion_submitted, changes_requested, engagement_completed, engagement_cancelled), `invitation_id`, `engagement_id`, `read_at`, `created_at`. No payload or free text: what a notification shows (gig title, other person) is joined at read time. Indexes `(recipient_profile_id, created_at desc)` and unread. In the `supabase_realtime` publication; the recipient reads own rows under RLS.
 
 ### 3.9 Reviews, safety, moderation
 
